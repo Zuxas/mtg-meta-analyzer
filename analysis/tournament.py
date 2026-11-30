@@ -57,16 +57,26 @@ def top_cut_size(players: int) -> int:
     return 8                      # 17+ → top 8
 
 
-def cut_threshold(rounds: int) -> int:
-    """Minimum points that reliably make top cut (well-known DCI benchmarks).
+def cut_threshold(rounds: int, players: int = None, top_cut: int = 8) -> int:
+    """Minimum points that reliably make top cut.
 
-    For ≤8 rounds: official WPN guidelines.
-    For 9+: standard heuristic is rounds*3 - 6 (i.e. X-2 record or better).
+    Up to 8 rounds: the well-known benchmarks (correct up to ~226 players).
+    9+ rounds: from the player count, the worst record at which at least half
+    of the players holding it still get a seat (the rest miss on breakers). The old
+    "X-2 always makes it" rule was one loss too generous for every large
+    event: 27 players are 7-2 or better in a 300-player, 9-round Swiss (#74).
+    Without a player count the old rule is the fallback.
     """
     known = {3: 6, 4: 9, 5: 12, 6: 15, 7: 18, 8: 21}
     if rounds in known:
         return known[rounds]
-    # Large events: X-2 or X-3 typically makes top 8
+    if players:
+        seats = top_cut
+        for wins in range(rounds, -1, -1):
+            here = players * math.comb(rounds, wins) / 2 ** rounds
+            if seats < here / 2:          # fewer than half of this record get in
+                return min(rounds, wins + 1) * 3
+            seats -= here
     return max(known.get(8, 21), rounds * 3 - 6)
 
 
@@ -145,7 +155,7 @@ def tournament_structure(players: int) -> dict:
         "players":     players,
         "rounds":      rounds,
         "top_cut":     top_cut,
-        "threshold":   0 if single_elim else cut_threshold(rounds),
+        "threshold":   0 if single_elim else cut_threshold(rounds, players, top_cut),
         "single_elim": single_elim,
         "rcq_legal":   players >= RCQ_MIN_PLAYERS,
     }
@@ -190,12 +200,12 @@ EVENT_PRESETS = {
 def x_loss_cutoff(players: int, rounds: int, top_cut: int = 8) -> int:
     """Minimum match wins needed to make top cut (max losses you can take).
 
-    Returns the number of losses.  e.g. x_loss_cutoff(800, 15, 8) → 3
-    means you need a 12-3 record or better.
+    Returns the number of losses.  e.g. x_loss_cutoff(800, 10, 8) → 1
+    means you need a 9-1 record or better.
     """
     # Well-known DCI heuristic: top_cut / players ≈ fraction that make it
     # In Swiss, X-Y record where X = rounds - Y.  Need points >= threshold.
-    thr = cut_threshold(rounds)
+    thr = cut_threshold(rounds, players, top_cut)
     # Minimum wins = ceil(threshold / 3) assuming no draws
     min_wins = math.ceil(thr / 3)
     return max(0, rounds - min_wins)
@@ -341,6 +351,9 @@ def id_recommendation(
 # RCQ Equity Calculator
 # ---------------------------------------------------------------------------
 
+REAL_PRIOR = 20   # pseudo-matches at 50% that real matchup results are shrunk toward
+
+
 def _elo_matchup(my_str: float, op_str: float) -> float:
     total = my_str + op_str
     return (my_str / total) if total > 0 else 0.5
@@ -361,19 +374,37 @@ def rcq_equity(
     Returns weighted win rate, top-8 probability, positioning grade,
     matchup breakdown, and sideboard recommendations.
     """
-    from analysis.win_rates import get_meta_standings
+    from analysis.win_rates import get_meta_standings, get_real_matchup_winrates
+    from analysis.archetypes import canonical_label
+
+    def _key(name: str) -> str:
+        return (canonical_label(name) or "").lower()
 
     standings = get_meta_standings(format_name, top=60, since=since, until=until)
-    wr_map = {s["archetype"].lower(): s["est_match_winpct"] for s in standings}
+    wr_map = {_key(s["archetype"]): s["est_match_winpct"] for s in standings}
 
     def _wr(name: str) -> float:
-        nl = name.lower()
-        if nl in wr_map:
-            return wr_map[nl]
-        for k, v in wr_map.items():
-            if nl in k or k in nl:
-                return v
-        return 0.50
+        # Exact (canonical) name only: the old substring match let "Izzet"
+        # pick up any Izzet deck's number (#74).
+        return wr_map.get(_key(name), 0.50)
+
+    # Real head-to-head results first (#74). One strength number per deck
+    # cannot express a deck being good against one opponent and bad against
+    # another; against real Modern results it was no better than answering
+    # 50% every time.
+    real = {}
+    for a, row in (get_real_matchup_winrates(format_name, since=since) or {}).items():
+        for b, r in row.items():
+            real[(_key(a), _key(b))] = (r["wins"], r["losses"])
+            real[(_key(b), _key(a))] = (r["losses"], r["wins"])
+
+    def _matchup(opp: str):
+        """(win rate, source, decided matches). Real results are shrunk toward
+        50% by REAL_PRIOR pseudo-matches so a small sample cannot swing it."""
+        w, l = real.get((_key(my_archetype), _key(opp)), (0, 0))
+        if w + l:
+            return (w + REAL_PRIOR / 2) / (w + l + REAL_PRIOR), "real", w + l
+        return _elo_matchup(my_wr, _wr(opp)), "estimate", 0
 
     my_wr     = _wr(my_archetype)
     total_opp = sum(field.values())
@@ -394,8 +425,7 @@ def rcq_equity(
     weighted_sum = 0.0
 
     for arch, count in field.items():
-        op_wr  = _wr(arch)
-        mu_wr  = _elo_matchup(my_wr, op_wr)
+        mu_wr, source, n = _matchup(arch)
         frac   = count / total_opp
         weighted_sum += mu_wr * frac
 
@@ -415,6 +445,8 @@ def rcq_equity(
             "frac":       round(frac, 3),
             "exp_rounds": round(rounds * frac, 2),
             "matchup_wr": round(mu_wr, 3),
+            "wr_source":  source,     # "real" (head-to-head matches) or "estimate"
+            "wr_n":       n,
             "g1_wr":      round(mu_wr, 3),
             "g23_wr":     round(g23_wr, 3),
             "favored":    mu_wr >= 0.52,

@@ -788,7 +788,16 @@ class EventWidget(QWidget):
             enc_item.setToolTip(enc_tooltip)
             self._table.setItem(row, 2, enc_item)
 
-            self._table.setItem(row, 3, _item(f"{g1_wr*100:.0f}%", g1_color))
+            # Say where the number comes from (#74): real head-to-head
+            # matches, or the strength-ratio estimate (marked with ~).
+            real = m.get("wr_source") == "real"
+            g1_item = _item(f"{g1_wr*100:.0f}%" if real else f"~{g1_wr*100:.0f}%", g1_color)
+            g1_item.setToolTip(
+                f"From {m.get('wr_n', 0)} real matches between these decks, shrunk toward 50%."
+                if real else
+                "Estimate: no real matches between these decks in this window, "
+                "so this is the ratio of each deck's overall strength.")
+            self._table.setItem(row, 3, g1_item)
             self._table.setItem(row, 4, _item(g23_txt, g23_color))
             self._table.setItem(row, 5, _item(f"{m['exp_rounds']:.1f}"))
             self._table.setItem(row, 6, _item(guide_txt, guide_color))
