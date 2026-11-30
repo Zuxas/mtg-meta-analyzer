@@ -375,10 +375,10 @@ def rcq_equity(
     matchup breakdown, and sideboard recommendations.
     """
     from analysis.win_rates import get_meta_standings, get_real_matchup_winrates
-    from analysis.archetypes import canonical_label
+    from analysis.label_crosswalk import field_label
 
     def _key(name: str) -> str:
-        return (canonical_label(name) or "").lower()
+        return field_label(name, format_name).lower()
 
     standings = get_meta_standings(format_name, top=60, since=since, until=until)
     wr_map = {_key(s["archetype"]): s["est_match_winpct"] for s in standings}

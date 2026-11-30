@@ -17,7 +17,7 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 - ML features report unavailable instead of raising; `requirements-ml.txt` added. On the PC: `python -m pip install --user -r requirements-ml.txt`, then `python -m analysis.ml_status`. Open: retrain the 7-month-old models after the label crosswalk (#70.2); store the scikit-learn version beside each pickle.
 
 ## 11/30 — #70 part 2 (proposal)
-- Modern: only 47.7% of deck appearances carry a label that exists in `matches`. `docs/reports/2026-11-30-label-crosswalk.md` lists 15 proposed per-format pairs; owner marks each yes/no, then the map is applied at the join.
+- Modern: only 47.7% of deck appearances carry a label that exists in `matches`. All 15 Modern pairs approved and applied at the join (standings, real matchups, Event Optimizer). Open: extend to placement-based matchup stats, trends, conversion; Standard pairs.
 
 ## 11/23 — hot-zone sprint (Tom-vetted 6-wave plan; owner signed off Waves 2-5)
 - **#54 SHIPPED** (PR #56 merged): removed the 10 no-op `--include-archive` CLI flags; kept `average`/`compare`/`blunder`/`chapin`.
