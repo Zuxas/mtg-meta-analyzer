@@ -219,6 +219,11 @@ def upsert_event(source, source_id, name, date, fmt, url, event_type=None):
 
 
 def upsert_deck(event_id, source_id, player, archetype, placement, url):
+    # Store the canonical label, not the source's raw one: a re-scrape used to
+    # reset every renamed deck to its raw name, so the nightly rename never
+    # finished (#73). Non-fuzzy on purpose -- exact aliases only.
+    from analysis.archetypes import canonical_label
+    archetype = canonical_label(archetype)
     with get_connection() as conn:
         conn.execute("""
             INSERT INTO decks (event_id, source_id, player, archetype, placement, url)

@@ -713,6 +713,21 @@ def normalize(raw_name, fuzzy=False, fuzzy_threshold=85,
     return stripped
 
 
+def canonical_label(raw, fuzzy=False, fuzzy_threshold=85):
+    """normalize() followed to the end of an alias chain (A -> B -> C), so the
+    result never depends on the order renames run in. Bounded in case of a
+    cycle. This is the one label both the scrapers' write path and the
+    retroactive apply_normalization() store (#73)."""
+    canonical, seen = raw, set()
+    while canonical and canonical not in seen and len(seen) < 10:
+        seen.add(canonical)
+        nxt = normalize(canonical, fuzzy=fuzzy, fuzzy_threshold=fuzzy_threshold)
+        if nxt == canonical:
+            break
+        canonical = nxt
+    return canonical
+
+
 def normalize_batch(names, fuzzy=False, fuzzy_threshold=85):
     """Normalize a list of names. Returns {raw: canonical}."""
     return {n: normalize(n, fuzzy=fuzzy, fuzzy_threshold=fuzzy_threshold) for n in names}
@@ -795,15 +810,7 @@ def apply_normalization(dry_run=False, fuzzy=False, fuzzy_threshold=85):
     changes = []
     skipped = 0
     for raw, (n_decks, n_seats) in rows:
-        # Follow a chain (A -> B -> C) to its end, so the result never depends
-        # on the order the renames run in. Bounded in case of a cycle.
-        canonical, seen = raw, set()
-        while canonical not in seen and len(seen) < 10:
-            seen.add(canonical)
-            nxt = normalize(canonical, fuzzy=fuzzy, fuzzy_threshold=fuzzy_threshold)
-            if nxt == canonical:
-                break
-            canonical = nxt
+        canonical = canonical_label(raw, fuzzy=fuzzy, fuzzy_threshold=fuzzy_threshold)
         if canonical != raw:
             changes.append((raw, canonical, n_decks, n_seats))
         else:
