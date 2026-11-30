@@ -11,6 +11,7 @@
 - [x] #73 (part 1) scrapes store the canonical archetype label  ·  [ ] #73 Spicerack source fails every run
 - [x] #54 removed no-op `--include-archive` CLI flags (merged)  ·  [x] #17 nightly `--apply` → dry-run (merged)
 - [x] #74 Event Optimizer: real matchups + player-count cut record
+- [ ] #70.2 label crosswalk: measured + proposed (docs/reports/2026-11-30-label-crosswalk.md), awaiting owner yes/no per pair
 - [x] #72 (part 1) ML features report unavailable; requirements-ml.txt  ·  [ ] #72 retrain models
 - [x] #16 pipeline fails loud (exit 2 + `.bat` exit code; Windows smoke owed) (merged)  ·  [x] #14 per-match Melee format tag (merged)
 - [~] = PR open, not merged: #11 Arena user id config-driven (`db/helpers.py::arena_user_id`, env→prefs→default)
