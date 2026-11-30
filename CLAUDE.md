@@ -344,7 +344,7 @@ Card-based dedup: `find_card_based_duplicates()` finds similar-named archetypes 
 | `analysis/chapin.py` | 6-principle evaluation: Threats/Answers/Consistency/Velocity/Mana/Clock (0-10 each) |
 | `analysis/card_text.py` | Shared oracle-text predicates — `is_damage_removal` (used by blunders / chapin / deck_roles / archetype_detail, and via that by slot_analysis) |
 | `analysis/sideboard_guides.py` | Guide parsing (regex IN/OUT), post-board WR model, flip detection |
-| `analysis/tournament.py` | Event equity, standings, ID recommendation, EVENT_PRESETS, x-loss cutoff |
+| `analysis/tournament.py` | Event equity, standings, ID recommendation, EVENT_PRESETS, x-loss cutoff. Since 2026-11-30 (#74): `rcq_equity` uses real head-to-head results first (`get_real_matchup_winrates`, shrunk toward 50% by `REAL_PRIOR = 20` pseudo-matches; each row carries `wr_source` `real`/`estimate` + `wr_n`, exact canonical-name lookup) and falls back to the strength ratio only with no matches; `cut_threshold(rounds, players, top_cut)` derives the record from the player count for 9+ rounds (8 and fewer unchanged). `tests/test_event_optimizer_math.py` |
 | `analysis/meta_scoring.py` | Prep priority (0-100), status labels (Pillar/Trap/Underplayed/**Established**/Fringe — `_ESTABLISHED` is the high-share/ordinary-WR cell added 2026-09-22; the word is a one-line rename) |
 | `analysis/ratings.py` | Glicko-2 power ratings, weekly periods, 260k+ matches, 120s TTL cache |
 | `analysis/equilibrium.py` | Nash LP solver, replicator dynamics, RPS cycle detection, Monte Carlo sim |

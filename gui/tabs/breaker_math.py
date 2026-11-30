@@ -453,7 +453,7 @@ class BreakerWidget(QWidget):
         # Override top cut from dropdown
         custom_cut = int(self._top_cut.currentText())
         struct["top_cut"] = custom_cut
-        struct["threshold"] = cut_threshold(struct["rounds"]) if not struct["single_elim"] else 0
+        struct["threshold"] = cut_threshold(struct["rounds"], players, custom_cut) if not struct["single_elim"] else 0
 
         if players < RCQ_MIN_PLAYERS:
             self._struct_lbl.setText(

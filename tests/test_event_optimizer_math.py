@@ -1,0 +1,62 @@
+"""#74: the Event Optimizer uses real head-to-head results, and the top-cut
+record depends on how many players there are."""
+import sqlite3
+from datetime import datetime, timedelta
+
+from analysis import tournament as T
+
+
+def test_small_event_benchmarks_are_unchanged():
+    assert [T.cut_threshold(r, p) for r, p in ((5, 32), (6, 64), (7, 128), (8, 226))] == [12, 15, 18, 21]
+    assert T.cut_threshold(9) == 21                      # no player count: old rule
+
+
+def test_large_events_need_one_more_win():
+    # (players, rounds) -> losses you can take and still fit in a top 8
+    assert T.x_loss_cutoff(300, 9, 8) == 1               # 27 players are 7-2 or better
+    assert T.x_loss_cutoff(500, 9, 8) == 1
+    assert T.x_loss_cutoff(800, 10, 8) == 1
+    assert T.x_loss_cutoff(1200, 11, 8) == 1
+    # a bigger cut is easier to make
+    assert T.x_loss_cutoff(800, 10, 64) > T.x_loss_cutoff(800, 10, 8)
+
+
+def _seed_matches(rows):
+    import db.database as dbm
+    from db.matches_queries import _ensure_table
+    import analysis.win_rates as wr
+    dbm.init_db()
+    _ensure_table()
+    wr._query_cache.clear()
+    con = sqlite3.connect(dbm.DB_PATH)
+    day = (datetime.now() - timedelta(days=3)).strftime("%Y-%m-%d")
+    n = 0
+    for a, b, a_wins, b_wins in rows:
+        for winner, count in (("player1", a_wins), ("player2", b_wins)):
+            for _ in range(count):
+                n += 1
+                con.execute(
+                    "INSERT INTO matches (event_id, round, player1, player2, player1_arch, "
+                    "player2_arch, winner_arch, result, format, event_date) "
+                    "VALUES ('m', ?, ?, ?, ?, ?, ?, ?, 'modern', ?)",
+                    (n, f"p{n}", f"q{n}", a, b, a if winner == "player1" else b, winner, day))
+    con.commit()
+    con.close()
+
+
+def test_real_matchups_beat_the_strength_estimate():
+    # Rock beats Scissors 70-30 and loses to Paper 30-70: one strength number
+    # per deck cannot say both.
+    _seed_matches([("Rock", "Scissors", 70, 30), ("Paper", "Rock", 70, 30)])
+    out = T.rcq_equity("Rock", {"Scissors": 10, "Paper": 10, "Unknown Brew": 10}, "modern")
+    by = {m["archetype"]: m for m in out["matchups"]}
+    assert by["Scissors"]["wr_source"] == "real" and by["Scissors"]["wr_n"] == 100
+    assert 0.62 < by["Scissors"]["matchup_wr"] < 0.70          # 70%, shrunk toward 50%
+    assert 0.30 < by["Paper"]["matchup_wr"] < 0.38
+    assert by["Unknown Brew"]["wr_source"] == "estimate" and by["Unknown Brew"]["matchup_wr"] == 0.5
+
+
+def test_small_samples_are_shrunk_hard():
+    _seed_matches([("Rock", "Scissors", 20, 0)])               # 20-0 is not a 100% matchup
+    out = T.rcq_equity("Rock", {"Scissors": 10}, "modern")
+    assert out["matchups"][0]["matchup_wr"] == 0.75
