@@ -390,12 +390,14 @@ def get_meta_standings(format_name="standard", event_type=None,
                        min_appearances=3, top=20, include_archive=False,
                        since=None, until=None,
                        dedup_cross_source=True, unique_player_decks=False,
-                       sort_by="avg_points"):
+                       sort_by="appearances"):
     """
-    Ranked performance table for all archetypes in a format.
+    Standings for all archetypes in a format.
     Returns list of stats dicts sorted by ``sort_by`` descending:
-    "avg_points" (default, placement performance) or "appearances"
-    (popularity, for "top N decks in the field").
+    "appearances" (default: the most-played decks, i.e. "the field") or
+    "avg_points" (placement performance; opt in, and use a real
+    min_appearances floor -- with the default floor of 3 the best average
+    finishers are decks almost nobody plays, #70).
 
     Each dict's ``meta_share`` is the archetype's fraction of the whole
     filtered field (``total_field`` decks, after dedup), so it does not
@@ -496,7 +498,7 @@ def get_meta_standings(format_name="standard", event_type=None,
     # rounded average. Unmeasurable sorts last: an unknown rate must not
     # outrank a measured one.
     if sort_by == "appearances":
-        results.sort(key=lambda s: s["appearances"], reverse=True)
+        results.sort(key=lambda s: (s["appearances"], s["avg_points"]), reverse=True)
     elif sort_by == "avg_points":
         results.sort(key=lambda s: (s["avg_points"],
                                     s["top8_rate"] if s["top8_rate"] is not None

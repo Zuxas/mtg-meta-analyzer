@@ -2,6 +2,8 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## 11/30 — #70 part 1 + #68 part 1
+- `get_meta_standings` defaults to most-played (`sort_by="appearances"`); `idx_decks_arch` added. Open: label crosswalk between `decks` and `matches` (#70.2), ISO date columns (#68.2), predictions generator (#69).
 ## 11/30 — #73 part 1
 - `upsert_deck` stores the canonical label (`canonical_label()`), so a re-scrape no longer undoes renames. Do this BEFORE moving the scheduled checkout to `main` (#67). Still open in #73: Spicerack fails on every run.
 

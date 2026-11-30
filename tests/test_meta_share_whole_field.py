@@ -59,13 +59,19 @@ def test_share_is_independent_of_top_and_min_appearances(field_3_3_12, top,
     assert all(r["total_field"] == 180 for r in rows)
 
 
-def test_sort_by_appearances_ranks_by_popularity(field_3_3_12):
+def test_default_ranks_by_popularity_and_points_is_opt_in(field_3_3_12):
+    """#70: "top N" means the N most-played decks. Ranking by average
+    placement points returned decks almost nobody plays (the default top 12
+    covered 2.5% of the Modern field), so it is now an explicit opt-in."""
     from analysis.win_rates import get_meta_standings
-    by_points = get_meta_standings("standard", top=1, min_appearances=1)
+    default = get_meta_standings("standard", top=1, min_appearances=1)
     by_pop = get_meta_standings("standard", top=1, min_appearances=1,
                                 sort_by="appearances")
-    assert [r["archetype"] for r in by_points] == ["Z"]
+    by_points = get_meta_standings("standard", top=1, min_appearances=1,
+                                   sort_by="avg_points")
+    assert [r["archetype"] for r in default] == ["X"]
     assert [r["archetype"] for r in by_pop] == ["X"]
+    assert [r["archetype"] for r in by_points] == ["Z"]
 
 
 def test_unknown_sort_by_is_rejected(field_3_3_12):
