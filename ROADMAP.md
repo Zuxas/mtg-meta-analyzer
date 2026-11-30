@@ -11,6 +11,7 @@
 - [x] #73 (part 1) scrapes store the canonical archetype label  ·  [ ] #73 Spicerack source fails every run
 - [x] #54 removed no-op `--include-archive` CLI flags (merged)  ·  [x] #17 nightly `--apply` → dry-run (merged)
 - [x] #74 Event Optimizer: real matchups + player-count cut record
+- [x] #66 CLAUDE.md history moved to docs/CHANGELOG.md (144 KB -> 45 KB)
 - [x] #16 pipeline fails loud (exit 2 + `.bat` exit code; Windows smoke owed) (merged)  ·  [x] #14 per-match Melee format tag (merged)
 - [~] = PR open, not merged: #11 Arena user id config-driven (`db/helpers.py::arena_user_id`, env→prefs→default)
 - [~] #13 Melee pairings paged past 500 + `IncompleteTournament` guard (`fetch_round_rows` shared with relabel; failed round stores nothing, `sys.exit(2)`)
