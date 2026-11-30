@@ -36,6 +36,8 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers", "network: test may reach the real network (everything else is blocked at DNS)")
     config.addinivalue_line(
+        "markers", "image_fetch: test exercises the background card-image download")
+    config.addinivalue_line(
         "markers", "live_db: test reads the real mtg_meta.db (everything else gets an empty tmp DB)")
 
 
@@ -132,3 +134,17 @@ def _no_network(request, monkeypatch):
                            f"(mark the test @pytest.mark.network if it must)")
     monkeypatch.setattr(socket, "getaddrinfo", guarded)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _no_background_image_fetch(request, monkeypatch):
+    """No thread-pool card-image downloads in tests unless marked
+    @pytest.mark.image_fetch: a widget test should not leave pool jobs running
+    at teardown, and the network is blocked anyway."""
+    if request.node.get_closest_marker("image_fetch"):
+        return
+    try:
+        import gui.widgets.card_image_cache as cic
+    except Exception:
+        return
+    monkeypatch.setattr(cic, "request_fetch", lambda **kw: False)

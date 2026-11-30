@@ -3,7 +3,10 @@
 cache_path() returns the on-disk JPEG path for a given (name, grpid).
 load_pixmap() returns a QPixmap, fetching from Scryfall on cache miss.
 
-Phase 1 keeps this simple and blocking. Phase 2/3 may wrap in a worker.
+load_pixmap() blocks on a cache miss (up to 8 s per card). A widget built on
+the UI thread uses cached_pixmap() + request_fetch() instead: draw what is on
+disk now, download the rest on the thread pool, and redraw when
+notifier().fetched fires.
 """
 from __future__ import annotations
 
@@ -89,3 +92,69 @@ def load_pixmap(*, card_name: str, grpid: Optional[int]):
         return None
     px = QPixmap(str(path))
     return px if not px.isNull() else None
+
+
+def cached_pixmap(*, card_name: str, grpid: Optional[int]):
+    """QPixmap from the disk cache only; None on a miss. Never touches the network."""
+    path = cache_path(card_name=card_name, grpid=grpid)
+    try:
+        if not (path.exists() and path.stat().st_size > 0):
+            return None
+        from PyQt6.QtGui import QPixmap
+    except (OSError, ImportError):
+        return None
+    px = QPixmap(str(path))
+    return px if not px.isNull() else None
+
+
+_inflight: set = set()
+_failed: set = set()     # no Scryfall match or no network: do not retry this session
+_notifier = None
+
+
+def notifier():
+    """Process-wide QObject whose fetched(str) signal fires, on the receiver's
+    thread, when a requested download has finished (argument: the cache path;
+    the file is absent if the download failed)."""
+    global _notifier
+    if _notifier is not None:
+        from PyQt6 import sip
+        if sip.isdeleted(_notifier):     # outlived its QApplication
+            _notifier = None
+    if _notifier is None:
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        class _Notifier(QObject):
+            fetched = pyqtSignal(str)
+
+        _notifier = _Notifier()
+    return _notifier
+
+
+def request_fetch(*, card_name: str, grpid: Optional[int]) -> bool:
+    """Download this card's image on the global thread pool. Returns True if a
+    download was started; False if it is cached, already running, or already
+    failed this session."""
+    key = str(cache_path(card_name=card_name, grpid=grpid))
+    if key in _inflight or key in _failed:
+        return False
+    if cached_pixmap(card_name=card_name, grpid=grpid) is not None:
+        return False
+    from PyQt6.QtCore import QRunnable, QThreadPool
+    note = notifier()
+
+    class _Job(QRunnable):
+        def run(self):
+            try:
+                if fetch_to_cache(card_name=card_name, grpid=grpid) is None:
+                    _failed.add(key)
+            finally:
+                _inflight.discard(key)
+                try:
+                    note.fetched.emit(key)
+                except RuntimeError:
+                    pass    # the notifier went away with its QApplication
+
+    _inflight.add(key)
+    QThreadPool.globalInstance().start(_Job())
+    return True

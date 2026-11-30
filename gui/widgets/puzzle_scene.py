@@ -18,14 +18,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QPixmap, QTransform
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QSizePolicy,
 )
 
 from analysis.puzzles.scene_builder import Scene, PlayerState, CardInZone
-from gui.widgets.card_image_cache import load_pixmap
+from gui.widgets import card_image_cache
 
 import gui.theme as theme
 
@@ -46,6 +46,14 @@ class PuzzleSceneWidget(QWidget):
         self._outer.setContentsMargins(8, 8, 8, 8)
         self._outer.setSpacing(6)
         self._scene: Optional[Scene] = None
+        # Card images missing from the disk cache are downloaded off the UI
+        # thread; one redraw shortly after the last of them arrives.
+        self._waiting: set = set()
+        self._redraw = QTimer(self)
+        self._redraw.setSingleShot(True)
+        self._redraw.setInterval(150)
+        self._redraw.timeout.connect(self._redraw_scene)
+        card_image_cache.notifier().fetched.connect(self._on_image_fetched)
         if scene is not None:
             self.set_scene(scene)
 
@@ -66,9 +74,18 @@ class PuzzleSceneWidget(QWidget):
                 PuzzleSceneWidget._clear_layout(sub)
                 sub.deleteLater()
 
+    def _on_image_fetched(self, path: str) -> None:
+        if path in self._waiting:
+            self._redraw.start()
+
+    def _redraw_scene(self) -> None:
+        if self._scene is not None:
+            self.set_scene(self._scene)
+
     def set_scene(self, scene: Scene) -> None:
         """Replace the rendered scene."""
         self._scene = scene
+        self._waiting.clear()
         # Clear existing children (handles both widgets and nested layouts)
         self._clear_layout(self._outer)
         # Top → bottom
@@ -166,7 +183,11 @@ class PuzzleSceneWidget(QWidget):
             return self._make_face_down()
         px: Optional[QPixmap] = None
         if not is_hand or card.name:
-            px = load_pixmap(card_name=card.name, grpid=card.grpid)
+            px = card_image_cache.cached_pixmap(card_name=card.name, grpid=card.grpid)
+            if px is None and card_image_cache.request_fetch(
+                    card_name=card.name, grpid=card.grpid):
+                self._waiting.add(str(card_image_cache.cache_path(
+                    card_name=card.name, grpid=card.grpid)))
         if px is not None:
             lbl = QLabel()
             scaled = px.scaled(_CARD_W, _CARD_H,

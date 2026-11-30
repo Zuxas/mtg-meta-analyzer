@@ -40,7 +40,8 @@ def app():
 @pytest.fixture(autouse=True)
 def _no_network_card_images(monkeypatch):
     """Never let a puzzle scene render attempt a real Scryfall fetch."""
-    monkeypatch.setattr("gui.widgets.puzzle_scene.load_pixmap", lambda **kw: None)
+    monkeypatch.setattr("gui.widgets.card_image_cache.cached_pixmap", lambda **kw: None)
+    monkeypatch.setattr("gui.widgets.card_image_cache.request_fetch", lambda **kw: False)
 
 
 def _windowed_tab(app, tab, width=1000, height=650):

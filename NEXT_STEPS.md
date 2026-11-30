@@ -19,6 +19,11 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 ## 11/30 — #70 part 2 (proposal)
 - Modern: only 47.7% of deck appearances carry a label that exists in `matches`. All 15 Modern pairs approved and applied at the join (standings, real matchups, Event Optimizer). Open: extend to placement-based matchup stats, trends, conversion; Standard pairs.
 
+## 11/30 — #71 part 2
+
+- Puzzle boards draw cached card images and fetch the rest on the thread pool (`card_image_cache.cached_pixmap` / `request_fetch`).
+- Next: move `replay_board_panel` and `replay_viewer_window` to the same two calls; then `load_pixmap` can go.
+
 ## 11/30 — #71 part 1
 - Startup: rank capture and the scipy import are off the UI thread's construction path. Open: Puzzles card images still download synchronously at construction -- load cached images only, fetch misses in a worker (use `cancel_worker`), re-render once.
 
