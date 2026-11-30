@@ -235,6 +235,14 @@ def main():
     # `scripts/audit_pending_renames.py` for a read-only report first).
     run("-m analysis.archetypes", "Archetype normalization (dry-run -- no writes)")
 
+    # Predictions (#69): score every week that has ended, and log next week's
+    # once a week. Best-effort -- nothing ran these before, so 214 predictions
+    # sat unvalidated.
+    run("-m analysis.query validate-predictions", "Validate predictions")
+    if today_dow == 0:
+        for fmt in formats:
+            run(f"-m analysis.query predict --format {fmt}", f"Predictions -- {fmt}")
+
     # Archive maintenance (always)
     maint_rc = run("-m db.maintenance", "Archive maintenance")
 

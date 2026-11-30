@@ -7,6 +7,7 @@
 ---
 
 ## DONE/OPEN — Hot-zone sprint (2026-11-23, Tom-vetted 6-wave plan; owner signed off Waves 2-5)
+- [x] #69 (part 1) predictions validated on ended weeks + scheduled  ·  [ ] #69 guides sync + freshness for non-scrape inputs
 - [x] #70 (part 1) standings default to most-played  ·  [x] #68 (part 1) `idx_decks_arch`  ·  [ ] #70.2 label crosswalk  ·  [ ] #68.2 ISO date columns
 - [x] #73 (part 1) scrapes store the canonical archetype label  ·  [ ] #73 Spicerack source fails every run
 - [x] #54 removed no-op `--include-archive` CLI flags (merged)  ·  [x] #17 nightly `--apply` → dry-run (merged)
