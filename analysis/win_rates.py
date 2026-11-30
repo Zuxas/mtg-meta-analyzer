@@ -473,10 +473,13 @@ def get_meta_standings(format_name="standard", event_type=None,
     # In cross-format mode, key on (archetype, format) so a collision like
     # 'Dimir Midrange' in both Standard and Modern stays distinguishable.
     arch_rows = defaultdict(list)
+    # field_label(): one name per deck where this meets the match results
+    # (mtgtop8 "Instant Reanimator" = melee "Goryo's Vengeance"), per format.
+    from analysis.label_crosswalk import apply_crosswalk as field_label
     for row in all_rows:
-        key = ((row["archetype"], (row["format"] or "").lower())
-               if _all_fmts else row["archetype"])
-        arch_rows[key].append(row)
+        fmt = (row["format"] or "").lower()
+        arch = field_label(row["archetype"], fmt)
+        arch_rows[(arch, fmt) if _all_fmts else arch].append(row)
 
     results = []
     for key, rows in arch_rows.items():
@@ -1105,8 +1108,9 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
         # Use _MATCH_DATE_KEY normalization so DD/MM/YY dates compare correctly.
         q += f" AND ({_MATCH_DATE_KEY}) >= ?"
         params.append(_dt_to_db_str(since))   # ISO string
-    q += " GROUP BY arch_a, arch_b HAVING total >= ?"
-    params.append(min_matches)
+    # Thresholds are applied in Python AFTER the crosswalk pools the rows, so
+    # a deck split across several melee names is not filtered out in pieces.
+    q += " GROUP BY arch_a, arch_b"
 
     result = {}
     try:
@@ -1127,19 +1131,35 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
                 ) GROUP BY arch HAVING total >= ?
             """
             freq_rows = conn.execute(
-                freq_q, _fp + excl_params + _fp + excl_params + [min_arch_appearances]
+                freq_q, _fp + excl_params + _fp + excl_params + [0]
             ).fetchall()
-            valid_archs = {r["arch"] for r in freq_rows}
-
             rows = conn.execute(q, params).fetchall()
+
+        from analysis.label_crosswalk import apply_crosswalk as field_label
+        # 'all' has no map of its own, so names pass through unchanged.
+        fmt = (format_name or "").lower()
+        seats = {}
+        for r in freq_rows:
+            name = field_label(r["arch"], fmt)
+            seats[name] = seats.get(name, 0) + r["total"]
+        valid_archs = {a for a, n in seats.items() if n >= min_arch_appearances}
+
+        pooled = {}
         for r in rows:
-            a, b     = r["arch_a"], r["arch_b"]
-            if a not in valid_archs or b not in valid_archs:
+            a, b = field_label(r["arch_a"], fmt), field_label(r["arch_b"], fmt)
+            wa, wb = r["wins_a"] or 0, r["wins_b"] or 0
+            if a == b:                       # became a mirror: not a matchup
                 continue
-            wins_a   = r["wins_a"] or 0
-            wins_b   = r["wins_b"] or 0
-            draws    = r["draws"]  or 0
-            total    = r["total"]
+            if a > b:                        # keep arch_a < arch_b
+                a, b, wa, wb = b, a, wb, wa
+            c = pooled.setdefault((a, b), [0, 0, 0, 0])
+            c[0] += wa
+            c[1] += wb
+            c[2] += r["draws"] or 0
+            c[3] += r["total"]
+        for (a, b), (wins_a, wins_b, draws, total) in pooled.items():
+            if total < min_matches or a not in valid_archs or b not in valid_archs:
+                continue
             decisive = wins_a + wins_b
             wr_a     = wins_a / decisive if decisive else 0.5
             result.setdefault(a, {})[b] = {

@@ -148,7 +148,7 @@ Card-based dedup: `find_card_based_duplicates()` finds similar-named archetypes 
 | `analysis/cooccurrence_embeddings.py` | Card2Vec — Word2Vec trained on local decklists |
 | `analysis/knn_classifier.py` | KNN archetype classifier using deck embeddings |
 | `analysis/ml_status.py` | Which optional ML features can run (`python -m analysis.ml_status`). pyarrow / gensim / scikit-learn live in `requirements-ml.txt`; without them `card_embeddings.is_available()`, `load_knn` and `load_card2vec` report unavailable instead of raising, and the pipeline log prints an `[ml]` line (#72, 2026-11-30) |
-| `analysis/label_crosswalk.py` | Read-only measurement of the gap between the `decks` and `matches` archetype vocabularies (`python -m analysis.label_crosswalk --format modern --since 2026-06-01`). Proposal awaiting owner review: `docs/reports/2026-11-30-label-crosswalk.md` (#70 part 2) |
+| `analysis/label_crosswalk.py` | Read-only measurement of the gap between the `decks` and `matches` archetype vocabularies (`python -m analysis.label_crosswalk --format modern --since 2026-06-01`). `CROSSWALK` = per-format map of owner-approved pairs (Modern only so far), applied by `apply_crosswalk()` in `get_meta_standings` and `get_real_matchup_winrates` and by `field_label()` in `rcq_equity`; stored labels are never rewritten. Source of the pairs: `docs/reports/2026-11-30-label-crosswalk.md` (#70 part 2) |
 | `analysis/nbac_classifier.py` | NBAC API wrapper (Videre Project Naive Bayes archetype classifier) |
 | `analysis/deck_ev.py` | Single-deck field-weighted EV: paper WR + Untapped Bo3 + SB difficulty bumps |
 | `analysis/mulligan_study.py` | Monte Carlo mulligan simulator (1000+ hands) reusing primer-rule evaluator |
