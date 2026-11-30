@@ -123,6 +123,9 @@ def load_knn(format_name: str) -> "sklearn.neighbors.KNeighborsClassifier | None
     path = _MODEL_DIR / f"knn_{format_name}.pkl"
     if not path.exists():
         return None
+    from analysis.ml_status import missing
+    if missing("sklearn"):          # the pickle is a scikit-learn object (#72)
+        return None
     with open(path, "rb") as f:
         return pickle.load(f)
 

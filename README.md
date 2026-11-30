@@ -13,7 +13,7 @@ A personal desktop tool for competitive Magic: The Gathering players. Scrapes to
 
 ## TL;DR
 
-1. Clone the repo, run `pip install -r requirements.txt`
+1. Clone the repo, run `pip install -r requirements.txt` (optional, for the KNN archetype classifier and Card2Vec substitutes: `pip install -r requirements-ml.txt`)
 2. `./scripts/fetch_scryfall_bulk.sh` to pull card data (~200 MB, one-time)
 3. `cp data/preferences.json.template data/preferences.json` and edit to add your Anthropic API key (optional — only needed for the AI chat tab)
 4. Double-click `fill_database.bat` to build your local tournament database (takes 1–3 hours)

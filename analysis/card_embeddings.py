@@ -26,8 +26,11 @@ _name_lower_map: dict[str, str] | None = None  # lowercase → original name
 
 
 def is_available() -> bool:
-    """Check if the embeddings parquet file has been downloaded."""
-    return os.path.exists(os.path.abspath(_PARQUET_PATH))
+    """True only if the embeddings can actually be read: the parquet file is
+    there AND pyarrow is installed. It used to check the file alone, so with
+    pyarrow missing every classify call raised ImportError (#72)."""
+    from analysis.ml_status import missing
+    return os.path.exists(os.path.abspath(_PARQUET_PATH)) and not missing("pyarrow")
 
 
 def _load() -> dict[str, np.ndarray]:
