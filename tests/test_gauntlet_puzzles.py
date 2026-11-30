@@ -191,7 +191,8 @@ def test_import_is_dry_run_by_default_then_commits(tmp_db, capsys):
 def app(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     # never fetch real card images in a unit test -> text placeholders
-    monkeypatch.setattr("gui.widgets.puzzle_scene.load_pixmap", lambda **kw: None)
+    monkeypatch.setattr("gui.widgets.card_image_cache.cached_pixmap", lambda **kw: None)
+    monkeypatch.setattr("gui.widgets.card_image_cache.request_fetch", lambda **kw: False)
     return QApplication.instance() or QApplication([])
 
 
