@@ -539,8 +539,13 @@ class ReplayViewerWindow(QMainWindow):
             self._preview.clear()
             self._preview.setText("(no card)")
             return
-        from gui.widgets.card_image_cache import load_pixmap
-        px = load_pixmap(card_name=name, grpid=grpid)
+        if getattr(self, "_preview_images", None) is None:
+            from gui.widgets.card_image_cache import image_loader
+            self._preview_images = image_loader(
+                self, lambda: self._update_preview(self._preview_event))
+        self._preview_event = event
+        self._preview_images.reset()
+        px = self._preview_images.pixmap(card_name=name, grpid=grpid)
         if px is not None:
             self._preview.setPixmap(
                 px.scaledToHeight(176, Qt.TransformationMode.SmoothTransformation)

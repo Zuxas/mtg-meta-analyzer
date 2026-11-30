@@ -93,3 +93,35 @@ def test_a_failed_download_is_not_retried(app, monkeypatch):
     QThreadPool.globalInstance().waitForDone(3000)
     assert cic.request_fetch(card_name="No Such Card", grpid=None) is False
     assert len(calls) == 1
+
+
+@pytest.mark.image_fetch
+def test_replay_board_fills_images_in_later_too(app, monkeypatch):
+    from gui.widgets.replay_board_panel import ReplayBoardPanel
+
+    def slow_download(*, card_name, grpid):
+        time.sleep(0.6)
+        path = cic.cache_path(card_name=card_name, grpid=grpid)
+        img = QImage(20, 28, QImage.Format.Format_RGB32)
+        img.fill(QColor("red"))
+        img.save(str(path), "JPG")
+        return path
+    monkeypatch.setattr(cic, "fetch_to_cache", slow_download)
+
+    side = {"battlefield": [], "graveyard": [], "exile": [], "hand": [],
+            "hand_count": 0, "library_count": 0}
+    board = {"seq": 1, "you": dict(side, battlefield=[{"instance_id": 1, "grpid": 100,
+                                                        "name": "Mountain"}]),
+             "opp": dict(side)}
+    panel = ReplayBoardPanel()
+    start = time.monotonic()
+    panel.render(board, {"seq": 1})
+    assert time.monotonic() - start < 0.4, "render waited for the download"
+    assert not _pictures(panel)
+
+    deadline = time.monotonic() + 5
+    while not _pictures(panel) and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.02)
+    assert _pictures(panel), "the image never replaced the placeholder"
+    panel.deleteLater()

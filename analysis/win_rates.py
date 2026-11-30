@@ -222,11 +222,16 @@ def _fetch_appearances(conn, archetype, format_name=None, event_type=None,
                               AS max_placement
         FROM decks d
         JOIN events e ON e.id = d.event_id
-        WHERE lower(d.archetype) = lower(?)
+        WHERE lower(d.archetype) IN ({names})
     """
     # Exact (case-insensitive): a substring match folded "Eldrazi Tron" into
     # "Tron" and "Domain Zoo" into "Zoo" (#29). Callers pass canonical names.
-    params = [archetype]
+    # The format's crosswalk siblings count as the same deck (#70): standings
+    # group them under one name, so a lookup by that name must find them all.
+    from analysis.label_crosswalk import siblings
+    names = siblings(archetype, format_name)
+    q = q.format(names=",".join("lower(?)" for _ in names))
+    params = list(names)
 
     _fc, _fp = format_clause(format_name, "e.format")
     q += _fc
@@ -629,16 +634,19 @@ def _archetype_trend_from_matches(archetype, format_name, weeks, since, until,
     # filter `format = 'all'` literally, so once the decks table thinned out
     # (Standard, 2026-09) fmt='all' returned nothing while 'standard' worked.
     fmt_clause, fmt_params = format_clause(format_name)   # 'all' = the supported formats
+    from analysis.label_crosswalk import siblings
+    names = siblings(archetype, format_name)       # the deck's other stored names (#70)
+    name_ph = ",".join("?" * len(names))
     q = f"""
         SELECT event_date, result, player1_arch, player2_arch
         FROM matches
-        WHERE (player1_arch = ? OR player2_arch = ?)
+        WHERE (player1_arch IN ({name_ph}) OR player2_arch IN ({name_ph}))
           {fmt_clause}
           AND player1_arch NOT IN ({excl_ph})
           AND player2_arch NOT IN ({excl_ph})
           AND result IS NOT NULL
     """
-    params = [archetype, archetype] + fmt_params + excl_list + excl_list
+    params = names + names + fmt_params + excl_list + excl_list
 
     try:
         with get_connection() as conn:
@@ -671,6 +679,7 @@ def _archetype_trend_from_matches(archetype, format_name, weeks, since, until,
         num_buckets = min(span_weeks, weeks if weeks is not None else span_weeks)
         bucket_delta = timedelta(weeks=1)
 
+    mine = set(names)
     weekly = []
     for w in range(num_buckets):
         bucket_end   = window_end - bucket_delta * w
@@ -685,11 +694,11 @@ def _archetype_trend_from_matches(archetype, format_name, weeks, since, until,
                 continue
             # Seats, not matches (#28): a match seats two decks, a mirror is
             # both of them -- and a mirror says nothing about win rate (#26).
-            if r["player1_arch"] == r["player2_arch"]:
+            is_p1, is_p2 = r["player1_arch"] in mine, r["player2_arch"] in mine
+            if is_p1 and is_p2:
                 appearances += 2
                 continue
             appearances += 1
-            is_p1 = r["player1_arch"] == archetype
             if r["result"] == "draw":
                 draws += 1
             elif (r["result"] == "player1" and is_p1) or (r["result"] == "player2" and not is_p1):
@@ -1193,27 +1202,14 @@ def get_real_archetype_winrates(format_name: str = "standard",
 
 
 def _mirror_counts(format_name, since=None, until=None) -> dict:
-    """{archetype: number of A-vs-A matches} for the format/window (#26)."""
-    from db.database import get_connection
-    excl = ",".join("?" * len(EXCLUDE_ARCHETYPES))
-    fc, params = format_clause(format_name)
-    since_clause, window_params = _match_window(since, until)
-    params = list(params) + window_params
-    q = f"""
-        SELECT player1_arch AS archetype, COUNT(*) AS mirrors
-        FROM matches
-        WHERE 1=1{fc}{since_clause}
-          AND player1_arch = player2_arch
-          AND player1_arch != '' AND player1_arch NOT IN ({excl})
-          AND result IS NOT NULL
-        GROUP BY player1_arch
-    """
-    with get_connection() as conn:
-        return {r["archetype"]: r["mirrors"]
-                for r in conn.execute(q, params + list(EXCLUDE_ARCHETYPES))}
+    """{archetype: number of A-vs-A matches} for the format/window (#26),
+    after the format's crosswalk (#70)."""
+    return {a: t["mirrors"] for a, t in _real_archetype_tally(format_name, since, until).items()
+            if t["mirrors"]}
 
 
-def _get_real_archetype_winrates_impl(format_name, since, min_matches, until=None):
+def _real_archetype_tally(format_name, since=None, until=None) -> dict:
+    """{archetype: {wins, losses, draws, total, mirrors}}; `total` excludes mirrors."""
     try:
         from db.matches_queries import _ensure_table
         _ensure_table()
@@ -1221,79 +1217,62 @@ def _get_real_archetype_winrates_impl(format_name, since, min_matches, until=Non
         return {}
 
     from db.database import get_connection
-    excl = ",".join("?" * len(EXCLUDE_ARCHETYPES))
-    excl_list = list(EXCLUDE_ARCHETYPES)
 
     # format_clause: "all" means the supported formats, not a literal (#27).
-    fc, params_base = format_clause(format_name)
+    fc, params = format_clause(format_name)
     # Normalized dates, so DD/MM/YY rows compare correctly.
     since_clause, window_params = _match_window(since, until)
-    params_base = list(params_base) + window_params
-
     q = f"""
-        SELECT archetype,
-               SUM(wins)    AS total_wins,
-               SUM(losses)  AS total_losses,
-               SUM(draws)   AS total_draws,
-               SUM(matches) AS total_matches
-        FROM (
-            SELECT player1_arch AS archetype,
-                   SUM(CASE WHEN result='player1' THEN 1 ELSE 0 END) AS wins,
-                   SUM(CASE WHEN result='player2' THEN 1 ELSE 0 END) AS losses,
-                   SUM(CASE WHEN result='draw'    THEN 1 ELSE 0 END) AS draws,
-                   COUNT(*)                                           AS matches
-            FROM matches
-            WHERE 1=1{fc}{since_clause}
-              AND player1_arch != '' AND player1_arch NOT IN ({excl})
-              AND player1_arch != player2_arch
-              AND result IS NOT NULL
-            GROUP BY player1_arch
-            UNION ALL
-            SELECT player2_arch,
-                   SUM(CASE WHEN result='player2' THEN 1 ELSE 0 END),
-                   SUM(CASE WHEN result='player1' THEN 1 ELSE 0 END),
-                   SUM(CASE WHEN result='draw'    THEN 1 ELSE 0 END),
-                   COUNT(*)
-            FROM matches
-            WHERE 1=1{fc}{since_clause}
-              AND player2_arch != '' AND player2_arch NOT IN ({excl})
-              AND player1_arch != player2_arch
-              AND result IS NOT NULL
-            GROUP BY player2_arch
-        )
-        GROUP BY archetype
-        HAVING total_matches >= ?
-        ORDER BY (CAST(total_wins AS REAL) / NULLIF(total_wins+total_losses, 0)) DESC
+        SELECT player1_arch AS a, player2_arch AS b, result, COUNT(*) AS n
+        FROM matches
+        WHERE 1=1{fc}{since_clause}
+          AND result IS NOT NULL
+        GROUP BY player1_arch, player2_arch, result
     """
-    # params: two copies of [format, (since?), excl...] for the two subqueries + min_matches
-    params = (params_base + excl_list) + (params_base + excl_list) + [min_matches]
-
-    # Mirrors (A vs A) are one win and one loss for A, which drags its win
-    # rate toward 50% in proportion to how often it plays itself (#26). They
-    # are left out of wins/losses/total and reported separately.
-    result = {}
+    # Pooled in Python so the format's crosswalk applies first (#70): two
+    # stored names for one deck are one row, and a match between them is a
+    # mirror. Mirrors (A vs A) are one win and one loss for A, which drags its
+    # win rate toward 50% (#26); they are left out and reported separately.
+    from analysis.label_crosswalk import apply_crosswalk
+    fmt = None if is_all_formats(format_name) else format_name
+    tally: dict = {}
     try:
-        mirrors = _mirror_counts(format_name, since, until)
         with get_connection() as conn:
-            rows = conn.execute(q, params).fetchall()
-        for r in rows:
-            w = r["total_wins"]  or 0
-            l = r["total_losses"] or 0
-            d = r["total_draws"] or 0
-            n = r["total_matches"] or 0
-            wr = w / (w + l) if (w + l) else 0.5
-            result[r["archetype"]] = {
-                "win_rate": round(wr, 4),
-                "wins":     w,
-                "losses":   l,
-                "draws":    d,
-                "total":    n,
-                "mirrors":  mirrors.get(r["archetype"], 0),
-                "source":   "real",
-            }
+            rows = conn.execute(q, list(params) + window_params).fetchall()
     except Exception:
-        pass
-    return result
+        return {}
+    # An unnamed or excluded label ("Other", "Unknown") gets no row of its own,
+    # but its opponent's result still counts, as before.
+    skip = set(EXCLUDE_ARCHETYPES) | {"", None}
+    for r in rows:
+        a, b, n = apply_crosswalk(r["a"], fmt), apply_crosswalk(r["b"], fmt), r["n"]
+        blank = lambda: {"wins": 0, "losses": 0, "draws": 0, "total": 0, "mirrors": 0}
+        ta = blank() if r["a"] in skip else tally.setdefault(a, blank())
+        tb = blank() if r["b"] in skip else tally.setdefault(b, blank())
+        if a == b:
+            ta["mirrors"] += n
+            continue
+        ta["total"] += n
+        tb["total"] += n
+        if r["result"] == "draw":
+            ta["draws"] += n
+            tb["draws"] += n
+        elif r["result"] in ("player1", "player2"):
+            won, lost = (ta, tb) if r["result"] == "player1" else (tb, ta)
+            won["wins"] += n
+            lost["losses"] += n
+    return tally
+
+
+def _get_real_archetype_winrates_impl(format_name, since, min_matches, until=None):
+    result = {}
+    for name, t in _real_archetype_tally(format_name, since, until).items():
+        if t["total"] < max(min_matches, 1):
+            continue
+        decided = t["wins"] + t["losses"]
+        result[name] = dict(t, win_rate=round(t["wins"] / decided, 4) if decided else 0.5,
+                            source="real")
+    return dict(sorted(result.items(), key=lambda kv: -kv[1]["win_rate"]))
 
 
 # ---------------------------------------------------------------------------

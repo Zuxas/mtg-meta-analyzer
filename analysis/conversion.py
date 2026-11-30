@@ -50,6 +50,7 @@ def conversion_by_archetype(format_name: str, since: str, until: str | None = No
     `con` is injectable for tests; default is the live DB.
     """
     from analysis.archetypes import normalize as norm_arch
+    from analysis.label_crosswalk import apply_crosswalk   # same names as standings (#70)
     from analysis.win_rates import is_all_formats
     from analysis.wilson import wilson_bounds
 
@@ -80,7 +81,7 @@ def conversion_by_archetype(format_name: str, since: str, until: str | None = No
                 continue
             rec = events[eid].setdefault(player, [0, 0, None])
             if arch and rec[2] is None:
-                rec[2] = norm_arch(arch)
+                rec[2] = apply_crosswalk(norm_arch(arch), format_name)
             if res in ("player1", "player2"):
                 rec[0 if won else 1] += 1
 

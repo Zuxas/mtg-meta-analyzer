@@ -78,6 +78,23 @@ def apply_crosswalk(label, fmt) -> str:
     return table.get(label) or table.get(canonical_label(label)) or label
 
 
+def siblings(label, fmt) -> list:
+    """Every stored name for the deck `label` names in this format, itself
+    first: what a lookup BY name has to match so it finds the rows that
+    apply_crosswalk() groups under one name."""
+    table = CROSSWALK.get((fmt or "").lower()) or {}
+    if not label:
+        return [label]
+    target = apply_crosswalk(label, fmt)
+    names = [label] + [target] + sorted(k for k, v in table.items() if v == target)
+    seen, out = set(), []
+    for n in names:
+        if n.lower() not in seen:
+            seen.add(n.lower())
+            out.append(n)
+    return out
+
+
 def vocabularies(con, fmt: str, since: str, crosswalk: bool = False):
     """(decks Counter, matches Counter) of canonical label -> appearances.
     crosswalk=True measures what the join sees after field_label()."""
