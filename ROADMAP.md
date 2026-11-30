@@ -7,6 +7,7 @@
 ---
 
 ## DONE/OPEN — Hot-zone sprint (2026-11-23, Tom-vetted 6-wave plan; owner signed off Waves 2-5)
+- [x] #73 (part 1) scrapes store the canonical archetype label  ·  [ ] #73 Spicerack source fails every run
 - [x] #54 removed no-op `--include-archive` CLI flags (merged)  ·  [x] #17 nightly `--apply` → dry-run (merged)
 - [x] #16 pipeline fails loud (exit 2 + `.bat` exit code; Windows smoke owed) (merged)  ·  [x] #14 per-match Melee format tag (merged)
 - [~] = PR open, not merged: #11 Arena user id config-driven (`db/helpers.py::arena_user_id`, env→prefs→default)
