@@ -102,7 +102,11 @@ def train_card2vec(
 
 
 def load_card2vec(format_name: str | None = None) -> "gensim.models.Word2Vec | None":
-    """Load a previously trained model. Returns None if not trained."""
+    """Load a previously trained model. Returns None if not trained, or if
+    gensim is not installed (see analysis.ml_status)."""
+    from analysis.ml_status import missing
+    if missing("gensim"):
+        return None
     from gensim.models import Word2Vec
 
     suffix = format_name or "all"

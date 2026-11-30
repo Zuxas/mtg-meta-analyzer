@@ -1,0 +1,7 @@
+# Optional machine-learning features (#72). Without these the app runs, but
+# the KNN archetype classifier and Card2Vec substitutes are off.
+#   python -m pip install --user -r requirements-ml.txt
+# Check what is on:  python -m analysis.ml_status
+pyarrow>=15
+gensim>=4.3
+scikit-learn>=1.8

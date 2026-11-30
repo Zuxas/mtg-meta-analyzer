@@ -115,6 +115,11 @@ def main():
     from db.scrape_state import mark_run
     formats = load_formats()
     print(f"[prefs] Active formats: {', '.join(formats)}")
+    try:  # say so in the log when the ML features are off (#72)
+        from analysis.ml_status import summary
+        print(f"[ml] {summary()}")
+    except Exception as e:
+        print(f"[ml] status unavailable: {e}")
     mark_run("started")
 
     outcomes: dict = {}   # {format: [(label, exit code), ...]} -> scrape_state.json

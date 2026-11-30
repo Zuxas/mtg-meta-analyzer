@@ -351,6 +351,7 @@ Card-based dedup: `find_card_based_duplicates()` finds similar-named archetypes 
 | `analysis/card_embeddings.py` | 768-dim ModernBERT vectors for 32k cards (HuggingFace parquet) |
 | `analysis/cooccurrence_embeddings.py` | Card2Vec — Word2Vec trained on local decklists |
 | `analysis/knn_classifier.py` | KNN archetype classifier using deck embeddings |
+| `analysis/ml_status.py` | Which optional ML features can run (`python -m analysis.ml_status`). pyarrow / gensim / scikit-learn live in `requirements-ml.txt`; without them `card_embeddings.is_available()`, `load_knn` and `load_card2vec` report unavailable instead of raising, and the pipeline log prints an `[ml]` line (#72, 2026-11-30) |
 | `analysis/nbac_classifier.py` | NBAC API wrapper (Videre Project Naive Bayes archetype classifier) |
 | `analysis/deck_ev.py` | Single-deck field-weighted EV: paper WR + Untapped Bo3 + SB difficulty bumps |
 | `analysis/mulligan_study.py` | Monte Carlo mulligan simulator (1000+ hands) reusing primer-rule evaluator |
