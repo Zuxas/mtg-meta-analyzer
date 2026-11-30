@@ -158,3 +158,37 @@ def request_fetch(*, card_name: str, grpid: Optional[int]) -> bool:
     _inflight.add(key)
     QThreadPool.globalInstance().start(_Job())
     return True
+
+
+def image_loader(parent, on_ready, delay_ms: int = 150):
+    """What a widget needs to draw cards without blocking: an object with
+    .pixmap(card_name=, grpid=) -> cached QPixmap or None (and the download
+    started), and .reset() before each redraw. `on_ready()` is called once,
+    `delay_ms` after the last awaited download lands. Parented to `parent`,
+    so it goes away with the widget."""
+    from PyQt6.QtCore import QObject, QTimer
+
+    class _Loader(QObject):
+        def __init__(self):
+            super().__init__(parent)
+            self._waiting: set = set()
+            self._timer = QTimer(self)
+            self._timer.setSingleShot(True)
+            self._timer.setInterval(delay_ms)
+            self._timer.timeout.connect(on_ready)
+            notifier().fetched.connect(self._fetched)
+
+        def reset(self) -> None:
+            self._waiting.clear()
+
+        def pixmap(self, *, card_name, grpid):
+            px = cached_pixmap(card_name=card_name, grpid=grpid)
+            if px is None and request_fetch(card_name=card_name, grpid=grpid):
+                self._waiting.add(str(cache_path(card_name=card_name, grpid=grpid)))
+            return px
+
+        def _fetched(self, path: str) -> None:
+            if path in self._waiting:
+                self._timer.start()
+
+    return _Loader()

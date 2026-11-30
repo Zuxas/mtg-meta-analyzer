@@ -17,12 +17,12 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 - ML features report unavailable instead of raising; `requirements-ml.txt` added. On the PC: `python -m pip install --user -r requirements-ml.txt`, then `python -m analysis.ml_status`. Open: retrain the 7-month-old models after the label crosswalk (#70.2); store the scikit-learn version beside each pickle.
 
 ## 11/30 — #70 part 2 (proposal)
-- Modern: only 47.7% of deck appearances carry a label that exists in `matches`. All 15 Modern pairs approved and applied at the join (standings, real matchups, Event Optimizer). Open: extend to placement-based matchup stats, trends, conversion; Standard pairs.
+- Modern: only 47.7% of deck appearances carry a label that exists in `matches`. All 15 Modern pairs approved and applied at the join (standings, real matchups, Event Optimizer). Part 3 (11/30): trends, archetype stats, head-to-head, per-deck real win rates and conversion use it too. Open: Standard pairs (need a measured list and owner approval, like Modern).
 
 ## 11/30 — #71 part 2
 
 - Puzzle boards draw cached card images and fetch the rest on the thread pool (`card_image_cache.cached_pixmap` / `request_fetch`).
-- Next: move `replay_board_panel` and `replay_viewer_window` to the same two calls; then `load_pixmap` can go.
+- Part 3: `replay_board_panel` and the viewer preview use `card_image_cache.image_loader` too. `load_pixmap` has no caller left in `gui/`; delete it with its test when convenient.
 
 ## 11/30 — #71 part 1
 - Startup: rank capture and the scipy import are off the UI thread's construction path. Open: Puzzles card images still download synchronously at construction -- load cached images only, fetch misses in a worker (use `cancel_worker`), re-render once.

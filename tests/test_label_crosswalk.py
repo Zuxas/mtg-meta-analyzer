@@ -103,3 +103,53 @@ def test_other_formats_are_untouched():
     _seed([("Instant Reanimator", 5), ("Urzatron", 3)], [], fmt="legacy")
     rows = {r["archetype"] for r in get_meta_standings("legacy", top=10, min_appearances=1)}
     assert rows == {"Instant Reanimator", "Urzatron"}
+
+
+# -- #70 remainder: lookups BY name, per-deck win rates, conversion ----------
+
+def test_siblings_lists_every_stored_name_of_the_deck():
+    names = X.siblings("Goryo's Vengeance", "modern")
+    assert names[0] == "Goryo's Vengeance" and "Instant Reanimator" in names and "Esper Goryo" in names
+    assert X.siblings("Esper Goryo", "modern")[:2] == ["Esper Goryo", "Goryo's Vengeance"]
+    assert X.siblings("Boros Energy", "modern") == ["Boros Energy"]
+    assert X.siblings("Goryo's Vengeance", "legacy") == ["Goryo's Vengeance"]
+
+
+def test_real_archetype_win_rate_pools_names_and_drops_cross_name_mirrors():
+    from analysis.win_rates import get_real_archetype_winrates, _mirror_counts
+    _seed([], [("W-U-B-G Goryo's", "Boros Energy", 9, 3), ("Boros Energy", "Goryo's Vengeance", 4, 8),
+               ("W-U-B-G Goryo's", "Goryo's Vengeance", 5, 5)])            # a mirror after the map
+    out = get_real_archetype_winrates("modern", min_matches=20)
+    assert set(out) == {"Goryo's Vengeance", "Boros Energy"}
+    g = out["Goryo's Vengeance"]
+    assert (g["wins"], g["losses"], g["total"], g["mirrors"]) == (17, 7, 24, 10)
+    assert g["win_rate"] == round(17 / 24, 4)
+    assert _mirror_counts("modern") == {"Goryo's Vengeance": 10}
+
+
+def test_trend_by_the_shared_name_finds_decks_stored_under_the_other():
+    from datetime import datetime
+    from analysis.win_rates import get_archetype_trend
+    _seed([("Instant Reanimator", 6), ("Goryo's Vengeance", 2), ("Boros Energy", 4)], [])
+    weeks = get_archetype_trend("Goryo's Vengeance", "modern", weeks=4,
+                                until=datetime(2026, 9, 20))
+    assert sum(w.get("appearances", 0) for w in weeks) == 8
+
+
+def test_conversion_groups_by_the_same_names_as_standings():
+    from analysis.conversion import conversion_by_archetype
+    import db.database as dbm
+    from db.matches_queries import _ensure_table
+    dbm.init_db()
+    _ensure_table()
+    con = sqlite3.connect(dbm.DB_PATH)
+    # one 16-player event: 8 "Esper Goryo" and 8 "Goryo's Vengeance" pilots
+    for i in range(8):
+        con.execute("INSERT INTO matches (event_id, round, player1, player2, player1_arch, "
+                    "player2_arch, winner_arch, result, format, event_date) "
+                    "VALUES ('c', 1, ?, ?, 'Esper Goryo', 'Goryo''s Vengeance', 'Esper Goryo', "
+                    "'player1', 'modern', '2026-09-15')", (f"x{i}", f"y{i}"))
+    con.commit()
+    out = conversion_by_archetype("modern", "2026-09-01", con=con)
+    con.close()
+    assert list(out) == ["Goryo's Vengeance"] and out["Goryo's Vengeance"]["field_share"] == 1.0

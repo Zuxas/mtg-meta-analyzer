@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame,
 )
 
-from gui.widgets.card_image_cache import load_pixmap
+from gui.widgets.card_image_cache import image_loader
 from gui.widgets.card_tooltip import install_card_hover
 import gui.theme as theme
 
@@ -39,7 +39,16 @@ class ReplayBoardPanel(QWidget):
         self._bf_names: dict[str, list[str]] = {"you": [], "opp": []}
         self._header_txt: dict[str, str] = {"you": "", "opp": ""}
         self._highlighted: set[int] = set()
+        # Missing card images download in the background; redraw the same
+        # board when they land (a miss used to block for the whole request).
+        self._last_render = None
+        self._images = image_loader(self, self._rerender)
         self._build_skeleton()
+
+    def _rerender(self) -> None:
+        if self._last_render is not None:
+            board, event, show_changes = self._last_render
+            self.render(board, event, show_changes=show_changes)
 
     def _build_skeleton(self) -> None:
         self._rows: dict[str, dict] = {}
@@ -75,6 +84,8 @@ class ReplayBoardPanel(QWidget):
                 w.deleteLater()
 
     def render(self, board: dict, event: dict, *, show_changes: bool = False) -> None:
+        self._last_render = (board, event, show_changes)
+        self._images.reset()
         life = event.get("life_after") or {}
         mana = event.get("mana_pool_after") or {}
         cur_grpid = event.get("card_grpid")
@@ -131,7 +142,7 @@ class ReplayBoardPanel(QWidget):
         name = card.get("name")
         grpid = card.get("grpid")
         border = highlight or theme.BORDER
-        px = load_pixmap(card_name=name, grpid=grpid) if name else None
+        px = self._images.pixmap(card_name=name, grpid=grpid) if name else None
         lbl = QLabel()
         lbl.setFixedSize(_CARD_W, _CARD_H)
         if px is not None:
