@@ -157,6 +157,13 @@ def _apply_schema(conn):
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_decks_fp ON decks(deck_fingerprint)"
     )
+    # Per-archetype lookups (archetype detail, average deck, card inclusion)
+    # scanned every deck_cards row without this: 764 ms -> 3 ms on the live
+    # DB (#68). event_id lookups already use the UNIQUE(event_id, source_id)
+    # index.
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_decks_arch ON decks(archetype, event_id)"
+    )
 
 
 def init_db():
