@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-11-30 -- **Site export pools deck names.** `scripts/generate_site_data.py::generate_meta` grouped by the stored label, so the public meta table listed "Urzatron" and "UrzaTron" as two decks and "Instant Reanimator" apart from Goryo's Vengeance. It now pools by `label_crosswalk.field_label` before taking the top N. Test added to `tests/test_generate_site_data.py`.
+
 2026-11-30 -- **#71 part 3: the replay viewer no longer downloads card images on the UI thread.** `card_image_cache.image_loader(parent, on_ready)` wraps cached-draw + background fetch + one delayed redraw; `PuzzleSceneWidget`, `ReplayBoardPanel` and the viewer's card preview all use it. Nothing in `gui/` calls the blocking `load_pixmap()` any more. Test added to `tests/test_puzzle_images_off_ui_thread.py`.
 
 2026-11-30 -- **#70 part 3: the crosswalk reaches lookups by name, per-deck win rates and conversion.** `label_crosswalk.siblings(label, fmt)` lists every stored name of a deck. `_fetch_appearances` (trend, archetype stats, head-to-head, placement matchups) and `_archetype_trend_from_matches` match all of them, so asking for "Goryo's Vengeance" finds decks stored as "Instant Reanimator". `get_real_archetype_winrates` is now one pair-level query pooled in Python (`_real_archetype_tally`): two names of one deck are one row and a match between them is a mirror, left out of the win rate; `_mirror_counts` reads the same tally. `conversion_by_archetype` groups by the crosswalked name, so its keys match the standings rows the Dashboard joins them to. Other formats are untouched (no map). Tests: 4 added to `tests/test_label_crosswalk.py` (3 fail on the old code).

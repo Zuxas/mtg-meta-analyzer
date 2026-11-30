@@ -76,9 +76,17 @@ def generate_meta(conn, days=None, today=None):
         SELECT d.archetype, COUNT(*) as cnt
         FROM decks d JOIN events e ON d.event_id=e.id
         WHERE {window}
-        GROUP BY d.archetype ORDER BY cnt DESC LIMIT ?
-    """, (FORMAT, since, until, META_TOP_N))
-    rows = cur.fetchall()
+        GROUP BY d.archetype
+    """, (FORMAT, since, until))
+    # One row per deck: stored spellings ("Urzatron" / "UrzaTron") and the
+    # format's crosswalk names ("Instant Reanimator" = "Goryo's Vengeance")
+    # are pooled before the top N is taken (#70).
+    from analysis.label_crosswalk import field_label
+    pooled = {}
+    for name, cnt in cur.fetchall():
+        key = field_label(name, FORMAT) or (name or "Unknown")
+        pooled[key] = pooled.get(key, 0) + cnt
+    rows = sorted(pooled.items(), key=lambda kv: (-kv[1], kv[0]))[:META_TOP_N]
 
     archetypes = []
     for rank, (name, cnt) in enumerate(rows, 1):

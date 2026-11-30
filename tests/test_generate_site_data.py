@@ -27,3 +27,19 @@ def test_meta_uses_recent_window_and_iso_range():
     assert meta["event_range"] == {"min": "2026-10-10", "max": "2026-10-14"}
     assert (meta["total_events"], meta["total_decks"], meta["window_days"]) == (2, 5, 30)
     assert [(a["name"], a["share"]) for a in meta["archetypes"]] == [("New Deck", 80.0), ("Other", 20.0)]
+
+
+def test_meta_pools_spellings_and_crosswalk_names():
+    con = sqlite3.connect(":memory:")
+    con.executescript("""
+        CREATE TABLE events (id INTEGER PRIMARY KEY, date TEXT, format TEXT);
+        CREATE TABLE decks (id INTEGER PRIMARY KEY, event_id INT, archetype TEXT);
+        INSERT INTO events VALUES (1, '2026-10-10', 'modern');
+    """)
+    rows = ([(1, "Instant Reanimator")] * 3 + [(1, "Goryo's Vengeance")] * 2
+            + [(1, "Boros Energy")] * 4)
+    con.executemany("INSERT INTO decks (event_id, archetype) VALUES (?,?)", rows)
+    gsd.FORMAT = "modern"
+    meta = gsd.generate_meta(con, days=30, today=datetime(2026, 10, 16))
+    assert [(a["name"], a["decks"]) for a in meta["archetypes"]] == [
+        ("Goryo's Vengeance", 5), ("Boros Energy", 4)]
