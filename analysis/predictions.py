@@ -122,7 +122,7 @@ def generate_predictions(format_name="standard", weeks_back=4, commit=True):
 
     predictions = []
 
-    # --- top_meta: top 5 by avg_points ---
+    # --- top_meta: the 5 most-played archetypes ---
     top5 = standings[:5]
     for rank, s in enumerate(top5, 1):
         arch = s["archetype"]
@@ -242,12 +242,16 @@ def validate_predictions(format_name=None):
     _ensure_predictions_table()
 
     today = datetime.now().date().isoformat()
+    # Only weeks that have ENDED: target_week is the Monday the week starts,
+    # so validating on that Monday scored every prediction against an empty
+    # week (#69).
+    ended = (datetime.now().date() - timedelta(days=7)).isoformat()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
 
     try:
         where = "WHERE correct IS NULL AND target_week <= ?"
-        params = [today]
+        params = [ended]
         from db.formats import format_clause
         _fc, _fp = format_clause(format_name)
         where += _fc
@@ -279,11 +283,18 @@ def validate_predictions(format_name=None):
                 format_name=fmt, min_appearances=1, top=30,
                 since=week_start, until=week_end,
             )
-            rank_map  = {s["archetype"]: i+1 for i, s in enumerate(standings)}
-            share_map = {s["archetype"]: s.get("meta_share", 0) for s in standings}
+            # Compare canonical labels: archetypes have been renamed since
+            # older predictions were written. Standings are most-played first,
+            # so the first row seen for a label is its rank.
+            from analysis.archetypes import canonical_label
+            rank_map, share_map = {}, {}
+            for s in standings:
+                label = canonical_label(s["archetype"])
+                rank_map.setdefault(label, len(rank_map) + 1)
+                share_map[label] = share_map.get(label, 0) + (s.get("meta_share") or 0)
 
             for p in preds:
-                arch         = p["archetype"]
+                arch         = canonical_label(p["archetype"])
                 ptype        = p["prediction_type"]
                 actual_rank  = rank_map.get(arch)
                 actual_share = share_map.get(arch, 0)
