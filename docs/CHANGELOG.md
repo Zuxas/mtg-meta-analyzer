@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-11-30 -- **#71 part 1: 3.4 s of blocking work out of window construction.** (1) `DashboardTab._refresh_rank_label(capture=False)` only reads the stored rank; parsing `Player.log` (2.2 s) now happens when the label is clicked, and `gui/mtga_log_watcher.py` captures the launch rank in its background thread (a parented single-shot timer re-reads the label after 10 s). (2) `DeckAnalyzerTab._calc_hypergeom` uses `math.comb` always (exact; the `scipy.stats` import cost 1.3 s). Still open: the Puzzles tab downloads up to 12 card images synchronously at construction (hang risk offline). `tests/test_startup_no_blocking_work.py` (3).
+
 2026-11-30 -- **#70 part 2: per-format label crosswalk applied.** `analysis/label_crosswalk.CROSSWALK` (Modern, 30 names -> 13 decks; all 15 rows of `docs/reports/2026-11-30-label-crosswalk.md`, owner-approved) is applied by `apply_crosswalk()` in `get_meta_standings` (grouping) and `get_real_matchup_winrates` (rows pooled in Python, so `min_matches` / `min_arch_appearances` apply AFTER pooling and merged mirrors are dropped), and by `field_label()` in `rcq_equity`. Stored labels are not rewritten; other formats and unlisted names are untouched. Not yet covered: placement-based matchup stats, trends, conversion, archetype detail. `tests/test_label_crosswalk.py` (5).
 
 2026-11-30 -- **#66: session history moved here from `CLAUDE.md`** (146 KB -> 46 KB loaded per session). Rule 1 and the end-of-session protocol now say: add an entry here; edit `CLAUDE.md` only when current state changes.

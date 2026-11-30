@@ -12,6 +12,7 @@
 - [x] #73 (part 1) scrapes store the canonical archetype label  ·  [ ] #73 Spicerack source fails every run
 - [x] #54 removed no-op `--include-archive` CLI flags (merged)  ·  [x] #17 nightly `--apply` → dry-run (merged)
 - [x] #74 Event Optimizer: real matchups + player-count cut record
+- [x] #71 (part 1) startup: no log parse, no scipy import during construction  ·  [ ] #71 Puzzles images off the UI thread
 - [x] #66 CLAUDE.md history moved to docs/CHANGELOG.md
 - [x] #70.2 Modern label crosswalk applied at the join (standings, real matchups, Event Optimizer)  ·  [ ] extend to trends / conversion / placement matchups; Standard pairs
 - [x] #72 (part 1) ML features report unavailable; requirements-ml.txt  ·  [ ] #72 retrain models

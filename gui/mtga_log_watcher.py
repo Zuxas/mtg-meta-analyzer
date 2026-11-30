@@ -98,6 +98,14 @@ class MtgaLogWatcher(QThread):
             if p.exists():
                 self._last_mtime = max(self._last_mtime, p.stat().st_mtime)
 
+        # Rank at launch, here in the background: the Dashboard no longer
+        # parses Player.log on the UI thread (#71). Dedup'd on insert.
+        try:
+            from analysis.rank_tracker import capture_current_rank
+            capture_current_rank(notes="launch")
+        except Exception:
+            pass
+
         # Startup warmup: cache transcripts for every completed match
         # still present in the current rotation window that doesn't
         # already have a cached JSON. One-time cost per app launch.
