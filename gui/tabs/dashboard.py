@@ -521,6 +521,13 @@ class DashboardTab(QWidget):
         self._rank_lbl.mousePressEvent = self._open_rank_chart
         ctrl.addWidget(self._rank_lbl)
         self._refresh_rank_label()
+        # The log watcher captures the launch rank in the background; read it
+        # once it has had time to land. Parented, so it dies with the tab.
+        from PyQt6.QtCore import QTimer
+        self._rank_reread = QTimer(self)
+        self._rank_reread.setSingleShot(True)
+        self._rank_reread.timeout.connect(self._refresh_rank_label)
+        self._rank_reread.start(10000)
 
         self._status_lbl = QLabel("")
         self._status_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
@@ -831,6 +838,7 @@ class DashboardTab(QWidget):
         from gui.worker_utils import stop_worker
         stop_worker(self._panel_worker)
         stop_worker(self._chart_worker)
+        self._rank_reread.stop()
         self._panel_worker = None
         self._chart_worker = None
 
@@ -838,20 +846,25 @@ class DashboardTab(QWidget):
         """Click handler for the rank label -- capture latest rank from
         Player.log, refresh the label, then open the progression chart."""
         try:
-            self._refresh_rank_label()  # picks up any new W-L from log
+            self._refresh_rank_label(capture=True)  # picks up any new W-L from log
             from gui.widgets.rank_progression_dialog import RankProgressionDialog
             dlg = RankProgressionDialog(parent=self)
             dlg.exec()
         except Exception as e:
             print(f"[rank-chart] failed to open: {e}")
 
-    def _refresh_rank_label(self) -> None:
-        """Capture latest rank from Player.log + format for the toolbar."""
+    def _refresh_rank_label(self, capture: bool = False) -> None:
+        """Format the latest stored rank for the toolbar.
+
+        capture=True also parses Player.log first. That costs about 2 s, so it
+        happens only when the user clicks the label -- never during window
+        construction or a refresh (#71). The log watcher thread already
+        captures rank on launch and every 30 s, so the stored value is fresh."""
         try:
-            from analysis.rank_tracker import capture_current_rank
             from db.rank_snapshots import get_latest, delta_today
-            # Cheap idempotent capture each refresh
-            capture_current_rank(notes="dashboard_open")
+            if capture:
+                from analysis.rank_tracker import capture_current_rank
+                capture_current_rank(notes="dashboard_open")
             latest = get_latest("constructed")
             if not latest:
                 self._rank_lbl.setText("")

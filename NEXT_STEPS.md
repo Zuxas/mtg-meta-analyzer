@@ -19,6 +19,9 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 ## 11/30 — #70 part 2 (proposal)
 - Modern: only 47.7% of deck appearances carry a label that exists in `matches`. All 15 Modern pairs approved and applied at the join (standings, real matchups, Event Optimizer). Open: extend to placement-based matchup stats, trends, conversion; Standard pairs.
 
+## 11/30 — #71 part 1
+- Startup: rank capture and the scipy import are off the UI thread's construction path. Open: Puzzles card images still download synchronously at construction -- load cached images only, fetch misses in a worker (use `cancel_worker`), re-render once.
+
 ## 11/23 — hot-zone sprint (Tom-vetted 6-wave plan; owner signed off Waves 2-5)
 - **#54 SHIPPED** (PR #56 merged): removed the 10 no-op `--include-archive` CLI flags; kept `average`/`compare`/`blunder`/`chapin`.
 - **#17 MERGED** (PR #57): the 6 AM `run_fill_from_prefs.py` no longer runs `analysis.archetypes --apply` — it now runs the dry-run (logs pending renames, writes nothing). Applying is manual + backup-first. Decision: remove, not gate. `tests/test_nightly_no_apply.py`.

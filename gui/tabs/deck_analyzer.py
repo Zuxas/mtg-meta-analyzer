@@ -6,6 +6,7 @@ Chapin Principles evaluation, see results side-by-side.
 "Load avg deck" row lets you pick any archetype from the DB and populate
 the text box with its average decklist, ready to analyze or export.
 """
+import math
 import re
 from datetime import datetime, timedelta
 
@@ -857,24 +858,16 @@ class DeckAnalyzerTab(QWidget):
             self._hyper_result.setText("—")
             return
 
-        try:
-            from scipy.stats import hypergeom
-            prob = hypergeom.sf(k - 1, N, K, n)
-        except ImportError:
-            # Manual calculation without scipy
-            def _comb(a, b):
-                if b < 0 or b > a:
-                    return 0
-                import math
-                return math.comb(a, b)
-            total = _comb(N, n)
-            if total == 0:
-                self._hyper_result.setText("—")
-                return
-            prob = sum(
-                _comb(K, i) * _comb(N - K, n - i)
-                for i in range(k, min(K, n) + 1)
-            ) / total
+        # Exact, from the standard library. This used to import scipy.stats,
+        # which cost 1.3 s of window construction for the same number (#71).
+        total = math.comb(N, n)
+        if total == 0:
+            self._hyper_result.setText("—")
+            return
+        prob = sum(
+            math.comb(K, i) * math.comb(N - K, n - i)
+            for i in range(k, min(K, n) + 1)
+        ) / total
 
         pct = prob * 100
         color = theme.OK if pct >= 60 else (theme.WARN if pct >= 30 else theme.ERR)
