@@ -113,7 +113,7 @@ Standard is primary. Pioneer, Modern, Legacy, and Pauper actively scraped.
 - **MTGMelee** (`scrapers/mtgmelee_scraper.py`) — real match W/L from melee.gg (not mtgmelee.com)
 - **Matchup scraper** (`scrapers/matchup_scraper.py`) — MTGDecks.net `/winrates` table
 - **Mythic Spoiler** (`scrapers/mythicspoiler_scraper.py`) — set card lists + Scryfall enrichment
-- **Guides** (`scrapers/guides.py`) — Skill Issue Magic Google Sheet → guides table
+- **Guides** (`scrapers/guides.py`) — Skill Issue Magic Google Sheet → guides table Synced weekly (Monday) by `scripts/run_fill_from_prefs.py` as a best-effort step (#69); also from the Knowledge Base button.
 - **Untapped.gg pipeline** (`scrapers/untapped_*.py`) — mythic ladder, archetype/matchup matrices, replays, sideboard plans. Public endpoints unauthenticated; premium per-archetype data needs `data/untapped/untapped_cookies.txt`. See `scrapers/UNTAPPED_README.md`. Throttled to M/W/F.
 - **Player handles** (`scrapers/player_handles.py`) — Twitter/X handle discovery + tweet fetching for top finishers
 

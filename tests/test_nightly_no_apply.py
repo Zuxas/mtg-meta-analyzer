@@ -43,3 +43,14 @@ def test_scheduled_pipeline_still_runs_normalization_as_dry_run():
     assert re.search(r'run\(\s*"-m analysis\.archetypes"', src), (
         "the dry-run archetype normalization step must remain in the pipeline (#17)"
     )
+
+
+def test_guides_sync_runs_weekly_and_is_best_effort():
+    """#69: the guides sheet sync is a weekly step of the scheduled driver, and
+    its failure must not fail the pipeline (it is not recorded in `outcomes`)."""
+    src = _code()
+    weekly = src.split("if today_dow == 0:", 1)[1].split("maint_rc =", 1)[0]
+    assert re.search(r'^\s+run\(\s*"-m scrapers\.guides"', weekly, re.M), (
+        "the weekly block must run `-m scrapers.guides` (#69)")
+    assert not re.search(r'\w+\s*=\s*run\(\s*"-m scrapers\.guides"', src), (
+        "the guides sync is best-effort: its exit code must not be captured as a core step")
