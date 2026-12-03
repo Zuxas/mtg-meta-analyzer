@@ -59,6 +59,16 @@ CROSSWALK = {
         "Golgari Necrodominance": "Golgari Necro",
         "Scepter Chant": "Azorius Chant",
     },
+    # Owner-approved 2026-12-03: the four one-to-one pairs of
+    # docs/reports/2026-11-30-standard-crosswalk-candidates.md. NOT mapped,
+    # because the two sources use the names for different decks: Dimir Aggro /
+    # Dimir Midrange / Dimir Deceit, and Mono Green Aggro vs Landfall.
+    "standard": {
+        "Superior Doomsday": "Dimir Excruciator",
+        "Orzhov Amalia": "Orzhov Life Gain",
+        "Izzet Elementals": "Izzet Spellementals",
+        "5C Landfall": "Mono Green Landfall",
+    },
 }
 
 
