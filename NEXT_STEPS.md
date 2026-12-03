@@ -2,6 +2,9 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## 12/03 — #69 part 2
+- Dashboard freshness chip tooltip now lists guides, scraped matrix and predictions age (`analysis/input_freshness.py`). Open in #69: guides sync in the weekly job (pipeline, needs sign-off), Untapped cookie age, decision on unused surfaces.
+
 ## 11/30 — #69 part 1
 - Predictions: validator waits for the week to end + compares canonical labels; pipeline validates daily, generates Mondays. Open in #69: guides sync, freshness chip for guides / scraped matrix / Untapped premium, decision on unused surfaces.
 

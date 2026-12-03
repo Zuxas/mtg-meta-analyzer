@@ -161,6 +161,15 @@ def _load_panel_data(format_name: str, since_dt, top: int,
     except Exception:
         pass
 
+    # Inputs that only update when someone runs them (#69): guides, the
+    # scraped matrix, predictions. Feeds the chip tooltip.
+    inputs = None
+    try:
+        from analysis.input_freshness import input_freshness
+        inputs = input_freshness(format_name)
+    except Exception:
+        pass
+
     # Conversion ratio per archetype (CHAPIN Task 2, IC-02): top-cut share /
     # field share from the matches table, over the same window. Enables the
     # "Cascade" status in score_standings. None when unavailable.
@@ -187,7 +196,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
     return {"standings": standings, "prior_standings": prior_standings,
             "recent": recent, "real_wrs": real_wrs,
             "raw_standings": raw_standings, "ratings": ratings_map,
-            "freshness": freshness, "recency": recency, "conversions": conversions,
+            "freshness": freshness, "recency": recency, "inputs": inputs, "conversions": conversions,
             "personal": personal}
 
 
@@ -1057,7 +1066,16 @@ class DashboardTab(QWidget):
                 f"{info['last_match_date']}) — the scrape has stalled; every "
                 f"number on this panel is stale.")
 
-    def _apply_freshness(self, fresh, recency=None) -> None:
+    @staticmethod
+    def _inputs_tooltip(inputs) -> str:
+        """Tooltip block for the manually-run inputs; '' when unknown."""
+        if not inputs:
+            return ""
+        from analysis.input_freshness import describe_inputs
+        return ("\n\nOther inputs (updated only when run; ! = over 30 days old):\n"
+                + "\n".join(describe_inputs(inputs)))
+
+    def _apply_freshness(self, fresh, recency=None, inputs=None) -> None:
         """Update the chip + every panel banner for the selected format."""
         from analysis.win_rates import is_all_formats
         fmt = self._fmt.currentText()
@@ -1066,6 +1084,7 @@ class DashboardTab(QWidget):
         if fresh and not is_all_formats(fmt):
             fresh = fresh.get(fmt.lower())
         text, color, tip = self._freshness_chip(fmt, fresh, recency)
+        tip += self._inputs_tooltip(inputs)
         self._fresh_chip.setText(text)
         self._fresh_chip.setToolTip(tip)
         self._fresh_chip.setStyleSheet(
@@ -1106,7 +1125,8 @@ class DashboardTab(QWidget):
             self._personal.setVisible(False)
 
     def _on_panel_data(self, data: dict):
-        self._apply_freshness(data.get("freshness"), data.get("recency"))
+        self._apply_freshness(data.get("freshness"), data.get("recency"),
+                              data.get("inputs"))
         self._apply_personal(data.get("personal"))
         self._standings = data["standings"]
         self._prior_standings = data.get("prior_standings", [])

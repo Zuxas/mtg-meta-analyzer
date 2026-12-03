@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-03 -- **#69 part 2: the Dashboard freshness chip lists the inputs that only update when run.** New read-only `analysis/input_freshness.py` (`input_freshness(fmt)`, `describe_inputs`) reports the newest date, age and row count of sideboard guides, the scraped matchup matrix and predictions (newest made, last scored); over 30 days or never run is marked `!`. Computed in the Dashboard's panel worker and appended to the chip tooltip under "Other inputs". Missing tables read as never run. The chip's colour and text are unchanged. Not done: scheduling the guides sync, Untapped cookie age. `tests/test_input_freshness.py` (6).
+
 2026-11-30 -- **Site export pools deck names.** `scripts/generate_site_data.py::generate_meta` grouped by the stored label, so the public meta table listed "Urzatron" and "UrzaTron" as two decks and "Instant Reanimator" apart from Goryo's Vengeance. It now pools by `label_crosswalk.field_label` before taking the top N. Test added to `tests/test_generate_site_data.py`.
 
 2026-11-30 -- **#71 part 3: the replay viewer no longer downloads card images on the UI thread.** `card_image_cache.image_loader(parent, on_ready)` wraps cached-draw + background fetch + one delayed redraw; `PuzzleSceneWidget`, `ReplayBoardPanel` and the viewer's card preview all use it. Nothing in `gui/` calls the blocking `load_pixmap()` any more. Test added to `tests/test_puzzle_images_off_ui_thread.py`.
