@@ -247,6 +247,10 @@ def main():
     if today_dow == 0:
         for fmt in formats:
             run(f"-m analysis.query predict --format {fmt}", f"Predictions -- {fmt}")
+        # Sideboard guides (#69): the Skill Issue Magic sheet was only synced from
+        # a GUI button, so the newest guide was a year old. Weekly, best-effort,
+        # INSERT OR IGNORE only (never rewrites an existing guide row).
+        run("-m scrapers.guides", "Sideboard guides sync")
 
     # Archive maintenance (always)
     maint_rc = run("-m db.maintenance", "Archive maintenance")
