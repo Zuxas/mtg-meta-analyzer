@@ -98,6 +98,26 @@ def test_real_matchups_are_pooled_across_names_before_thresholds():
     assert (cell["wins"], cell["losses"], cell["total"]) == (7, 17, 24)   # Energy 3+4, Goryo's 9+8
 
 
+def test_standard_pairs_and_the_names_left_alone():
+    assert X.field_label("Superior Doomsday", "standard") == "Dimir Excruciator"
+    assert X.field_label("Orzhov Amalia", "standard") == "Orzhov Life Gain"
+    assert X.field_label("Izzet Elementals", "standard") == "Izzet Spellementals"
+    assert X.field_label("5C Landfall", "standard") == "Mono Green Landfall"
+    # the two sources use these for different decks: a pair would merge them
+    for name in ("Dimir Aggro", "Dimir Midrange", "Dimir Deceit", "Mono Green Aggro"):
+        assert X.field_label(name, "standard") == name
+    # Standard's map does not leak into Modern
+    assert X.field_label("Izzet Elementals", "modern") == "Izzet Elementals"
+
+
+def test_standard_standings_merge_the_two_names_of_one_deck():
+    from analysis.win_rates import get_meta_standings
+    _seed([("Superior Doomsday", 6), ("Dimir Excruciator", 2), ("Dimir Midrange", 4)], [], fmt="standard")
+    rows = {r["archetype"]: r["appearances"]
+            for r in get_meta_standings("standard", top=10, min_appearances=1)}
+    assert rows == {"Dimir Excruciator": 8, "Dimir Midrange": 4}, rows
+
+
 def test_other_formats_are_untouched():
     from analysis.win_rates import get_meta_standings
     _seed([("Instant Reanimator", 5), ("Urzatron", 3)], [], fmt="legacy")
