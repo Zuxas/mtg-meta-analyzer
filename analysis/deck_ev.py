@@ -4,7 +4,8 @@ analysis/deck_ev.py -- single-deck field-weighted EV calculator.
 Lives in its own module to avoid the existing win_rates <-> field_optimizer
 circular import.
 
-compute_deck_ev(deck_id, field_shares=None, format_name='standard') combines:
+compute_deck_ev(deck_id, field_shares=None, format_name=None) combines
+(format_name None = the saved deck's format, else Standard):
   1. Paper real-match WR (mtg_meta.db matches via get_real_matchup_winrates)
   2. Untapped Bo3 matchup matrix (premium endpoint)
   3. SB difficulty bumps from saved_sb_plans:
@@ -31,6 +32,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
+from analysis.label_crosswalk import field_label
 from db.database import DB_PATH as CENTRAL_DB_PATH
 from db.helpers import SQL_NORM_DATE
 
@@ -58,7 +60,7 @@ def _game_one_prior() -> dict:
 def compute_deck_ev(
     deck_id: int,
     field_shares: Optional[dict] = None,
-    format_name: str = "standard",
+    format_name: Optional[str] = None,
     pre_post_bumps: Optional[dict] = None,
     use_match_math: bool = False,
 ) -> dict:
@@ -79,8 +81,15 @@ def compute_deck_ev(
     deck = get_deck(deck_id)
     if not deck:
         return {"error": f"deck_id {deck_id} not found"}
+    # Omitted format = the saved deck's own; Standard for older decks without one.
+    format_name = (format_name or deck.get("format") or "standard").lower()
+    # One name per deck on every side of the join: field shares come from
+    # `decks`, win rates from `matches`, and the two sources name the same
+    # deck differently (#70). field_label = canonical label + crosswalk.
+    key = lambda name: field_label(name, format_name)
 
-    deck_archetype = norm_arch(deck.get("archetype", ""))
+    raw_archetype = norm_arch(deck.get("archetype", ""))
+    deck_archetype = key(raw_archetype)
 
     # Build field_shares from 14d meta if not provided
     field_source = "explicit"
@@ -91,7 +100,7 @@ def compute_deck_ev(
 
     norm_shares: dict = {}
     for k, v in field_shares.items():
-        nk = norm_arch(k)
+        nk = key(k)
         norm_shares[nk] = norm_shares.get(nk, 0.0) + v
 
     # Paper matchup matrix (bidirectional from canonical)
@@ -99,9 +108,9 @@ def compute_deck_ev(
     real_for_us: dict = {}
     real_n_for_us: dict = {}
     for a, opps in real_raw.items():
-        na = norm_arch(a)
+        na = key(a)
         for b, stats in opps.items():
-            nb = norm_arch(b)
+            nb = key(b)
             if na == deck_archetype:
                 real_for_us[nb] = stats["win_rate"]
                 real_n_for_us[nb] = stats["total"]
@@ -111,23 +120,36 @@ def compute_deck_ev(
 
     # Untapped Bo3 matrix
     untapped = get_untapped_matchup_matrix(format_name)
-    untapped_for_us: dict = {}
+    # Untapped names are MTGA's: pool every friendly row that is our deck
+    # (crosswalked or raw name) and every opponent alias, weighted by matches.
+    u_wins: dict = {}
     untapped_n_for_us: dict = {}
-    for opp, stats in (untapped.get(deck_archetype, {}) or {}).items():
-        untapped_for_us[opp] = stats["winrate"]
-        untapped_n_for_us[opp] = stats["matches"]
+    for friendly, opps in untapped.items():
+        if friendly != raw_archetype and key(friendly) != deck_archetype:
+            continue
+        for opp, stats in opps.items():
+            ko, n = key(opp), stats["matches"]
+            u_wins[ko] = u_wins.get(ko, 0.0) + stats["winrate"] * n
+            untapped_n_for_us[ko] = untapped_n_for_us.get(ko, 0) + n
+    untapped_for_us = {k: u_wins[k] / n for k, n in untapped_n_for_us.items() if n}
 
     bumps = pre_post_bumps or {"Easy": 0.05, "Medium": 0.0, "Hard": -0.05}
     sb_plans = get_sb_plans(deck_id)
     diff_by_opp: dict = {}
+    # Two stored names can map to one opponent: the most recently updated
+    # plan wins (applied last); equal timestamps fall back to the name.
+    sb_plans = sorted(sb_plans, key=lambda p: (p.get("updated_at") or "",
+                                                p.get("opponent_archetype") or ""))
     for p in sb_plans:
-        diff_by_opp[norm_arch(p.get("opponent_archetype", ""))] = \
+        diff_by_opp[key(p.get("opponent_archetype", ""))] = \
             p.get("difficulty", "Medium")
 
     rows_out = []
     weighted_wr = 0.0
     total_share = 0.0
     low_conf_share = 0.0
+    guess_share = 0.0
+    observed_share = 0.0    # paper/Untapped share of the WHOLE field (not normalised)
 
     for opp, share in norm_shares.items():
         if opp == deck_archetype:
@@ -160,6 +182,10 @@ def compute_deck_ev(
         total_share += share
         if n < 20 and source != "mirror":
             low_conf_share += share
+        if source == "guess":
+            guess_share += share
+        elif source != "mirror":
+            observed_share += share
 
         rows_out.append({
             "opponent":      opp,
@@ -179,6 +205,7 @@ def compute_deck_ev(
     if total_share > 0:
         weighted_wr = weighted_wr / total_share
         low_conf_share = low_conf_share / total_share
+        guess_share = guess_share / total_share
 
     rows_out.sort(key=lambda r: r["contribution"], reverse=True)
     best = [r for r in rows_out if r["post_board_wr"] > 0.55][:5]
@@ -196,6 +223,8 @@ def compute_deck_ev(
         "best":                 best,
         "worst":                worst,
         "low_confidence_share": low_conf_share,
+        "guess_share":          guess_share,     # of the modelled slice: no WR data, 50% baseline (SB bump still applies)
+        "observed_share":       observed_share,  # of the whole field: paper or Untapped WR
         "use_match_math":       use_match_math,
         "g1_prior":             _game_one_prior(),
         "field_source":         field_source,
@@ -230,10 +259,16 @@ def _default_field_shares(format_name: str = "standard", *, con=None) -> tuple[d
                 FROM decks d JOIN events e ON e.id=d.event_id
                 WHERE lower(e.format) = ?
                   AND {norm_date} >= '{since}'
-                GROUP BY d.archetype HAVING n >= ?
-                ORDER BY n DESC
-            """, (format_name.lower(), max(3, total // 100))).fetchall()
-            return {arch: n / total for arch, n in rows}, "decks-14d"
+                GROUP BY d.archetype
+            """, (format_name.lower(),)).fetchall()
+            # Pool a deck's stored names before the floor, so two names of
+            # one deck that each sit under it still count (#70).
+            pooled: dict = {}
+            for arch, n in rows:
+                k = field_label(arch, format_name)
+                pooled[k] = pooled.get(k, 0) + n
+            floor = max(3, total // 100)
+            return {k: n / total for k, n in pooled.items() if n >= floor}, "decks-14d"
 
         from analysis.conversion import conversion_by_archetype
         conv = conversion_by_archetype(format_name, since, con=con)

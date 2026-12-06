@@ -182,6 +182,27 @@ def test_ev_widget_shows_required_q_for_unfavourable_rows(monkeypatch):
     assert "post-board games" in by_name["Boros Energy"].toolTip()
     assert by_name["Amulet Titan"].text() == "\u2014"        # already >= 50%: nothing to reach
     assert "G1 prior" in w._sub_lbl.text() and "56.9%" in w._sub_lbl.text()
+    w._render({**_fake_result(), "observed_share": 0.40, "guess_share": 0.34})
+    assert "40% of field has matchup data" in w._head_lbl.text()
+    assert "34% of the estimate has no matchup data (50% baseline)" in w._sub_lbl.text()
+    w.deleteLater(); app.processEvents()
+
+
+def test_ev_widget_long_headline_wraps_instead_of_widening(monkeypatch):
+    """The coverage text must wrap, not force the My Decks tab past 1,200 px."""
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from gui.widgets.deck_ev_widget import DeckEvWidget
+    w = DeckEvWidget()
+    w._render({**_fake_result(), "observed_share": 0.40, "guess_share": 0.50})
+    assert w._head_lbl.wordWrap() and w._sub_lbl.wordWrap()
+    # Unwrapped, each label alone is wider than the space it is given.
+    assert w._head_lbl.minimumSizeHint().width() < 600
+    assert w._sub_lbl.minimumSizeHint().width() < 600
+    w.resize(600, 700); w.show(); app.processEvents()
+    assert w._recalc_btn.isVisible()
+    assert w._recalc_btn.geometry().right() <= w.width()
     w.deleteLater(); app.processEvents()
 
 
@@ -236,6 +257,126 @@ def test_default_field_shares_empty_when_both_sources_empty():
     con = _shares_con(with_decks=False)
     con.execute("DELETE FROM matches")
     assert _default_field_shares("modern", con=con) == ({}, None)
+
+
+def test_compute_deck_ev_joins_field_and_results_through_the_crosswalk(ev_env, monkeypatch):
+    """#70: field shares carry `decks` names, win rates `matches` names. The
+    saved deck "Izzet Cutter Prowess" and the field's "Pinnacle Affinity" are
+    Modern's "Izzet Prowess" / "Izzet Affinity": both must find the paper row."""
+    import db.saved_decks as sd
+    import analysis.win_rates as wr
+    from analysis.deck_ev import compute_deck_ev
+    monkeypatch.setattr(sd, "get_deck", lambda _id: {"name": "x", "archetype": "Izzet Cutter Prowess"})
+    monkeypatch.setattr(wr, "get_real_matchup_winrates", lambda fmt, min_matches=10: {
+        "Izzet Prowess": {"Izzet Affinity": {"win_rate": 0.60, "total": 80}}})
+    r = compute_deck_ev(1, field_shares={"Pinnacle Affinity": 0.75, "Amulet Titan": 0.25},
+                        format_name="modern")
+    aff = next(x for x in r["rows"] if x["opponent"] == "Izzet Affinity")
+    assert aff["source"] == "paper" and aff["pre_board_wr"] == pytest.approx(0.60)
+    assert r["guess_share"] == pytest.approx(0.25)        # only Amulet Titan is a guess
+
+
+def test_observed_share_is_of_the_whole_field_not_counting_mirrors(ev_env):
+    """40% paper row + 20% mirror + 40% of the field under the floor (absent):
+    40% of the field has matchup data, not 100%."""
+    from analysis.deck_ev import compute_deck_ev
+    r = compute_deck_ev(1, field_shares={"Boros Energy": 0.40, "Izzet Prowess": 0.20},
+                        format_name="modern")
+    assert r["observed_share"] == pytest.approx(0.40)
+    assert r["guess_share"] == pytest.approx(0.0)
+
+
+def test_ev_widget_uses_the_saved_decks_format(ev_env, monkeypatch):
+    """The widget passes no format: a Modern saved deck must query Modern."""
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    import db.saved_decks as sd
+    import analysis.win_rates as wr
+    import analysis.deck_ev as dev
+    seen = []
+    monkeypatch.setattr(sd, "get_deck", lambda _id: {
+        "name": "x", "archetype": "Izzet Prowess", "format": "modern"})
+    monkeypatch.setattr(dev, "_default_field_shares", lambda fmt: (
+        seen.append(fmt) or ({"Boros Energy": 1.0} if fmt == "modern" else {}), "decks-14d"))
+    monkeypatch.setattr(wr, "get_real_matchup_winrates", lambda fmt, min_matches=10: (
+        {"Izzet Prowess": {"Boros Energy": {"win_rate": 0.40, "total": 120}}} if fmt == "modern" else {}))
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from gui.widgets.deck_ev_widget import DeckEvWidget
+    w = DeckEvWidget()
+    w.set_deck({"id": 1})
+    assert seen == ["modern"]
+    assert w._result["rows"][0]["source"] == "paper"
+    assert "100% of field has matchup data" in w._head_lbl.text()
+    w.deleteLater(); app.processEvents()
+
+
+def test_untapped_rows_pool_across_aliases(ev_env, monkeypatch):
+    """Standard: "Izzet Elementals" crosswalks to "Izzet Spellementals". Both
+    friendly rows count; a colliding opponent pair pools by match count."""
+    import db.saved_decks as sd
+    import db.untapped_queries as uq
+    from analysis.deck_ev import compute_deck_ev
+    monkeypatch.setattr(sd, "get_deck", lambda _id: {"name": "x", "archetype": "Izzet Spellementals"})
+    monkeypatch.setattr(uq, "get_untapped_matchup_matrix", lambda fmt: {
+        "Izzet Spellementals": {"Boros Convoke": {"winrate": 0.60, "matches": 10},
+                                "Orzhov Life Gain": {"winrate": 0.50, "matches": 10}},
+        "Izzet Elementals": {"Dimir Midrange": {"winrate": 0.70, "matches": 30},
+                             "Orzhov Amalia": {"winrate": 0.30, "matches": 30}}})
+    r = compute_deck_ev(1, format_name="standard", field_shares={
+        "Boros Convoke": 0.3, "Dimir Midrange": 0.3, "Orzhov Life Gain": 0.4})
+    by = {x["opponent"]: x for x in r["rows"]}
+    assert by["Boros Convoke"]["source"] == "untapped"
+    assert by["Dimir Midrange"]["source"] == "untapped"
+    assert by["Dimir Midrange"]["pre_board_wr"] == pytest.approx(0.70)
+    lg = by["Orzhov Life Gain"]
+    assert lg["sample_n"] == 40 and lg["pre_board_wr"] == pytest.approx((5 + 9) / 40)
+    assert r["observed_share"] == pytest.approx(1.0)
+
+
+def test_sb_plan_conflict_across_aliases_takes_the_newest(ev_env, monkeypatch):
+    """Pinnacle Affinity and Izzet Affinity are one Modern deck. A newer Hard
+    plan under one name beats an older Easy plan under the other, whatever the
+    alphabetical order get_sb_plans returns; a lone alias plan still applies."""
+    import db.saved_decks as sd
+    import analysis.win_rates as wr
+    from analysis.deck_ev import compute_deck_ev
+    monkeypatch.setattr(wr, "get_real_matchup_winrates", lambda fmt, min_matches=10: {
+        "Izzet Prowess": {"Izzet Affinity": {"win_rate": 0.60, "total": 80}}})
+    plans = [
+        {"opponent_archetype": "Izzet Affinity", "difficulty": "Hard", "updated_at": "2026-12-01T00:00:00"},
+        {"opponent_archetype": "Pinnacle Affinity", "difficulty": "Easy", "updated_at": "2026-11-01T00:00:00"},
+    ]
+    for order in (plans, plans[::-1]):
+        monkeypatch.setattr(sd, "get_sb_plans", lambda _id, o=order: list(o))
+        r = compute_deck_ev(1, field_shares={"Pinnacle Affinity": 1.0}, format_name="modern")
+        assert r["rows"][0]["post_board_wr"] == pytest.approx(0.55)
+    monkeypatch.setattr(sd, "get_sb_plans", lambda _id: [plans[1]])     # lone alias plan
+    r = compute_deck_ev(1, field_shares={"Izzet Affinity": 1.0}, format_name="modern")
+    assert r["rows"][0]["post_board_wr"] == pytest.approx(0.65)
+
+
+def test_guess_share_counts_sb_adjusted_rows_without_matchup_data(ev_env, monkeypatch):
+    """Easy plan, no paper/Untapped data: the row is 55% (bump on a 50%
+    baseline), observed coverage 0, and the whole estimate lacks data."""
+    import db.saved_decks as sd
+    from analysis.deck_ev import compute_deck_ev
+    monkeypatch.setattr(sd, "get_sb_plans",
+                        lambda _id: [{"opponent_archetype": "Amulet Titan", "difficulty": "Easy"}])
+    r = compute_deck_ev(1, field_shares={"Amulet Titan": 1.0}, format_name="modern")
+    assert r["rows"][0]["source"] == "guess"
+    assert r["field_weighted_wr"] == pytest.approx(0.55)
+    assert r["observed_share"] == 0.0 and r["guess_share"] == pytest.approx(1.0)
+
+
+def test_default_field_shares_pools_names_before_the_floor():
+    """Urzatron 2 + Eldrazi Tron 2 are one deck at 4 (floor 3): kept, as one row."""
+    from analysis.deck_ev import _default_field_shares
+    con = _shares_con(with_decks=True)
+    con.executemany("INSERT INTO decks (event_id, archetype) VALUES (1, ?)",
+                    [("Urzatron",)] * 2 + [("Eldrazi Tron",)] * 2)
+    shares, _ = _default_field_shares("modern", con=con)
+    assert shares["Eldrazi Tron"] == pytest.approx(4 / 14)
+    assert "Urzatron" not in shares
 
 
 def test_compute_deck_ev_reports_field_source(ev_env, monkeypatch):
