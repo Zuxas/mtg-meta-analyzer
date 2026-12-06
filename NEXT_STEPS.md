@@ -2,6 +2,9 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## 12/06 — #69 part 4
+- Freshness chip tooltip adds "Untapped premium (newest across formats)": the newest snapshot across all Untapped events. Stale means the premium scrape has produced no recent snapshot (an expired cookie is one possible cause); a fresh date does not mean every format's event is fresh. Unused surfaces (Hypotheses / notes / Puzzles) kept as-is by decision. #69 has no open code items left. The 10% hit rate in the issue predates part 1; recheck Calibration once a few scheduled weeks have been scored.
+
 ## 12/03 — #69 part 2
 - Dashboard freshness chip tooltip now lists guides, scraped matrix and predictions age (`analysis/input_freshness.py`). Open in #69: guides sync in the weekly job (pipeline, needs sign-off), Untapped cookie age, decision on unused surfaces.
 

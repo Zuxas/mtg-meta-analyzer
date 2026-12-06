@@ -15,6 +15,8 @@ def _db():
                                      winrate REAL, matches INTEGER, fetched_at TEXT);
         CREATE TABLE predictions (id INTEGER PRIMARY KEY, created_at TEXT, format TEXT,
                                   validated_at TEXT);
+        CREATE TABLE untapped_premium_matchup_snapshots (id INTEGER PRIMARY KEY,
+                                  captured_at_utc TEXT, event_name TEXT);
     """)
     return con
 
@@ -55,7 +57,7 @@ def test_format_filter_and_all():
 
 def test_missing_tables_do_not_raise():
     rows = input_freshness("modern", con=sqlite3.connect(":memory:"), today=TODAY)
-    assert len(rows) == 4 and all(r["last"] is None for r in rows)
+    assert len(rows) == 5 and all(r["last"] is None for r in rows)
 
 
 def test_tooltip_lines_mark_stale_inputs():
@@ -75,3 +77,25 @@ def test_dashboard_tooltip_block():
     con.execute("INSERT INTO guides (date, format) VALUES ('31/10/2025','modern')")
     tip = DashboardTab._inputs_tooltip(input_freshness("modern", con=con, today=TODAY))
     assert "Other inputs" in tip and "Sideboard guides: 2025-10-31" in tip
+
+
+def test_untapped_premium_age_ignores_the_format_filter():
+    """No format column (MTGA event names), so every format sees the same age.
+    An expired cookie shows up as this date no longer moving."""
+    con = _db()
+    con.execute("INSERT INTO untapped_premium_matchup_snapshots (captured_at_utc, event_name) "
+                "VALUES ('2026-05-10T12:00:00+00:00', 'Traditional_Ladder')")
+    for fmt in ("modern", "all", None):
+        row = _by_name(input_freshness(fmt, con=con, today=TODAY))["Untapped premium (newest across formats)"]
+        assert row["last"] == "2026-05-10" and row["days"] == 207 and row["stale"]
+
+
+def test_untapped_premium_tooltip_says_newest_across_formats():
+    """A fresh Pioneer snapshot must not read as fresh *Standard* data."""
+    from gui.tabs.dashboard import DashboardTab
+    con = _db()
+    con.executemany("INSERT INTO untapped_premium_matchup_snapshots (captured_at_utc, event_name) "
+                    "VALUES (?, ?)", [("2026-05-10T12:00:00+00:00", "Traditional_Ladder"),
+                                      ("2026-12-05T12:00:00+00:00", "Traditional_Explorer_Ladder")])
+    tip = DashboardTab._inputs_tooltip(input_freshness("standard", con=con, today=TODAY))
+    assert "Untapped premium (newest across formats): 2026-12-05" in tip
