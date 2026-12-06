@@ -1,0 +1,21 @@
+{
+  "runs": {
+    "pipeline": {
+      "last_started": "2026-12-06T08:38:25",
+      "last_step": "MTGMelee \u2014 modern",
+      "last_step_at": "2026-12-06T08:38:25"
+    }
+  },
+  "formats": {
+    "modern": {
+      "sources": {
+        "mtgmelee": {
+          "last_attempt": "2026-12-06T08:38:25",
+          "last_status": "error",
+          "last_error": "MTGMelee \u2014 modern: exit 3221225786",
+          "error_class": "interrupted"
+        }
+      }
+    }
+  }
+}

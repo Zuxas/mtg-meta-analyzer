@@ -866,9 +866,10 @@ def classify_unknown_decks(format_name: str = None, dry_run: bool = True,
     Returns:
         dict with 'classified', 'skipped', 'total' keys.
     """
-    from analysis.card_embeddings import is_available
-    if not is_available():
-        print("  Card embeddings not downloaded. Run: python -m scripts.download_embeddings")
+    from analysis.card_embeddings import unavailable_reason
+    reason = unavailable_reason()
+    if reason:
+        print(f"  KNN classifier unavailable: {reason}")
         return {"classified": 0, "skipped": 0, "total": 0}
 
     from analysis.knn_classifier import classify_deck

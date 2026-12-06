@@ -226,7 +226,9 @@ class SettingsTab(QWidget):
         self._ml_status_lbl.setWordWrap(True)
         ml_layout.addWidget(self._ml_status_lbl)
 
-        self._refresh_ml_status()
+        # the probe imports pyarrow and reads the parquet footer: not during construction
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(0, self._refresh_ml_status)
         outer.addWidget(ml_box)
 
         # ── Archetype Manager ─────────────────────────────────────
@@ -704,19 +706,25 @@ class SettingsTab(QWidget):
 
     def _refresh_ml_status(self):
         try:
-            from analysis.card_embeddings import is_available
-            emb_ok = is_available()
-        except Exception:
-            emb_ok = False
+            from analysis.card_embeddings import unavailable_reason
+            emb_why = unavailable_reason()
+        except Exception as e:
+            emb_why = f"{type(e).__name__}: {e}"
         try:
             from analysis.cooccurrence_embeddings import is_trained
             c2v_ok = is_trained()
         except Exception:
             c2v_ok = False
+        try:  # "Not downloaded" used to hide a missing pyarrow (#72)
+            from analysis.ml_status import summary
+            ml_line = summary()
+        except Exception:
+            ml_line = ""
+        emb_txt = f"✗ {emb_why}" if emb_why else "✓ Ready"
         parts = [
-            f"Embeddings: {'✓ Ready' if emb_ok else '✗ Not downloaded'}",
+            f"Embeddings: {emb_txt}",
             f"Card2Vec: {'✓ Trained' if c2v_ok else '✗ Not trained'}",
-        ]
+        ] + ([ml_line] if ml_line else [])
         self._ml_status_lbl.setText("  |  ".join(parts))
 
     def _download_embeddings(self):
