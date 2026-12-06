@@ -22,6 +22,10 @@ echo MTG Meta Analyzer - Daily Run >> "%LOG_FILE%"
 echo Date: %DATE%  Time: %TIME% >> "%LOG_FILE%"
 echo ============================================================ >> "%LOG_FILE%"
 
+REM #67: log branch+commit; refuse to run anything but main (exit 2).
+%PYTHON% scripts\checkout_guard.py >> "%LOG_FILE%" 2>&1
+IF ERRORLEVEL 1 exit /b %ERRORLEVEL%
+
 echo. >> "%LOG_FILE%"
 echo [1/2] Scraping today's Standard events... >> "%LOG_FILE%"
 %PYTHON% main.py --format standard --pages 1 --max-events 50 >> "%LOG_FILE%" 2>&1

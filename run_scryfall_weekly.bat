@@ -10,6 +10,7 @@ REM The folder this .bat lives in (works from any clone or worktree)
 SET "PROJECT_DIR=%~dp0"
 SET "PROJECT_DIR=%PROJECT_DIR:~0,-1%"
 SET PYTHON=python
+SET PYTHONIOENCODING=utf-8
 REM Locale-independent date (%DATE% slicing depends on the regional format)
 for /f %%d in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd"') do set "LOG_DATE=%%d"
 SET LOG_FILE=%PROJECT_DIR%\logs\scryfall_%LOG_DATE%.log
@@ -21,6 +22,10 @@ echo ============================================================ >> "%LOG_FILE%
 echo MTG Meta Analyzer - Weekly Scryfall Refresh >> "%LOG_FILE%"
 echo Date: %DATE%  Time: %TIME% >> "%LOG_FILE%"
 echo ============================================================ >> "%LOG_FILE%"
+
+REM #67: log branch+commit; refuse to run anything but main (exit 2).
+%PYTHON% scripts\checkout_guard.py >> "%LOG_FILE%" 2>&1
+IF ERRORLEVEL 1 exit /b %ERRORLEVEL%
 
 echo. >> "%LOG_FILE%"
 echo [1/2] Downloading fresh Scryfall oracle database... >> "%LOG_FILE%"

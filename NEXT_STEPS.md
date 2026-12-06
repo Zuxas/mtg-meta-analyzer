@@ -2,6 +2,9 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## 12/06 — #67 (repo part)
+- Scheduled .bats run `scripts/checkout_guard.py` first: log branch+commit, refuse (exit 2) off `main` or when the branch cannot be verified (`MTG_ALLOW_NON_MAIN=1` overrides). `.gitattributes` pins `*.bat` to CRLF. **Owed on the box, in order:** (1) back up `data/mtg_meta.db` + `data/mtg_archive.db`; (2) `git checkout main && git pull` in the scheduled checkout. The first 6 AM run on main only *logs* pending renames (#17 dry run, no writes) -- applying them, incl. the #32 match relabels, is a manual backed-up `python -m analysis.archetypes --apply`; (3) confirm the next log shows `[checkout] branch=main`; (4) #16 Task Scheduler smoke: make a run fail and confirm Last Run Result is non-zero (the cmd-level stub smoke cannot check this); (5) `--date-health` then delete `bracket_sf` rows (#19); (6) `--cleanup-league-brackets --commit-cleanup` (#25). Feature work in worktrees only.
+
 ## 12/03 — #69 part 2
 - Dashboard freshness chip tooltip now lists guides, scraped matrix and predictions age (`analysis/input_freshness.py`). Open in #69: guides sync in the weekly job (pipeline, needs sign-off), Untapped cookie age, decision on unused surfaces.
 
