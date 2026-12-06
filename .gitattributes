@@ -1,0 +1,3 @@
+# cmd.exe misparses LF-only .bat files (labels/blocks/jumps silently break, #67).
+# Pin CRLF in the working tree whatever core.autocrlf says.
+*.bat text eol=crlf
