@@ -261,33 +261,27 @@ def run(format_name="standard", pages=1, max_events=10):
             mainboard, sideboard = scrape_deck_cards(dk["url"])
             if mainboard:
                 # Card-based reclassification: ONLY for junk/empty names
-                _JUNK = {"", "Decklist", "All Other Decklists", "Rogue Decklists",
-                          "Others", "Other", "Unclassified"}
-                if dk["archetype"] in _JUNK:
+                from analysis.archetypes import is_junk
+                from db.database import set_label_if_junk
+                if is_junk(dk["archetype"]):
                     try:
                         from analysis.archetype_classifier import classify_by_cards
                         classified = classify_by_cards(mainboard, format_name)
                         if classified:
-                            from db.database import get_connection
-                            with get_connection() as conn:
-                                conn.execute("UPDATE decks SET archetype=? WHERE id=?",
-                                             (classified, deck_db_id))
+                            set_label_if_junk(deck_db_id, classified)
                             dk["archetype"] = classified
                     except Exception:
                         pass
 
                     # Layer 4: KNN embedding fallback (if card-based classifier failed)
-                    if dk["archetype"] in _JUNK:
+                    if is_junk(dk["archetype"]):
                         try:
                             from analysis.knn_classifier import classify_deck
                             knn_result = classify_deck(mainboard, format_name)
                             if knn_result:
                                 predicted, confidence = knn_result
                                 if confidence >= 0.6:
-                                    from db.database import get_connection
-                                    with get_connection() as conn:
-                                        conn.execute("UPDATE decks SET archetype=? WHERE id=?",
-                                                     (predicted, deck_db_id))
+                                    set_label_if_junk(deck_db_id, predicted)
                                     dk["archetype"] = predicted
                         except Exception:
                             pass

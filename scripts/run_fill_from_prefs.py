@@ -110,6 +110,32 @@ def pipeline_failures(outcomes: dict, maint_rc: int = 0) -> list:
     return failed
 
 
+# Spicerack: scheduled pull DISABLED 2026-12-06 (#73). api.spicerack.gg timed
+# out on all 70 scheduled attempts (11-11..11-29) and was unreachable over TCP
+# from the dev box on 12-06. Manual paths stay: `python -m scrapers.spicerack_scraper
+# --format modern` and the Event Hub tab. To re-enable, set this to True once a
+# manual run returns events; failures are then counted per format and turn the
+# Dashboard chip red after FAILING_RUNS in a row.
+SPICERACK_SCHEDULED = False
+
+
+def run_spicerack(formats, enabled=None, state_path=None):
+    """RCQs, Store Championships, large paper events. Best-effort (not in
+    `outcomes`), but each format's outcome is recorded (#73)."""
+    if not (SPICERACK_SCHEDULED if enabled is None else enabled):
+        print("\n-- Spicerack SKIPPED (scheduled pull disabled, #73) --")
+        return
+    from db.scrape_state import write_source_outcome
+    for fmt in formats:
+        if fmt.lower() not in ("modern", "standard", "pioneer", "legacy", "pauper"):
+            continue
+        rc = run(f"-m scrapers.spicerack_scraper --format {fmt} --days 30 --top-n 8",
+                 f"Spicerack RCQs -- {fmt}")
+        write_source_outcome(fmt, "spicerack", "ok" if rc == 0 else "error",
+                             error=None if rc == 0 else f"Spicerack: exit {rc}",
+                             path=state_path)
+
+
 def main():
     from db.scrape_sources import MELEE_ALWAYS
     from db.scrape_state import mark_run
@@ -141,12 +167,7 @@ def main():
         run_source_step("mtgmelee", fmt, outcomes)
     record_format_outcomes(outcomes)
 
-    # Spicerack — RCQs, Store Championships, large paper events
-    spice_formats = [f for f in formats if f.lower() in
-                     ("modern", "standard", "pioneer", "legacy", "pauper")]
-    for fmt in spice_formats:
-        run(f"-m scrapers.spicerack_scraper --format {fmt} --days 30 --top-n 8",
-            f"Spicerack RCQs -- {fmt}")
+    run_spicerack(formats)
 
     # Scryfall enrichment (always)
     run("-m scrapers.scryfall", "Scryfall enrichment")

@@ -25,7 +25,8 @@ from datetime import datetime, date
 import cloudscraper
 from bs4 import BeautifulSoup
 
-from db.database import get_connection, upsert_event, upsert_deck, insert_deck_cards, init_db
+from db.database import (get_connection, upsert_event, upsert_deck, insert_deck_cards,
+                         init_db, set_label_if_junk)
 from scrapers.challenges import classify_event_type
 
 from scrapers.constants import (
@@ -462,9 +463,8 @@ def _process_event(ev, format_name):
             insert_deck_cards(deck_db_id, main_dict, side_dict)
 
             # Layer 3+4 classification for junk/empty archetype names
-            _JUNK = {"", "Decklist", "All Other Decklists", "Rogue Decklists",
-                     "Others", "Other", "Unclassified"}
-            if dk["archetype"] in _JUNK:
+            from analysis.archetypes import is_junk
+            if is_junk(dk["archetype"]):
                 classified = None
                 # Layer 3: signature card classifier
                 try:
@@ -484,9 +484,7 @@ def _process_event(ev, format_name):
                     except Exception:
                         pass
                 if classified:
-                    with get_connection() as conn:
-                        conn.execute("UPDATE decks SET archetype=? WHERE id=?",
-                                     (classified, deck_db_id))
+                    set_label_if_junk(deck_db_id, classified)
                     dk["archetype"] = classified
 
             stored += 1
