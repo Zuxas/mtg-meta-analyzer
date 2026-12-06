@@ -288,6 +288,11 @@ def run_maintenance(formats=None, dry_run=False):
         action = "Would remove" if dry_run else "Removed"
         log.info(f"{prefix}  {action} {orphans} orphaned card records from active DB")
 
+    if not dry_run:
+        # Refresh planner stats so the date/archetype indexes get picked (#68). ~1 s.
+        with get_connection() as conn:
+            conn.execute("ANALYZE")
+
     if total_events == 0 and orphans == 0:
         log.info(f"{prefix}  Nothing to archive — all data within retention windows.")
 
