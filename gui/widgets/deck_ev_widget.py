@@ -67,8 +67,9 @@ class DeckEvWidget(QWidget):
         hf.setPointSize(18)
         hf.setBold(True)
         self._head_lbl.setFont(hf)
-        header_row.addWidget(self._head_lbl)
-        header_row.addStretch()
+        # Wraps: the headline + coverage text must not set the tab's min width.
+        self._head_lbl.setWordWrap(True)
+        header_row.addWidget(self._head_lbl, 1)
 
         self._recalc_btn = QPushButton(
             btn_icon("refresh"), "Recalc (pull latest 14d field)")
@@ -80,6 +81,7 @@ class DeckEvWidget(QWidget):
         # Subline: covered field share + low-confidence
         self._sub_lbl = QLabel("")
         self._sub_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
+        self._sub_lbl.setWordWrap(True)
         root.addWidget(self._sub_lbl)
 
         # Best / Worst summary
@@ -159,7 +161,11 @@ class DeckEvWidget(QWidget):
 
     def _render(self, r: dict):
         wr_pct = r["field_weighted_wr"] * 100
-        self._head_lbl.setText(f"Field-weighted WR: {wr_pct:.1f}%")
+        # Observed (paper/Untapped) share of the whole expected field: mirrors
+        # and decks under the field floor are not counted as data (#70).
+        has_data = r.get("observed_share", 0.0) * 100
+        self._head_lbl.setText(f"Field-weighted WR: {wr_pct:.1f}%  ·  "
+                               f"{has_data:.0f}% of field has matchup data")
         self._head_lbl.setStyleSheet(
             f"color: {_wr_color(r['field_weighted_wr']).name()};"
         )
@@ -176,6 +182,7 @@ class DeckEvWidget(QWidget):
             f"{r['deck_archetype']}  ·  "
             f"covers {cov:.0f}% of expected field  ·  "
             f"<span style='color:{theme.WARN};'>{low:.0f}% low-confidence (n<20)</span>  ·  "
+            f"{r.get('guess_share', 0.0) * 100:.0f}% of the estimate has no matchup data (50% baseline)  ·  "
             f"{len(r['rows'])} matchups in field{field_txt}{g1_txt}{math_txt}"
         )
         self._sub_lbl.setTextFormat(Qt.TextFormat.RichText)

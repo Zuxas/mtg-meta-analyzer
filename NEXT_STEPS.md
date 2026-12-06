@@ -2,6 +2,9 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## 12/06 — #70 EV vs Field
+- EV vs Field uses the crosswalk on both sides, uses the saved deck's format, pools Untapped aliases, and shows what share of the whole field has observed matchup data. Open in #70: per-event label instability in `matches` (one label per player per event), bare colour labels (Standard), the remaining Standard pairs.
+
 ## 12/03 — #69 part 2
 - Dashboard freshness chip tooltip now lists guides, scraped matrix and predictions age (`analysis/input_freshness.py`). Open in #69: guides sync in the weekly job (pipeline, needs sign-off), Untapped cookie age, decision on unused surfaces.
 
