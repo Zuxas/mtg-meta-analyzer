@@ -140,6 +140,7 @@ def _apply_schema(conn):
         "ALTER TABLE events ADD COLUMN event_fingerprint TEXT",
         "ALTER TABLE events ADD COLUMN event_fingerprint_cs TEXT",
         "ALTER TABLE decks  ADD COLUMN deck_fingerprint  TEXT",
+        "ALTER TABLE decks  ADD COLUMN source_archetype  TEXT",   # raw scraped label (#73)
     ]:
         try:
             conn.execute(stmt)
@@ -225,20 +226,59 @@ def upsert_event(source, source_id, name, date, fmt, url, event_type=None):
         ).fetchone()["id"]
 
 
-def upsert_deck(event_id, source_id, player, archetype, placement, url):
+def register_label_functions(conn):
+    """Expose the Python label rules to SQL as is_junk(label) / merge_label(stored,
+    incoming), so SQL and Python share one placeholder predicate -- SQLite's
+    TRIM only strips spaces, Python's strip() also tabs/newlines/NBSP (#73)."""
+    from analysis.archetypes import is_junk, merge_label
+    conn.create_function("is_junk", 1, is_junk, deterministic=True)
+    conn.create_function("merge_label", 2, merge_label, deterministic=True)
+    return conn
+
+
+def set_label_if_junk(deck_id, label):
+    """A classifier's label for a deck -- written only while the stored label is
+    still empty/junk, so it never replaces a curated one (#73). Canonicalised
+    like upsert_deck, so a classifier alias never feeds the nightly rename."""
+    from analysis.archetypes import canonical_label
+    label = canonical_label(label)
+    with get_connection() as conn:
+        register_label_functions(conn)
+        conn.execute("UPDATE decks SET archetype=? WHERE id=? AND is_junk(archetype)",
+                     (label, deck_id))
+
+
+def upsert_deck(event_id, source_id, player, archetype, placement, url, slot_keyed=False):
     # Store the canonical label, not the source's raw one: a re-scrape used to
     # reset every renamed deck to its raw name, so the nightly rename never
-    # finished (#73). Non-fuzzy on purpose -- exact aliases only.
+    # finished (#73). Non-fuzzy on purpose -- exact aliases only. The raw label
+    # goes to source_archetype so nothing is lost (#70 crosswalk input).
+    # On conflict merge_label keeps a stored label unless it is empty/junk; it
+    # runs inside the UPSERT statement so it sees the row under the write lock.
+    # Exception, slot_keyed sources only (Spicerack keys by tournament+rank, so
+    # reordered standings reuse a slot): when BOTH player and url changed, the
+    # slot now holds a different deck -- take the incoming label instead of
+    # inheriting the old occupant's. Stable-ID sources (mtgtop8's d=123 etc.)
+    # always keep the curated label, whatever metadata changed.
     from analysis.archetypes import canonical_label
+    raw = archetype
     archetype = canonical_label(archetype)
     with get_connection() as conn:
+        register_label_functions(conn)
         conn.execute("""
-            INSERT INTO decks (event_id, source_id, player, archetype, placement, url)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO decks (event_id, source_id, player, archetype, placement, url,
+                               source_archetype)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(event_id, source_id) DO UPDATE SET
-                player=excluded.player, archetype=excluded.archetype,
-                placement=excluded.placement, url=excluded.url
-        """, (event_id, source_id, player, archetype, placement, url))
+                player=excluded.player,
+                archetype=CASE
+                    WHEN ? AND decks.player IS NOT excluded.player
+                     AND decks.url IS NOT excluded.url THEN excluded.archetype
+                    ELSE merge_label(decks.archetype, excluded.archetype) END,
+                placement=excluded.placement, url=excluded.url,
+                source_archetype=excluded.source_archetype
+        """, (event_id, source_id, player, archetype, placement, url, raw,
+              1 if slot_keyed else 0))
         return conn.execute(
             "SELECT id FROM decks WHERE event_id=? AND source_id=?", (event_id, source_id)
         ).fetchone()["id"]

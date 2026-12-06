@@ -106,3 +106,15 @@ def test_worker_returns_recency(monkeypatch):
     monkeypatch.setattr(sr, "source_recency", lambda fmts: {"sentinel": fmts})
     out = dashboard._load_panel_data("pioneer", None, 10)
     assert out["recency"] == {"sentinel": ["pioneer"]}
+
+
+def test_chip_goes_red_for_a_source_failing_run_after_run(data):
+    """#73: a best-effort source failing for a week turns the chip red."""
+    from gui import theme
+    from gui.tabs.dashboard import DashboardTab
+    fresh, rec = data
+    rec["modern"]["failing_sources"] = {"spicerack": 14}
+    text, color, tip = DashboardTab._freshness_chip("modern", fresh["modern"], rec)
+    assert "failing: spicerack" in text
+    assert color == theme.ERR
+    assert "spicerack: failed 14 runs in a row" in tip

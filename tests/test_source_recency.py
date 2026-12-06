@@ -273,3 +273,21 @@ def test_recover_refuses_unscheduled_source():
     r = _rec_with("dead", None)
     r["sources"]["mtgmelee"]["scheduled"] = False
     assert recover("vintage", "mtgmelee", measure=lambda f: r, out=lambda *_: None) == 3
+
+
+def test_consecutive_failures_count_up_reset_on_success_and_turn_failing(con, tmp_path):
+    """#73: Spicerack failed 70 of 70 runs unnoticed -- count failures in a row."""
+    from analysis.source_recency import FAILING_RUNS
+    p = str(tmp_path / "s.json")
+    for _ in range(FAILING_RUNS - 1):
+        write_source_outcome("pioneer", "spicerack", "error", error="timed out", path=p)
+    rec = source_recency(["pioneer"], ["pioneer"], con=con, today=TODAY,
+                         state=read_scrape_state(p))["pioneer"]
+    assert rec["failing_sources"] == {}
+    write_source_outcome("pioneer", "spicerack", "error", error="timed out", path=p)
+    rec = source_recency(["pioneer"], ["pioneer"], con=con, today=TODAY,
+                         state=read_scrape_state(p))["pioneer"]
+    assert rec["failing_sources"] == {"spicerack": FAILING_RUNS}
+    assert any("spicerack: failed 7 runs in a row" in ln for ln in describe_recency("pioneer", rec))
+    write_source_outcome("pioneer", "spicerack", "ok", path=p)
+    assert format_scrape_state("pioneer", p)["sources"]["spicerack"]["consecutive_failures"] == 0

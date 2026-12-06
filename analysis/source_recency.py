@@ -70,6 +70,17 @@ def explain(src: str, info: dict) -> str:
             "newer data -- upstream has nothing newer, or the scraper is skipping it")
 
 
+# A source (scheduled or best-effort) that has failed this many runs in a row
+# turns the Dashboard chip red (#73: Spicerack failed 70 of 70 unnoticed).
+FAILING_RUNS = 7
+
+
+def failing_sources(fmt_state: dict) -> dict:
+    """{source: consecutive failures} for sources at or past FAILING_RUNS."""
+    return {src: n for src, s in sorted(((fmt_state or {}).get("sources") or {}).items())
+            if (n := int((s or {}).get("consecutive_failures") or 0)) >= FAILING_RUNS}
+
+
 def source_recency(formats=None, selected_formats=None, *, con=None, today=None,
                    state=None) -> dict:
     """
@@ -136,6 +147,7 @@ def source_recency(formats=None, selected_formats=None, *, con=None, today=None,
             m_stale = any(i["kind"] == "matches" and i["status"] != STATUS_FRESH
                           for i in sched.values())
             out[fmt] = {
+                "failing_sources": failing_sources(fmt_state),
                 "format_status": finfo["status"],
                 "diagnosis": diagnosis,
                 "events_without_matches": ev_fresh and m_stale,
@@ -158,6 +170,8 @@ def describe_recency(fmt: str, rec: dict) -> list[str]:
             lines.append("  " + explain(src, info))
         else:
             lines.append(f"  {src}: not scheduled (data to {info['last_date'] or 'never'})")
+    for src, n in (rec.get("failing_sources") or {}).items():
+        lines.append(f"  !! {src}: failed {n} runs in a row")
     for src in rec["stale_sources"]:
         lines.append(f"  -> recover: python scripts/recover_source.py --format {fmt} --source {src}")
     return lines

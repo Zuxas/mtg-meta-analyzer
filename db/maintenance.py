@@ -15,7 +15,8 @@ import logging
 import argparse
 import configparser
 from datetime import datetime, timedelta
-from db.database import get_connection, get_archive_connection, DB_PATH, ARCHIVE_PATH
+from db.database import (get_connection, get_archive_connection, DB_PATH, ARCHIVE_PATH,
+                         _apply_schema)
 
 _LOG_PATH = os.path.join(os.path.dirname(DB_PATH), 'maintenance.log')
 
@@ -152,11 +153,18 @@ def _copy_events_to_archive(active_conn, archive_conn, event_ids):
     deck_map = {}
     for row in deck_rows:
         ev_id = event_map[row['event_id']]
+        raw = row['source_archetype'] if 'source_archetype' in row.keys() else None
         deck_map[row['id']] = _archive_id(
             archive_conn, "decks", "event_id = ? AND source_id = ?", (ev_id, row['source_id']),
-            ("event_id", "source_id", "player", "archetype", "placement", "url"),
-            (ev_id, row['source_id'], row['player'], row['archetype'], row['placement'], row['url']),
+            ("event_id", "source_id", "player", "archetype", "placement", "url",
+             "source_archetype"),
+            (ev_id, row['source_id'], row['player'], row['archetype'], row['placement'], row['url'],
+             raw),
             row['id'])
+        # An already-archived row from before #73 has no raw label yet: fill it.
+        archive_conn.execute(
+            "UPDATE decks SET source_archetype = ? WHERE id = ? AND source_archetype IS NULL",
+            (raw, deck_map[row['id']]))
     for row in deck_card_rows:
         archive_conn.execute("""
             INSERT OR IGNORE INTO deck_cards (deck_id, card_id, quantity, is_sideboard)
@@ -208,7 +216,7 @@ def archive_format(format_name, retention_days, foundations_days, foundations_se
         if format_name == 'standard' and foundations_days > 0 else None
     )
 
-    with get_connection() as active_conn, get_archive_connection() as archive_conn:
+    with get_connection() as active_conn:
         event_ids = _get_events_to_archive(
             active_conn, format_name, cutoff, foundations_cutoff, foundations_sets
         )
@@ -223,12 +231,22 @@ def archive_format(format_name, retention_days, foundations_days, foundations_se
             ).fetchall()
         ]
 
-        ev_count, dk_count, dc_count = _copy_events_to_archive(
-            active_conn, archive_conn, event_ids
-        )
+        if dry_run:
+            # Preview only: counts from the active DB; the archive is not opened,
+            # migrated or written (it used to receive the copy even on a dry run).
+            dc_count = 0
+            if deck_ids:
+                dc_count = active_conn.execute(
+                    f"SELECT COUNT(*) FROM deck_cards WHERE deck_id IN "
+                    f"({','.join('?' * len(deck_ids))})", deck_ids).fetchone()[0]
+            return len(event_ids), len(deck_ids), dc_count
 
-        if not dry_run:
-            _delete_from_active(active_conn, event_ids, deck_ids)
+        with get_archive_connection() as archive_conn:
+            _apply_schema(archive_conn)   # idempotent; an old archive gains decks.source_archetype
+            ev_count, dk_count, dc_count = _copy_events_to_archive(
+                active_conn, archive_conn, event_ids
+            )
+        _delete_from_active(active_conn, event_ids, deck_ids)
 
     return ev_count, dk_count, dc_count
 

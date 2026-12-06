@@ -1003,6 +1003,10 @@ class DashboardTab(QWidget):
             text += " · matches behind" + (f": {', '.join(behind)}" if many else "")
         elif partial:
             text += " · source stale" + (f": {', '.join(partial)}" if many else "")
+        failing = sorted({s for r in recs.values() for s in (r.get("failing_sources") or {})})
+        if failing:                     # #73: a source failing run after run is red
+            text += f" · failing: {', '.join(failing)}"
+            color = theme.ERR
         lines = [ln for f, r in sorted(recs.items()) for ln in describe_recency(f, r)]
         if lines:
             tip += "\n\nBy source:\n" + "\n".join(lines)

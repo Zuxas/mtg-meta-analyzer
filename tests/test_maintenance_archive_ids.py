@@ -79,3 +79,44 @@ def test_event_and_deck_already_archived_under_other_ids(dbs):
     assert arc.execute("PRAGMA foreign_key_check").fetchall() == []
     assert {r[0] for r in arc.execute("SELECT DISTINCT deck_id FROM deck_cards")} == {8}
     assert arc.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 1
+
+
+# --- #73: the raw source label travels with the deck into the archive ---------
+
+def test_copy_carries_source_archetype_and_fills_old_archived_rows(dbs):
+    act, arc = dbs
+    act.execute("UPDATE decks SET source_archetype='Merfolks' WHERE id=900")
+    act.commit()
+    maint._copy_events_to_archive(act, arc, [500])
+    assert arc.execute("SELECT source_archetype FROM decks").fetchone()[0] == "Merfolks"
+    arc.execute("UPDATE decks SET source_archetype=NULL")      # archived before #73
+    maint._copy_events_to_archive(act, arc, [500])
+    assert arc.execute("SELECT source_archetype FROM decks").fetchone()[0] == "Merfolks"
+
+
+def test_archive_format_migrates_an_old_archive_and_moves_the_raw_label(dbs, monkeypatch):
+    act, arc = dbs
+    arc.execute("ALTER TABLE decks DROP COLUMN source_archetype")   # pre-#73 archive schema
+    act.execute("UPDATE decks SET source_archetype='Merfolks' WHERE id=900")
+    act.commit(); arc.commit()
+    monkeypatch.setattr(maint, "get_connection", lambda: act)
+    monkeypatch.setattr(maint, "get_archive_connection", lambda: arc)
+    ev, dk, _dc = maint.archive_format("pioneer", 365, 0, [])
+    assert (ev, dk) == (1, 1)
+    assert act.execute("SELECT COUNT(*) FROM decks").fetchone()[0] == 0
+    assert arc.execute("SELECT archetype, source_archetype FROM decks").fetchone()[:] == ("Arch", "Merfolks")
+
+
+def test_archive_dry_run_leaves_the_archive_schema_and_rows_alone(dbs, monkeypatch):
+    act, arc = dbs
+    arc.execute("ALTER TABLE decks DROP COLUMN source_archetype")   # pre-#73 archive schema
+    arc.commit()
+    before = arc.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
+    monkeypatch.setattr(maint, "get_connection", lambda: act)
+    monkeypatch.setattr(maint, "get_archive_connection", lambda: arc)
+    assert maint.archive_format("pioneer", 365, 0, [], dry_run=True) == (1, 1, 3)
+    cols = {r[1] for r in arc.execute("PRAGMA table_info(decks)")}
+    assert "source_archetype" not in cols                            # not migrated
+    assert arc.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
+    assert arc.execute("SELECT COUNT(*) FROM cards").fetchone()[0] == before
+    assert act.execute("SELECT COUNT(*) FROM decks").fetchone()[0] == 1   # active untouched

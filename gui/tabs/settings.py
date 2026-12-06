@@ -906,10 +906,10 @@ class _MLWorker(QThread):
         from db.database import get_connection
         from analysis.knn_classifier import classify_deck, load_knn
 
-        _JUNK = {"", "Decklist", "All Other Decklists", "Rogue Decklists",
-                 "Others", "Other", "Unclassified"}
+        from db.database import register_label_functions, set_label_if_junk
 
         with get_connection() as conn:
+            register_label_functions(conn)
             rows = conn.execute("""
                 SELECT d.id, d.archetype, e.format,
                        GROUP_CONCAT(c.name || ':' || dc.quantity, '|') AS cards
@@ -917,11 +917,10 @@ class _MLWorker(QThread):
                 JOIN events e ON e.id = d.event_id
                 LEFT JOIN deck_cards dc ON dc.deck_id = d.id AND dc.is_sideboard = 0
                 LEFT JOIN cards c ON c.id = dc.card_id
-                WHERE d.archetype IN ({})
+                WHERE is_junk(d.archetype)
                 GROUP BY d.id
                 LIMIT 10000
-            """.format(",".join("?" * len(_JUNK))),
-            list(_JUNK)).fetchall()
+            """).fetchall()
 
         classified = 0
         for row in rows:
@@ -941,9 +940,7 @@ class _MLWorker(QThread):
             if result:
                 predicted, confidence = result
                 if confidence >= 0.6:
-                    with get_connection() as conn:
-                        conn.execute("UPDATE decks SET archetype=? WHERE id=?",
-                                     (predicted, row["id"]))
+                    set_label_if_junk(row["id"], predicted)
                     classified += 1
             if classified % 100 == 0 and classified > 0:
                 self.progress.emit(f"Classified {classified} decks so far…")
@@ -1023,6 +1020,14 @@ class _BackfillWorker(QThread):
         total_steps = len(self._formats) * len(self._sources)
         step = 0
         errors = []
+
+        # The scrapers are called directly here, bypassing their CLIs' init_db();
+        # without it a pre-#73 DB fails the first deck write (no source_archetype).
+        try:
+            from db.database import init_db
+            init_db()
+        except Exception as e:
+            errors.append(f"init_db: {e}")
 
         for fmt in self._formats:
             for src in self._sources:

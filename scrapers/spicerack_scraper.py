@@ -96,17 +96,14 @@ def fetch_tournaments(event_format: str, num_days: int = 30) -> list[dict]:
     api_format = event_format.title() if event_format else event_format
     url = f"{SPICERACK_API}?event_format={api_format}&num_days={num_days}"
     print(f"  Spicerack: {api_format} last {num_days} days -> {url}")
-    try:
-        data = _get_json(url, HEADERS_SPICE)
-        if not isinstance(data, list):
-            print(f"  [warn] unexpected response type: {type(data)}")
-            return []
-        filtered = [t for t in data if t.get("players", 0) >= MIN_PLAYERS]
-        print(f"  Found {len(data)} events, {len(filtered)} with {MIN_PLAYERS}+ players")
-        return filtered
-    except Exception as e:
-        print(f"  [error] Spicerack fetch failed: {e}")
-        return []
+    # A failed fetch raises (#73): it used to return [] and exit 0, so 70 of 70
+    # timeouts read as "no events". The Event Hub caller already catches.
+    data = _get_json(url, HEADERS_SPICE)
+    if not isinstance(data, list):
+        raise ValueError(f"unexpected Spicerack response type: {type(data).__name__}")
+    filtered = [t for t in data if t.get("players", 0) >= MIN_PLAYERS]
+    print(f"  Found {len(data)} events, {len(filtered)} with {MIN_PLAYERS}+ players")
+    return filtered
 
 
 def _extract_moxfield_id(url: str) -> str | None:
@@ -163,7 +160,7 @@ def scrape_format(event_format: str, num_days: int = 30, dry_run: bool = False,
     Returns:
         Stats dict: events_added, decks_added, cards_total
     """
-    from db.database import upsert_event, upsert_deck, insert_deck_cards
+    from db.database import upsert_event, upsert_deck, insert_deck_cards, init_db
 
     fmt_lower = event_format.lower()
     db_format = FORMAT_MAP.get(fmt_lower, fmt_lower)
@@ -173,6 +170,8 @@ def scrape_format(event_format: str, num_days: int = 30, dry_run: bool = False,
         return {"events_added": 0, "decks_added": 0, "cards_total": 0}
 
     stats = {"events_added": 0, "decks_added": 0, "cards_total": 0}
+    if not dry_run:
+        init_db()   # idempotent; a pre-#73 DB gains decks.source_archetype before the first write
 
     for t in tournaments:
         tid        = str(t.get("TID", ""))
@@ -236,6 +235,7 @@ def scrape_format(event_format: str, num_days: int = 30, dry_run: bool = False,
                 archetype=None,      # Let KNN classifier handle it
                 placement=rank,
                 url=deck_url,
+                slot_keyed=True,     # rank-keyed: reordered standings reuse a slot
             )
             insert_deck_cards(deck_id, mainboard, sideboard)
 
@@ -300,12 +300,18 @@ def main():
     formats = ALL_FORMATS if args.all_formats else [args.format]
 
     total = {"events_added": 0, "decks_added": 0, "cards_total": 0}
+    failed = []
     for fmt in formats:
         print(f"\n{'='*60}")
         print(f"Scraping Spicerack: {fmt}")
         print(f"{'='*60}")
-        stats = scrape_format(fmt, num_days=args.days, dry_run=args.dry_run,
-                              top_n=args.top_n)
+        try:
+            stats = scrape_format(fmt, num_days=args.days, dry_run=args.dry_run,
+                                  top_n=args.top_n)
+        except Exception as e:
+            print(f"  [error] Spicerack scrape failed: {e}")
+            failed.append(fmt)
+            continue
         for k in total:
             total[k] += stats[k]
 
@@ -314,6 +320,8 @@ def main():
           f"{total['cards_total']} cards")
     if args.dry_run:
         print("(dry-run - nothing written to DB)")
+    if failed:
+        sys.exit(f"Spicerack failed for: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
