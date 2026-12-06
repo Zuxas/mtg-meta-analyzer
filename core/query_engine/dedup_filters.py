@@ -30,6 +30,9 @@ Multi-player same build (never filtered):
 """
 
 from collections import defaultdict
+from datetime import date
+
+from db.helpers import normalize_event_date
 
 
 # ---------------------------------------------------------------------------
@@ -52,6 +55,17 @@ def _placement(row):
         return p if p > 0 else 9999
     except (TypeError, ValueError):
         return 9999
+
+
+def _player_rank(row):
+    """Sort key, lower wins: best placement, then newest event, then lowest deck_id.
+
+    Fully ordered so the kept row never depends on SQL row order (#68: a new
+    index changed that order). Dates come in two stored shapes, so normalize.
+    """
+    iso = normalize_event_date(_get(row, "date"))
+    newest = -date.fromisoformat(iso).toordinal() if iso else 0
+    return (_placement(row), newest, _get(row, "deck_id", float("inf")))
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +129,7 @@ def filter_cross_source_duplicates(rows):
 def filter_unique_player_decks(rows):
     """
     Reduce a player's repeated appearances with the same 75 to a single
-    record — their best result.
+    record — their best result (ties: most recent event, then lowest deck_id).
 
     Use case: a MTGO grinder running the same Living End list in 40 Challenges
     produces 40 rows.  With this filter they contribute one row (best
@@ -143,10 +157,7 @@ def filter_unique_player_decks(rows):
         if key not in keyed:
             keyed[key] = row
         else:
-            existing = keyed[key]
-            ep = _placement(existing)
-            rp = _placement(row)
-            if rp < ep:
+            if _player_rank(row) < _player_rank(keyed[key]):
                 keyed[key] = row
 
     return list(keyed.values()) + unkeyed

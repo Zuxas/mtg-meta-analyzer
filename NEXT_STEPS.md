@@ -8,8 +8,11 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 ## 11/30 — #69 part 1
 - Predictions: validator waits for the week to end + compares canonical labels; pipeline validates daily, generates Mondays. Open in #69: guides sync, freshness chip for guides / scraped matrix / Untapped premium, decision on unused surfaces.
 
+## 12/06 — #68 parts 2+3
+- Expression indexes on `(lower(format), SQL_NORM_DATE(...))` for `events`/`matches` + `ANALYZE` in nightly maintenance. ISO date columns are dropped, not deferred: the indexes cover the speedup without a data rewrite. Next: move the ~18 inline `YYYYMMDD` date copies and the ~8 raw `format = ?` window predicates onto `SQL_NORM_DATE` / `format_clause` so they use the index too; the alias pass for the split labels noted in #68 goes with #70.
+
 ## 11/30 — #70 part 1 + #68 part 1
-- `get_meta_standings` defaults to most-played (`sort_by="appearances"`); `idx_decks_arch` added. Open: label crosswalk between `decks` and `matches` (#70.2), ISO date columns (#68.2), predictions generator (#69).
+- `get_meta_standings` defaults to most-played (`sort_by="appearances"`); `idx_decks_arch` added. Open: label crosswalk between `decks` and `matches` (#70.2), ISO date columns (#68.2, superseded 12/06 by expression indexes), predictions generator (#69).
 ## 11/30 — #73 part 1
 - `upsert_deck` stores the canonical label (`canonical_label()`), so a re-scrape no longer undoes renames. Do this BEFORE moving the scheduled checkout to `main` (#67). Still open in #73: Spicerack fails on every run.
 
