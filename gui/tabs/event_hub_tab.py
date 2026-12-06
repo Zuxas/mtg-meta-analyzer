@@ -650,7 +650,17 @@ class CalendarView(QWidget):
         self._selected_day: str | None = None
         self._day_events_map: dict[str, list] = {}
         self._mtgo_worker = None
+        self._mtgo_first_show = False
         self._build_ui()
+        # GR-4 / #71: don't fetch the MTGO schedule at construction -- that
+        # reaches the network at every launch (in a worker) for a tab the
+        # user may never open. Defer to first show, like the other tabs.
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._mtgo_first_show:
+            return
+        self._mtgo_first_show = True
         self._refresh_mtgo()
 
     def cleanup(self):
