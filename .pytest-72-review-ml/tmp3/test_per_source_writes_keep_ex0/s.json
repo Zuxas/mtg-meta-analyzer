@@ -1,0 +1,17 @@
+{
+  "last_updated": "2026-12-06T08:38:22",
+  "last_status": "ok",
+  "formats": {
+    "modern": {
+      "last_updated": "2026-12-06T08:38:22",
+      "last_status": "ok",
+      "sources": {
+        "mtgtop8": {
+          "last_attempt": "2026-12-06T08:38:22",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:22"
+        }
+      }
+    }
+  }
+}

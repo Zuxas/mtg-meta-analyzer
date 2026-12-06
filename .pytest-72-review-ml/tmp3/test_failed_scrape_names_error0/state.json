@@ -1,0 +1,15 @@
+{
+  "formats": {
+    "pioneer": {
+      "sources": {
+        "mtgmelee": {
+          "last_attempt": "2026-12-06T08:38:22",
+          "last_status": "error",
+          "last_success": "2026-12-06T08:38:22",
+          "last_error": "exit 1",
+          "error_class": "requests.exceptions.ConnectTimeout"
+        }
+      }
+    }
+  }
+}

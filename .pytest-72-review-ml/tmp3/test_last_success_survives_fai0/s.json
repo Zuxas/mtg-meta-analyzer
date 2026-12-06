@@ -1,0 +1,13 @@
+{
+  "formats": {
+    "modern": {
+      "sources": {
+        "mtgmelee": {
+          "last_attempt": "2026-12-06T08:38:22",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:22"
+        }
+      }
+    }
+  }
+}

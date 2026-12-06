@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import pickle
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -118,16 +119,60 @@ def train_knn(
     return clf
 
 
+_warned: set[str] = set()
+_LOAD_LOCK = threading.Lock()
+
+
+def _say_once(msg: str) -> None:
+    """One line per process, not one per deck. Callers (the scrapers' Layer 4,
+    the Untapped opponent classifier) swallow everything, so without this a
+    dead classifier was silent (#72)."""
+    if msg not in _warned:
+        _warned.add(msg)
+        print(f"[ml] {msg}")
+
+
+def _warn_once(reason: str) -> None:
+    _say_once(f"KNN classifier unavailable: {reason}")
+
+
 def load_knn(format_name: str) -> "sklearn.neighbors.KNeighborsClassifier | None":
-    """Load a previously trained KNN model."""
+    """Load a previously trained KNN model.
+
+    scikit-learn records its version inside every pickle and warns
+    (InconsistentVersionWarning) when it differs from the running one. A
+    major-version mismatch is refused; a minor one loads with a retrain hint."""
     path = _MODEL_DIR / f"knn_{format_name}.pkl"
     if not path.exists():
+        _warn_once(f"no trained model for {format_name} -- Settings > Train KNN")
         return None
     from analysis.ml_status import missing
     if missing("sklearn"):          # the pickle is a scikit-learn object (#72)
+        _warn_once("scikit-learn is not installed -- pip install -r requirements-ml.txt")
         return None
-    with open(path, "rb") as f:
-        return pickle.load(f)
+    import warnings
+    from sklearn.exceptions import InconsistentVersionWarning
+    # catch_warnings swaps process-global state, so two overlapping loads
+    # (GUI + worker thread) would read each other's version warnings and
+    # could pass a 0.x pickle through the gate.
+    # ponytail: serializes KNN loads only; warnings from unrelated threads in
+    # this window can still land in `caught`, but only our pickle's
+    # InconsistentVersionWarning is acted on.
+    with _LOAD_LOCK, warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", InconsistentVersionWarning)
+        with open(path, "rb") as f:
+            clf = pickle.load(f)
+    for w in caught:
+        if isinstance(w.message, InconsistentVersionWarning):
+            old, new = w.message.original_sklearn_version, w.message.current_sklearn_version
+            if old.split(".")[0] != new.split(".")[0]:
+                _warn_once(f"{path.name} was trained with scikit-learn {old}, running {new} "
+                           "-- retrain (Settings > Train KNN)")
+                return None
+            _say_once(f"KNN model {path.name} trained with scikit-learn {old}, running {new}; "
+                      "loaded (compatible), retrain when convenient")
+            break
+    return clf
 
 
 def classify_deck(
@@ -146,24 +191,36 @@ def classify_deck(
     (predicted_archetype, confidence) or None if no model / can't embed.
     Confidence is the proportion of k neighbors that agree.
     """
-    from analysis.card_embeddings import deck_embedding, is_available
-    if not is_available():
+    from analysis.card_embeddings import deck_embedding, unavailable_reason
+    try:
+        reason = unavailable_reason()
+        if reason:
+            _warn_once(reason)
+            return None
+
+        clf = load_knn(format_name)
+        if clf is None:
+            return None
+
+        vec = deck_embedding(card_list)
+        if vec is None:
+            return None
+
+        vec = vec.reshape(1, -1)
+
+        # Get prediction and confidence via predict_proba
+        prediction = str(clf.predict(vec)[0])
+        proba = clf.predict_proba(vec)[0]
+        confidence = float(proba.max())
+    except Exception as e:      # say it once instead of every caller's `except: pass`
+        # a failed embeddings load is now recorded by the readiness probe: use its
+        # wording so the next call's early return doesn't print a second line
+        try:
+            reason = unavailable_reason()   # never raises; guarded so this handler can't either
+        except Exception:
+            reason = None
+        _warn_once(reason or f"{type(e).__name__}: {e}")
         return None
-
-    clf = load_knn(format_name)
-    if clf is None:
-        return None
-
-    vec = deck_embedding(card_list)
-    if vec is None:
-        return None
-
-    vec = vec.reshape(1, -1)
-
-    # Get prediction and confidence via predict_proba
-    prediction = str(clf.predict(vec)[0])
-    proba = clf.predict_proba(vec)[0]
-    confidence = float(proba.max())
 
     return prediction, round(confidence, 3)
 

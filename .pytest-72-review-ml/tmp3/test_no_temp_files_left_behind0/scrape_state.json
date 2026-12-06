@@ -1,0 +1,376 @@
+{
+  "formats": {
+    "modern": {
+      "sources": {
+        "src0": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src1": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src2": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src3": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src4": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src5": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src6": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src7": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src8": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src9": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src10": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src11": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src12": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src13": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src14": {
+          "last_attempt": "2026-12-06T08:38:18",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:18"
+        },
+        "src15": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src16": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src17": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src18": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src19": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src20": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src21": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src22": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src23": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src24": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src25": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src26": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src27": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src28": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src29": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src30": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src31": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src32": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src33": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src34": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src35": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src36": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src37": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        },
+        "src38": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "ok",
+          "last_success": "2026-12-06T08:38:19"
+        },
+        "src39": {
+          "last_attempt": "2026-12-06T08:38:19",
+          "last_status": "error",
+          "error_class": "interrupted"
+        }
+      }
+    },
+    "gui0": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui1": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui2": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui3": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui4": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui5": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui6": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui7": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui8": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui9": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui10": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui11": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui12": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui13": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui14": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui15": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui16": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui17": {
+      "last_updated": "2026-12-06T08:38:20",
+      "last_status": "ok"
+    },
+    "gui18": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui19": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui20": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui21": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui22": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui23": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui24": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui25": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui26": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui27": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui28": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui29": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui30": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui31": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui32": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui33": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui34": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui35": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui36": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui37": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui38": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    },
+    "gui39": {
+      "last_updated": "2026-12-06T08:38:21",
+      "last_status": "ok"
+    }
+  },
+  "runs": {
+    "pipeline": {
+      "last_step": "step39",
+      "last_step_at": "2026-12-06T08:38:19"
+    }
+  },
+  "last_updated": "2026-12-06T08:38:21",
+  "last_status": "ok"
+}

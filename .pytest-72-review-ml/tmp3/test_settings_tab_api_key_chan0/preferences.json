@@ -1,0 +1,10 @@
+{
+  "formats": [
+    "standard"
+  ],
+  "date_window": "3years",
+  "timezone": "UTC",
+  "auto_update": "daily",
+  "anthropic_api_key": "sk-ant-test-key",
+  "updated_at": "2026-12-06T08:38:21"
+}

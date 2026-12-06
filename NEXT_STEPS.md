@@ -16,8 +16,11 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 ## 11/30 — #74
 - Event Optimizer: real head-to-head matchups first (shrunk, labelled `~` when estimated); cut record from the player count for 9+ rounds.
 
+## 12/06 — #72 part 2
+- KNN classifier prints one `[ml] KNN classifier unavailable: <reason>` line per run instead of failing silently. `load_knn` refuses a pickle from another scikit-learn major version and warns on a minor mismatch. Settings shows the real reason (missing pyarrow, unreadable parquet, not downloaded) via `card_embeddings.unavailable_reason()`. Open: retrain models (Settings > Train KNN / Card2Vec) once requirements-ml.txt is installed and #70 labels are settled.
+
 ## 11/30 — #72 part 1
-- ML features report unavailable instead of raising; `requirements-ml.txt` added. On the PC: `python -m pip install --user -r requirements-ml.txt`, then `python -m analysis.ml_status`. Open: retrain the 7-month-old models after the label crosswalk (#70.2); store the scikit-learn version beside each pickle.
+- ML features report unavailable instead of raising; `requirements-ml.txt` added. On the PC: `python -m pip install --user -r requirements-ml.txt`, then `python -m analysis.ml_status`. Open: retrain the 7-month-old models after the label crosswalk (#70.2). (Version tracking done 12/06 by reading the version scikit-learn stores inside each pickle; no sidecar file.)
 
 ## 11/30 — #70 part 2 (proposal)
 - Modern: only 47.7% of deck appearances carry a label that exists in `matches`. All 15 Modern pairs approved and applied at the join (standings, real matchups, Event Optimizer). Part 3 (11/30): trends, archetype stats, head-to-head, per-deck real win rates and conversion use it too. Open: Standard pairs (need a measured list and owner approval, like Modern).

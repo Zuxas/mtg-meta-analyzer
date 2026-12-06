@@ -1,0 +1,16 @@
+{
+  "ui_state": {
+    "global": {
+      "ui_level": "basic"
+    },
+    "overlay": {
+      "geometry": [
+        399,
+        129,
+        380,
+        540
+      ],
+      "locked": true
+    }
+  }
+}

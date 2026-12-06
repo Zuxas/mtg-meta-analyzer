@@ -1,0 +1,17 @@
+{
+  "formats": {
+    "modern": {
+      "last_updated": "2026-12-06T08:37:13",
+      "last_status": "ok"
+    },
+    "pioneer": {
+      "last_updated": "2026-12-06T08:37:13",
+      "last_status": "error",
+      "last_error": "MTGMelee -- pioneer"
+    },
+    "legacy": {
+      "last_updated": "2026-12-06T08:37:13",
+      "last_status": "ok"
+    }
+  }
+}
