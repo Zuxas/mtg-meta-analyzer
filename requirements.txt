@@ -16,7 +16,7 @@ pytest>=8.0
 rapidfuzz>=3.0
 
 # MCP server (agent-callable metagame analytics — mcp_server/)
-mcp>=1.27
+mcp>=1.27,<2  # server.py uses mcp.server.fastmcp (v1 API); mcp 2.x renamed it to MCPServer
 
 # Strategy-doc semantic search (mcp_server search_strategy_docs tool).
 # Pinecone integrated inference; key in config.ini [pinecone] (gitignored).
