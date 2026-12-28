@@ -713,6 +713,29 @@ def normalize(raw_name, fuzzy=False, fuzzy_threshold=85,
     return stripped
 
 
+# Placeholder labels a source gives an unnamed deck. The classifiers only
+# relabel these, and a re-scrape only overwrites a stored label that is one (#73).
+JUNK_LABELS = frozenset({"", "Decklist", "All Other Decklists", "Rogue Decklists",
+                         "Others", "Other", "Unclassified"})
+# Compared case- and whitespace-insensitively (" decklist " is junk too). SQL
+# uses this same function via db.database.register_label_functions.
+JUNK_FOLDED = frozenset(s.lower() for s in JUNK_LABELS)
+
+
+def is_junk(label):
+    """True for an empty / placeholder deck label, whatever its case or padding."""
+    return not label or label.strip().lower() in JUNK_FOLDED
+
+
+def merge_label(stored, incoming):
+    """The label a re-scraped deck should keep (#73): the stored one -- renamed,
+    classified or hand-fixed -- canonicalised, unless it is empty or junk, in
+    which case the incoming (already canonical) label wins."""
+    if is_junk(stored):
+        return incoming
+    return canonical_label(stored)
+
+
 def canonical_label(raw, fuzzy=False, fuzzy_threshold=85):
     """normalize() followed to the end of an alias chain (A -> B -> C), so the
     result never depends on the order renames run in. Bounded in case of a
@@ -838,6 +861,9 @@ def apply_normalization(dry_run=False, fuzzy=False, fuzzy_threshold=85):
               f"({d_tot} deck rows, {m_tot} match rows).")
     else:
         print(f"\n  (Dry run — no changes made. Run with --apply to commit.)")
+        # Scrapes store canonical labels since #73, so this should trend to zero.
+        print(f"  [warn] {len(changes)} labels are not canonical -- new aliases, or a "
+              f"writer that skips canonical_label() (#73).")
 
     return {
         "mapped": len(changes),

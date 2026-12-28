@@ -203,9 +203,13 @@ def write_source_outcome(fmt: str, source: str, status: str, *, error=None,
         s["last_status"] = status
         if status == "ok":
             s["last_success"] = now
+            s["consecutive_failures"] = 0
             s.pop("last_error", None)
             s.pop("error_class", None)
         else:
+            # Runs in a row this source has failed (#73) -- a best-effort source
+            # can fail silently for weeks without it.
+            s["consecutive_failures"] = int(s.get("consecutive_failures") or 0) + 1
             if error:
                 s["last_error"] = str(error)[:500]
             s["error_class"] = error_class or "unknown"
