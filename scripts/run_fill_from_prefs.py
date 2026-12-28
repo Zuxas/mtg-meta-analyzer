@@ -136,6 +136,48 @@ def run_spicerack(formats, enabled=None, state_path=None):
                              path=state_path)
 
 
+def report_data_health(formats, selected_formats=None, rec=None) -> list[str]:
+    """Print per-format, per-source recency at the end of the fill and return
+    the formats whose scheduled source(s) have gone stale/dead.
+
+    `selected_formats` is the user's preference set; it is passed straight to
+    source_recency so "scheduled" is decided against the same snapshot the
+    pipeline used. `formats` should be the set actually scraped (the user's
+    formats plus the always-on MELEE extras), so Legacy/Pauper can't rot
+    unflagged just because they aren't explicitly selected.
+
+    source_recency already detects a silently frozen feed, but only the
+    dashboard and the manual data_health_report surfaced it -- the daily fill
+    could print "ok" while a source sat dead for weeks. This puts it in the fill
+    output. Read-only, best-effort, and deliberately non-fatal: a real event
+    drought looks identical to a broken scraper, so it must never fail the
+    pipeline. `rec` is injectable for tests."""
+    try:
+        from analysis.source_recency import source_recency, describe_recency
+        if rec is None:
+            rec = source_recency(list(formats), selected_formats=selected_formats)
+    except Exception as exc:  # never break the fill over a health report
+        print(f"[data-health] skipped: {exc}")
+        return []
+    print("\n=== DATA HEALTH (per-format source recency) ===")
+    flagged = []
+    for fmt in formats:
+        info = rec.get(fmt)
+        if not info:
+            continue
+        for line in describe_recency(fmt, info):
+            print(line)
+        if info.get("diagnosis") in ("source_stale", "format_stale"):
+            stale = ", ".join(info.get("stale_sources") or []) or "?"
+            flagged.append(f"{fmt} ({stale})")
+    if flagged:
+        print("\n!! STALE SOURCE DATA -- a scheduled source stopped bringing new rows: "
+              + "; ".join(flagged))
+        print("   A real event drought looks the same; once new events exist, recover with:"
+              "  python scripts/recover_source.py --format <fmt> --source <src>")
+    return flagged
+
+
 def main():
     from db.scrape_sources import MELEE_ALWAYS
     from db.scrape_state import mark_run
@@ -275,6 +317,19 @@ def main():
 
     # Archive maintenance (always)
     maint_rc = run("-m db.maintenance", "Archive maintenance")
+
+    # Data-health visibility: surface a silently-frozen match source in the fill
+    # output itself. source_recency already detects it, but only the dashboard
+    # showed it, so the fill could print "ok" while a feed sat dead for weeks.
+    # Read-only, best-effort, non-fatal -- a real drought must not fail the run.
+    try:
+        # Cover every format the pipeline actually scrapes (user formats + the
+        # always-on MELEE extras), but keep "scheduled" decided against the
+        # user's own preference snapshot -- so Legacy/Pauper are watched without
+        # mtgtop8 being miscounted as scheduled for the always-on extras.
+        report_data_health(melee_formats, selected_formats=formats)
+    except Exception as _exc:  # pragma: no cover - never break the fill
+        print(f"[data-health] skipped: {_exc}")
 
     # Surface real failures (#16): the scheduled task used to report success no
     # matter what. Exit non-zero if any CORE step failed, so Task Scheduler (and
