@@ -1057,7 +1057,8 @@ def get_matchup_matrix(format_name="standard", min_appearances=5,
 
 def get_real_matchup_winrates(format_name: str = "standard",
                                since=None, min_matches: int = 20,
-                               min_arch_appearances: int = 10) -> dict:
+                               min_arch_appearances: int = 10,
+                               sources: str = "observed") -> dict:
     """
     Return per-pairing win rates calculated from real recorded match results.
 
@@ -1073,12 +1074,26 @@ def get_real_matchup_winrates(format_name: str = "standard",
         rate_b_vs_a = 1.0 - result[a][b]["win_rate"] # b's win rate vs a
     """
     since_key = since.isoformat() if hasattr(since, "isoformat") else str(since)
-    cache_key = f"real_mu_wr:{format_name}:{since_key}:{min_matches}:{min_arch_appearances}"
+    cache_key = (f"real_mu_wr:{format_name}:{since_key}:{min_matches}:"
+                 f"{min_arch_appearances}:{sources}")
     return _cached(cache_key, lambda: _get_real_matchup_winrates_impl(
-        format_name, since, min_matches, min_arch_appearances))
+        format_name, since, min_matches, min_arch_appearances, sources))
 
 
-def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_appearances):
+def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_appearances,
+                                    sources="observed"):
+    # Source filtering (integrity, #72 follow-up): inferred `bracket_finals` rows
+    # are real finals but a selection-biased, championship-only slice -- folding
+    # them into the general-field estimator misrepresents the matchup the average
+    # pilot experiences. Default to OBSERVED pairings; a caller can opt into the
+    # inferred-only ("championship") or combined view explicitly. Applied to BOTH
+    # the matchup query and the appearance-eligibility query so a bracket-only
+    # archetype cannot qualify under "observed".
+    _sc = {
+        "observed": " AND source NOT LIKE 'bracket%'",
+        "inferred": " AND source LIKE 'bracket%'",
+        "combined": "",
+    }.get(sources, " AND source NOT LIKE 'bracket%'")
     try:
         from db.matches_queries import _ensure_table
         _ensure_table()
@@ -1103,7 +1118,7 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
             SUM(CASE WHEN result = 'draw' THEN 1 ELSE 0 END) AS draws,
             COUNT(*)                                      AS total
         FROM matches
-        WHERE 1=1{fc}
+        WHERE 1=1{fc}{sc}
           AND player1_arch != ''
           AND player2_arch != ''
           AND player1_arch NOT IN ({excl_ph})
@@ -1114,7 +1129,7 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
     # format_clause, not a literal format compare: "all" means the supported
     # formats, and the literal compare matched nothing (#27).
     _fc, _fp = format_clause(format_name)
-    q = q.format(fc=_fc, excl_ph=",".join("?" * len(EXCLUDE_ARCHETYPES)))
+    q = q.format(fc=_fc, sc=_sc, excl_ph=",".join("?" * len(EXCLUDE_ARCHETYPES)))
     params = _fp + list(EXCLUDE_ARCHETYPES) + list(EXCLUDE_ARCHETYPES)
     if since:
         # Use _MATCH_DATE_KEY normalization so DD/MM/YY dates compare correctly.
@@ -1132,12 +1147,12 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
             freq_q = f"""
                 SELECT arch, SUM(n) AS total FROM (
                     SELECT player1_arch AS arch, COUNT(*) AS n
-                    FROM matches WHERE 1=1{_fc} AND player1_arch != ''
+                    FROM matches WHERE 1=1{_fc}{_sc} AND player1_arch != ''
                       AND player1_arch NOT IN ({",".join("?" * len(EXCLUDE_ARCHETYPES))})
                     GROUP BY player1_arch
                     UNION ALL
                     SELECT player2_arch, COUNT(*)
-                    FROM matches WHERE 1=1{_fc} AND player2_arch != ''
+                    FROM matches WHERE 1=1{_fc}{_sc} AND player2_arch != ''
                       AND player2_arch NOT IN ({",".join("?" * len(EXCLUDE_ARCHETYPES))})
                     GROUP BY player2_arch
                 ) GROUP BY arch HAVING total >= ?
