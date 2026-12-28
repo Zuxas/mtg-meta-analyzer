@@ -38,6 +38,15 @@ echo  MTG Meta Analyzer - Background Fill >> "%LOG_FILE%"
 echo  Started: %TIMESTAMP% >> "%LOG_FILE%"
 echo ============================================================ >> "%LOG_FILE%"
 
+REM #67: log branch+commit; refuse to run anything but main (exit 2).
+%PYTHON% scripts\checkout_guard.py >> "%LOG_FILE%" 2>&1
+SET GUARD_RC=%ERRORLEVEL%
+REM (captured on its own line: %ERRORLEVEL% inside a ( ) block expands before the block runs)
+IF NOT "%GUARD_RC%"=="0" (
+    echo  Aborted: %DATE% %TIME%  ^(checkout guard exit code: %GUARD_RC%^) >> "%LOG_FILE%"
+    exit /b %GUARD_RC%
+)
+
 REM Delegate to Python script that reads preferences.json for format list
 %PYTHON% scripts\run_fill_from_prefs.py >> "%LOG_FILE%" 2>&1
 SET FILL_RC=%ERRORLEVEL%

@@ -14,6 +14,7 @@
 - [x] #74 Event Optimizer: real matchups + player-count cut record
 - [x] #71 (part 1) startup: no log parse, no scipy import during construction  ·  [x] #71 (part 2) Puzzles images off the UI thread  ·  [x] replay viewer and board panel too (`image_loader`)
 - [x] #66 CLAUDE.md history moved to docs/CHANGELOG.md
+- [x] #67 scheduled .bats log branch+commit and refuse off `main` (`scripts/checkout_guard.py`)  ·  [ ] #67 move the scheduled checkout to `main` + #19/#25 one-offs (on the box)
 - [x] #70.2 Modern label crosswalk applied at the join (standings, real matchups, Event Optimizer)  ·  [x] trends / conversion / per-deck win rates / placement matchups  ·  [ ] Standard pairs
 - [x] #72 (part 1) ML features report unavailable; requirements-ml.txt  ·  [ ] #72 retrain models
 - [x] #16 pipeline fails loud (exit 2 + `.bat` exit code; Windows smoke owed) (merged)  ·  [x] #14 per-match Melee format tag (merged)

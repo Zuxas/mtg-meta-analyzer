@@ -77,6 +77,8 @@ Setup wizard page 0 saves formats immediately. `fill_database.py` and `scripts/r
 | MTG-Meta-Analyzer-Daily | `run_daily.bat` | 5 PM daily |
 | MTG-Meta-Analyzer-Scryfall-Weekly | `run_scryfall_weekly.bat` | Sunday midnight |
 
+**Checkout guard (#67):** all three scheduled `.bat`s run `scripts/checkout_guard.py` first. It logs `[checkout] branch=... commit=...` and refuses (exit 2) unless HEAD is verifiably `main`; override with `MTG_ALLOW_NON_MAIN=1`. Keep the scheduled checkout on `main`; do feature work in worktrees. `.gitattributes` pins `*.bat` to CRLF (cmd.exe misparses LF launchers).
+
 **Per-source throttling** (inside `scripts/run_fill_from_prefs.py`):
 - **MTGDecks: AUTO-PULL DISABLED** (2026-06-04) — the M/W/F throttle was replaced with a hard skip per user request. Task Scheduler still fires the pipeline daily; the MTGDecks block prints `MTGDecks SKIPPED (auto-pull disabled)` and moves on. Manual escape hatches preserved: `fill_database.bat` (full rebuild), Settings tab refresh button, Matchup Data tab "scrape" action. To re-enable, restore `MTGDECKS_DAYS = (0, 2, 4)` and the surrounding `if today_dow in MTGDECKS_DAYS:` gate.
 
