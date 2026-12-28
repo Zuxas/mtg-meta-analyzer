@@ -110,6 +110,42 @@ def pipeline_failures(outcomes: dict, maint_rc: int = 0) -> list:
     return failed
 
 
+def report_data_health(formats, rec=None) -> list[str]:
+    """Print per-format, per-source match recency at the end of the fill and
+    return the formats whose scheduled match source has gone stale/dead.
+
+    source_recency already detects a silently frozen feed, but only the
+    dashboard and the manual data_health_report surfaced it -- the daily fill
+    could print "ok" while a source sat dead for weeks. This puts it in the fill
+    output. Read-only, best-effort, and deliberately non-fatal: a real event
+    drought looks identical to a broken scraper, so it must never fail the
+    pipeline. `rec` is injectable for tests."""
+    try:
+        from analysis.source_recency import source_recency, describe_recency
+        if rec is None:
+            rec = source_recency(list(formats))
+    except Exception as exc:  # never break the fill over a health report
+        print(f"[data-health] skipped: {exc}")
+        return []
+    print("\n=== DATA HEALTH (per-format source recency) ===")
+    flagged = []
+    for fmt in formats:
+        info = rec.get(fmt)
+        if not info:
+            continue
+        for line in describe_recency(fmt, info):
+            print(line)
+        if info.get("diagnosis") in ("source_stale", "format_stale"):
+            stale = ", ".join(info.get("stale_sources") or []) or "?"
+            flagged.append(f"{fmt} ({stale})")
+    if flagged:
+        print("\n!! STALE MATCH DATA -- a scheduled source stopped bringing new rows: "
+              + "; ".join(flagged))
+        print("   A real event drought looks the same; once new events exist, recover with:"
+              "  python scripts/recover_source.py --format <fmt> --source <src>")
+    return flagged
+
+
 def main():
     from db.scrape_sources import MELEE_ALWAYS
     from db.scrape_state import mark_run
@@ -254,6 +290,15 @@ def main():
 
     # Archive maintenance (always)
     maint_rc = run("-m db.maintenance", "Archive maintenance")
+
+    # Data-health visibility: surface a silently-frozen match source in the fill
+    # output itself. source_recency already detects it, but only the dashboard
+    # showed it, so the fill could print "ok" while a feed sat dead for weeks.
+    # Read-only, best-effort, non-fatal -- a real drought must not fail the run.
+    try:
+        report_data_health(formats)
+    except Exception as _exc:  # pragma: no cover - never break the fill
+        print(f"[data-health] skipped: {_exc}")
 
     # Surface real failures (#16): the scheduled task used to report success no
     # matter what. Exit non-zero if any CORE step failed, so Task Scheduler (and
