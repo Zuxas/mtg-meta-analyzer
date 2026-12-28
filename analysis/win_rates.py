@@ -505,6 +505,9 @@ def get_meta_standings(format_name="standard", event_type=None,
     # exactly when two archetypes share an avg_points -- common, since it is a
     # rounded average. Unmeasurable sorts last: an unknown rate must not
     # outrank a measured one.
+    # Label first, then the stable ranking sort: exact ties land in label
+    # order instead of SQL row order, which an index can change (#68).
+    results.sort(key=lambda s: s["archetype"])
     if sort_by == "appearances":
         results.sort(key=lambda s: (s["appearances"], s["avg_points"]), reverse=True)
     elif sort_by == "avg_points":

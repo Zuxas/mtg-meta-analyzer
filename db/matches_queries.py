@@ -45,6 +45,9 @@ _CREATE_SQL = """
         ON matches(event_id);
     CREATE INDEX IF NOT EXISTS idx_matches_archs
         ON matches(player1_arch, player2_arch);
+    -- Serves format_clause's `lower(format) = lower(?)` / `IN (...)` + SQL_NORM_DATE window (#68).
+    CREATE INDEX IF NOT EXISTS idx_matches_lfmt_normdate
+        ON matches(lower(format), """ + SQL_NORM_DATE.format(col="event_date") + """);
 """
 
 

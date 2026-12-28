@@ -164,6 +164,16 @@ def _apply_schema(conn):
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_decks_arch ON decks(archetype, event_id)"
     )
+    # Windowed queries filter on SQL_NORM_DATE(e.date), which no plain index
+    # serves. An index ON THE SAME EXPRESSION does, with no query or data
+    # change: Modern standings window 90 ms -> 4.5 ms on a live copy (#68).
+    # Keyed on lower(format) to match db.formats.format_clause, the shared predicate.
+    # ponytail: if SQL_NORM_DATE or format_clause changes, rename this index or it goes unused.
+    from db.helpers import SQL_NORM_DATE
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_events_lfmt_normdate ON events"
+        f"(lower(format), {SQL_NORM_DATE.format(col='date')})"
+    )
 
 
 def init_db():
