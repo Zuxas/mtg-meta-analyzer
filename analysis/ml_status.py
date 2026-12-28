@@ -32,11 +32,12 @@ def ml_status() -> dict[str, str]:
 
 
 def summary() -> str:
-    """One line for a log header."""
+    """One line for a log header. Packages only -- whether the embeddings file
+    and trained models load is card_embeddings.unavailable_reason / load_knn."""
     off = [f"{n} ({s.split(': ', 1)[1]})" for n, s in ml_status().items() if s != "ok"]
     if not off:
-        return "ML features: all available"
-    return ("ML features OFF: " + "; ".join(off)
+        return "ML dependencies: all installed"
+    return ("ML dependencies MISSING, features OFF: " + "; ".join(off)
             + " -- pip install -r requirements-ml.txt")
 
 
