@@ -1,9 +1,11 @@
-"""Integrity: get_real_matchup_winrates defaults to OBSERVED pairings.
+"""Integrity: real-WR estimators default to OBSERVED pairings.
 
-Inferred `bracket_finals` rows are real finals but a selection-biased,
-championship-only slice. They must not feed the general-field matchup estimator
-by default, nor let a bracket-only archetype qualify under the appearance
-threshold. `sources="inferred"` / `"combined"` opt into the other views.
+Inferred `bracket_finals` rows (and legacy `bracket_sf`/`bracket_qf`) are real
+finals but a selection-biased, partly-fabricated slice. They must not feed the
+general-field matchup estimator OR the archetype tally / mirror counts / RCQ
+fallbacks by default, nor let a bracket-only archetype clear the appearance
+threshold. `sources="inferred"/"combined"` are raw opt-in research modes; an
+unknown selector must raise.
 """
 import sqlite3
 import pytest
@@ -21,7 +23,6 @@ def mixed_sources(tmp_path, monkeypatch):
     wr._query_cache.clear()
 
     con = sqlite3.connect(dbm.DB_PATH)
-
     row = {"k": 0}
 
     def ins(p1a, p2a, result, source, n):
@@ -42,45 +43,83 @@ def mixed_sources(tmp_path, monkeypatch):
     ins("Deck A", "Deck B", "player1", "bracket_finals", 4)
     # A pair that exists ONLY in inferred finals.
     ins("Deck C", "Deck D", "player1", "bracket_finals", 2)
+    # A legacy inferred source (bracket_sf) -- must be caught by LIKE 'bracket%'.
+    ins("Deck E", "Deck F", "player1", "bracket_sf", 2)
     con.commit()
     con.close()
     return wr
 
 
-def _get(wr, **kw):
+def _mu(wr, maa=1, **kw):
     return wr.get_real_matchup_winrates("standard", min_matches=1,
-                                        min_arch_appearances=1, **kw)
+                                        min_arch_appearances=maa, **kw)
 
 
-def test_observed_is_the_default_and_excludes_bracket(mixed_sources):
+# --------------------------------------------------------------------------
+# Matchup estimator
+# --------------------------------------------------------------------------
+
+def test_observed_is_the_default_and_excludes_every_bracket_source(mixed_sources):
     wr = mixed_sources
-    default = _get(wr)
-    observed = _get(wr, sources="observed")
-    assert default == observed                      # observed is the default
+    default = _mu(wr)
+    assert default == _mu(wr, sources="observed")       # observed is the default
     cell = default["Deck A"]["Deck B"]
-    assert cell["total"] == 10 and cell["wins"] == 7   # only the observed games
-    # The bracket-only pair must not appear anywhere (matchup OR eligibility).
-    assert "Deck C" not in default
-    assert all("Deck C" not in opp and "Deck D" not in opp
-               for opp in default.values())
+    assert cell["total"] == 10 and cell["wins"] == 7    # only the observed games
+    # No bracket-only pair appears, incl. the legacy bracket_sf one.
+    for only_inferred in ("Deck C", "Deck D", "Deck E", "Deck F"):
+        assert only_inferred not in default
+        assert all(only_inferred not in opp for opp in default.values())
 
 
-def test_inferred_only_view(mixed_sources):
+def test_eligibility_filter_is_source_scoped(mixed_sources):
+    """The appearance-eligibility query must filter by source too, not just the
+    matchup WHERE clause. Deck A has 10 observed seats but 14 combined; at a
+    threshold of 11, A/B survives ONLY under a mode that counts its inferred
+    seats -- so observed must drop it and combined must keep it."""
     wr = mixed_sources
-    inf = _get(wr, sources="inferred")
-    assert inf["Deck A"]["Deck B"]["total"] == 4    # only bracket finals
-    assert inf["Deck C"]["Deck D"]["total"] == 2    # bracket-only pair present
+    observed = _mu(wr, maa=11)
+    combined = _mu(wr, maa=11, sources="combined")
+    assert "Deck A" not in observed                     # 10 observed seats < 11
+    assert combined["Deck A"]["Deck B"]["total"] == 14  # 10 + 4 inferred, kept
+
+
+def test_inferred_only_includes_legacy_bracket_sources(mixed_sources):
+    wr = mixed_sources
+    inf = _mu(wr, sources="inferred")
+    assert inf["Deck A"]["Deck B"]["total"] == 4        # only bracket finals
+    assert inf["Deck C"]["Deck D"]["total"] == 2        # bracket-only pair
+    assert inf["Deck E"]["Deck F"]["total"] == 2        # legacy bracket_sf, caught
 
 
 def test_combined_pools_both_sources(mixed_sources):
     wr = mixed_sources
-    comb = _get(wr, sources="combined")
-    assert comb["Deck A"]["Deck B"]["total"] == 14  # 10 observed + 4 inferred
+    comb = _mu(wr, sources="combined")
+    assert comb["Deck A"]["Deck B"]["total"] == 14      # 10 observed + 4 inferred
     assert comb["Deck C"]["Deck D"]["total"] == 2
 
 
-def test_cache_key_separates_sources(mixed_sources):
+def test_unknown_selector_raises_before_cache(mixed_sources):
     wr = mixed_sources
-    obs = _get(wr, sources="observed")["Deck A"]["Deck B"]["total"]
-    comb = _get(wr, sources="combined")["Deck A"]["Deck B"]["total"]
-    assert obs == 10 and comb == 14                 # no cross-source cache bleed
+    with pytest.raises(ValueError):
+        wr.get_real_matchup_winrates("standard", sources="infered")  # typo
+    with pytest.raises(ValueError):
+        wr.get_real_archetype_winrates("standard", sources="bogus")
+
+
+# --------------------------------------------------------------------------
+# Archetype tally / mirror counts (the RCQ-equity leak path, F1)
+# --------------------------------------------------------------------------
+
+def test_archetype_tally_respects_observed_by_default(mixed_sources):
+    wr = mixed_sources
+    observed = wr.get_real_archetype_winrates("standard", min_matches=1)
+    # A bracket-only archetype must not surface in the general-field tally...
+    for only_inferred in ("Deck C", "Deck D", "Deck E", "Deck F"):
+        assert only_inferred not in observed
+    # Deck A's observed tally excludes its 4 inferred games.
+    assert observed["Deck A"]["total"] == 10
+    # ...but the combined mode does include them.
+    combined = wr.get_real_archetype_winrates("standard", min_matches=1,
+                                              sources="combined")
+    assert combined["Deck A"]["total"] == 14
+    assert "Deck C" in combined
