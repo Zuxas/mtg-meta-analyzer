@@ -161,7 +161,9 @@ def fetch_tournament_list(format_name: str, min_players: int = 32,
         {id, name, format, date, player_count}
 
     Uses the TournamentSearch endpoint with filters[] array.  At most
-    `pages` + 2 requests (a recordsTotal probe, `pages` pages, one re-check).
+    3*`pages` + 2 requests: a recordsTotal probe, `pages` pages (each empty one
+    adds a confirming probe), one re-check probe and, only when the total moved
+    or a shrink was confirmed, at most `pages` recovery reads.
     """
     fmt_display = _FORMAT_MAP.get(format_name.lower(), format_name.title())
     session = _session()
@@ -206,78 +208,138 @@ def fetch_tournament_list(format_name: str, min_players: int = 32,
     time.sleep(_SLEEP)
 
     found: dict[str, dict] = {}            # id -> tournament (pages may overlap / repeat rows)
-    filtered = {"n": 0}                    # events seen but below min_players
+    filtered: set[str] = set()             # distinct ids seen but below min_players
+    shrunk_to = None                       # confirmed smaller total seen mid-walk
 
-    def _read_page(page_no: int) -> int:
+    def _read_page(page_no: int, required: bool = False) -> int:
+        """Read one page. Every page this walk asks for lies inside the result set,
+        so an unusable payload, an all-malformed row list or an empty page is an
+        outage, not 'no events' (#18). An empty walk page is accepted only when a
+        fresh total shows the set shrank past it; a `required` page must have rows."""
+        nonlocal shrunk_to
         start = page_no * _SEARCH_PAGE
-        resp = session.post(_SEARCH_URL, data=_body(start, _SEARCH_PAGE), timeout=30)
-        resp.raise_for_status()
-        rows = resp.json().get("data", []) or []
-        for row in rows:
-            t = _parse_tournament_row(row, fmt_display)
-            if not t:
-                continue
+        try:
+            resp = session.post(_SEARCH_URL, data=_body(start, _SEARCH_PAGE), timeout=30)
+            resp.raise_for_status()
+            payload = resp.json()
+            rows = payload.get("data") if isinstance(payload, dict) else None
+            if not isinstance(rows, list):
+                raise ValueError("response has no 'data' row list")
+            parsed = [_parse_tournament_row(r, fmt_display) for r in rows]
+            if rows and all(t is None for t in parsed):
+                raise ValueError("no usable row on the page (all malformed)")
+            if not rows:
+                if required:
+                    raise ValueError("required newest page came back empty")
+                fresh = _total()
+                if fresh <= 0 or fresh > start:
+                    raise ValueError(f"in-range page came back empty (recordsTotal={fresh})")
+                shrunk_to = fresh
+        except Exception as exc:
+            raise DiscoveryFailed(
+                f"TournamentSearch page start={start} failed ({fmt_display}): {exc}") from exc
+        for t in parsed:
+            if not isinstance(t, dict):
+                continue                   # malformed (tolerated on a mixed page) or EXCLUDED
             if t["player_count"] >= min_players:
                 found.setdefault(t["id"], t)
             else:
-                filtered["n"] += 1
+                filtered.add(t["id"])
+        if rows:
+            read_ok.add(page_no)
         log.info("Page start=%d: %d rows, %d cumulative qualifying tournaments (%s)",
                  start, len(rows), len(found), fmt_display)
         return len(rows)
 
-    last_page = (total - 1) // _SEARCH_PAGE
-    for i in range(max(0, pages)):
-        page_no = last_page - i
-        if page_no < 0:
-            break                          # reached the front of the result set
-        try:
-            n = _read_page(page_no)
-        except Exception as exc:
-            raise DiscoveryFailed(
-                f"TournamentSearch page start={page_no * _SEARCH_PAGE} failed "
-                f"({fmt_display}): {exc}") from exc
-        if n == 0 and i > 0:
-            break
+    def _window(tot: int) -> list[int]:
+        """The `pages` newest page numbers under recordsTotal `tot`, newest first."""
+        last = (tot - 1) // _SEARCH_PAGE
+        return [p for p in range(last, last - max(0, pages), -1) if p >= 0]
+
+    read_ok: set[int] = set()              # page numbers read with rows
+    for page_no in _window(total):
+        _read_page(page_no)
         time.sleep(_SLEEP)
 
-    # A tournament that ended during the walk shifts every row by one; re-read
-    # the newest page once if the total moved, so the newest rows are not lost.
+    # The total moved during the walk (a tournament ended, or one dropped out of
+    # the result set): rows near the tail shift, so re-read the newest page, and
+    # fill every page of the requested window the walk did not read with rows
+    # (a confirmed shrink leaves holes -- even if the total later rebounds).
+    # A failed re-check PROBE keeps the walk's data (complete as of `total`) --
+    # unless the walk already confirmed a shrink, in which case that confirmed
+    # total stands in. Every recovery read is required: an empty page raises,
+    # so recovery is a single pass of at most `pages` reads.
     try:
         new_total = _total()
-        if new_total != total and new_total > 0:
-            _read_page((new_total - 1) // _SEARCH_PAGE)
     except Exception as exc:
-        log.warning("Tournament search re-check failed: %s", exc)
+        if shrunk_to is None:
+            log.warning("Tournament search re-check failed: %s", exc)
+        new_total = shrunk_to if shrunk_to is not None else total
+    if new_total != total or shrunk_to is not None:
+        if new_total <= 0:
+            raise DiscoveryFailed(
+                f"TournamentSearch re-check returned recordsTotal={new_total} ({fmt_display})")
+        window = _window(new_total)
+        if new_total != total and window:
+            read_ok.discard(window[0])     # the newest page must be re-read
+        for page_no in window:
+            if page_no not in read_ok:
+                _read_page(page_no, required=True)
+                time.sleep(_SLEEP)
 
     # Newest first (date, then id -- ids grow with creation time).
     results = sorted(found.values(),
                      key=lambda t: (t.get("date") or "", _parse_int(t["id"])), reverse=True)
     log.info("Total: %d %s tournaments found (%d below min_players=%d, filtered)",
-             len(results), format_name, filtered["n"], min_players)
+             len(results), format_name, len(filtered), min_players)
     return results
 
 
-def _parse_tournament_row(row, expected_format: str) -> dict | None:
-    """Parse one row dict from the TournamentSearch response."""
+EXCLUDED = "excluded"    # _parse_tournament_row: a well-formed non-Magic row, skipped on purpose
+
+
+def _is_count(val) -> bool:
+    """A readable non-negative integer (int or digit string); bool is not a count."""
+    return (isinstance(val, int) and not isinstance(val, bool) and val >= 0) or \
+        (isinstance(val, str) and val.strip().isdigit())
+
+
+def _parse_tournament_row(row, expected_format: str) -> dict | str | None:
+    """Parse one row dict from the TournamentSearch response.
+
+    Returns the tournament dict, EXCLUDED for an intentional skip (a non-Magic
+    game), or None for a malformed row (no usable id, unreadable gameDescription,
+    or no readable player count -- an explicit 0 is valid). The caller treats a
+    page with no usable-or-excluded row as an outage (#18)."""
     try:
         if not isinstance(row, dict):
             return None
 
-        # gameDescription filters non-MTG games (e.g. "Flesh and Blood")
-        game = row.get("gameDescription", "")
-        if game and "magic" not in game.lower():
+        # A usable id comes first: even an excluded row must look like a tournament.
+        raw_id = row.get("id")
+        if not _is_count(raw_id):
             return None
 
-        tid    = str(row.get("id", ""))
+        # gameDescription filters non-MTG games (e.g. "Flesh and Blood");
+        # a blank label falls through to Magic-row validation.
+        game = row.get("gameDescription", "")
+        if game is not None and not isinstance(game, str):
+            return None
+        game = (game or "").strip()
+        if game and "magic" not in game.lower():
+            return EXCLUDED
+
+        raw_count = next((row[k] for k in ("enrolledPlayerCount", "playerCount", "players")
+                          if k in row), None)
+        if not _is_count(raw_count):
+            return None
+
+        tid    = str(raw_id).strip()
         name   = row.get("name", "")
         # formatString may be comma-separated for multi-format bundles
         fmt    = row.get("formatString", row.get("format", ""))
         date   = row.get("startDate", row.get("date", ""))
-        pcount = _parse_int(row.get("enrolledPlayerCount",
-                            row.get("playerCount", row.get("players", 0))))
-
-        if not tid:
-            return None
+        pcount = int(raw_count)
 
         date = _normalise_date(date)
         return {"id": tid, "name": name, "format": fmt, "date": date,
