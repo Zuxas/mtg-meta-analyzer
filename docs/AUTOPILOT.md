@@ -70,3 +70,4 @@ Full suite: `python -m pytest -q` (about 4.5 min). Expected: 0 failed (1,860+ pa
 - 2026-12-29: root cause of color-wrong labels = `classify_by_cards` 60% signature match (color guard added). 357 Oculus decks named. Third repair pass. Standard/MTGTop8 color-wrong 2.8%.
 - 2026-12-29: Deck Analyzer/Simulate auto-classify switched to card_knn (`hybrid_classify`); 5 s first call per format.
 - 2026-12-29: pre-push-scan tests fixed (CRLF on stdin in the test, not the hook).
+- 2026-12-29: Legacy + Pauper crosswalk tables (105 pairs; 20,296 stored labels unified). 205 Standard evoke-Elementals decks renamed `Roaming Elementals`.

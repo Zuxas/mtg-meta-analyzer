@@ -115,10 +115,10 @@ def test_upsert_stores_the_format_crosswalk_name_and_keeps_the_raw_one():
     mod = c.execute("INSERT INTO events (source_id, source, name, date, format) "
                     "VALUES ('m1','test','M','2026-10-01','modern')").lastrowid
     leg = c.execute("INSERT INTO events (source_id, source, name, date, format) "
-                    "VALUES ('l1','test','L','2026-10-01','legacy')").lastrowid
+                    "VALUES ('l1','test','L','2026-10-01','vintage')").lastrowid
     c.commit(); c.close()
     a = upsert_deck(mod, "d1", "p", "Boros Aggro", 1, "u")
-    b = upsert_deck(leg, "d1", "p", "Boros Aggro", 1, "u")          # no Legacy table: unchanged
+    b = upsert_deck(leg, "d1", "p", "Boros Aggro", 1, "u")          # no Vintage table: unchanged
     c = get_connection()
     rows = dict((r[0], (r[1], r[2])) for r in c.execute("SELECT id, archetype, source_archetype FROM decks"))
     c.close()
