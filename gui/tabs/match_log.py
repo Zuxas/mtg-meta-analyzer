@@ -30,6 +30,16 @@ _GAME_RESULTS = ["", "win", "loss"]
 MATCH_ROW_LIMIT = 5000
 
 
+def tally(matches: list) -> dict:
+    """Record of the listed matches. With "All decks" the header used to show the
+    most played deck's record (99 matches of 534) as if it were everything."""
+    w = sum(m.get("result") == "win" for m in matches)
+    l = sum(m.get("result") == "loss" for m in matches)
+    d = sum(m.get("result") == "draw" for m in matches)
+    return {"wins": w, "losses": l, "draws": d, "total": w + l + d,
+            "wr": w / (w + l) if w + l else 0}
+
+
 
 def _shown_name(raw: str) -> str:
     """Canonical spelling for display ("Rubystorm" -> "Ruby Storm"); the stored row keeps what was typed."""
@@ -455,8 +465,10 @@ class MatchLogTab(QWidget):
                 if decks:
                     active_deck = decks.most_common(1)[0][0]
 
-            if active_deck:
+            if deck_id is not None and active_deck:
                 overall = get_overall_stats(my_deck=active_deck, format_name=fmt_arg)
+            else:
+                overall = tally(matches)
 
             return {"matches": matches, "overall": overall,
                     "active_deck": active_deck, "active_format": fmt_arg}
