@@ -282,7 +282,8 @@ class SearchView(QWidget):
         self._table = self._build_table()
         root.addWidget(self._table, 1)
 
-        footer = QLabel("Click a row to open event page  |  Right-click to bookmark store")
+        footer = QLabel("Enter your zip code and press Find Events (it is remembered)  |  "
+                        "Click a row to open event page  |  Right-click to bookmark store")
         footer.setStyleSheet(f"color: {theme.TEXT_OFF}; font-size: 10px; background: transparent;")
         root.addWidget(footer)
 

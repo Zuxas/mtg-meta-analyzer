@@ -435,14 +435,11 @@ class SettingsTab(QWidget):
                     [fmt] + excl).fetchone()[0]
                 unclass = max(0, rows - len(defined))
                 total_unclass += unclass
-                flag = " \u26a0" if unclass > 50 else ""
+                flag = ""    # label bookkeeping, not a warning for the player
                 lines.append(f"{fmt.capitalize()}: {len(defined)} named decks, ~{unclass} other labels{flag}")
             conn.close()
             self._arch_status_lbl.setText("  |  ".join(lines))
-            if total_unclass > 200:
-                self._arch_status_lbl.setStyleSheet(f"color: {theme.WARN}; font-size: 11px;")
-            else:
-                self._arch_status_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
+            self._arch_status_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         except Exception as e:
             self._arch_status_lbl.setText(theme.friendly_error(e))
 
