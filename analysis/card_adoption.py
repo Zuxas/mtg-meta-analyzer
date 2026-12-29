@@ -232,3 +232,29 @@ def get_card_trend(card_name: str, format_name: str = "modern",
         "total_decks": sum(b["total"] for b in buckets),
         "total_inclusions": sum(b["hits"] for b in buckets),
     }
+
+
+def most_played_cards(format_name: str, n: int = 40, days: int = 28, con=None) -> list:
+    """[(card name, share of decks playing it main or side)] for the format's recent
+    lists, most played first, basic lands left out. Follows the app's Paper/Online scope."""
+    from datetime import datetime, timedelta
+    from db.helpers import SQL_NORM_DATE
+    from analysis.win_rates import _event_clause, get_event_scope
+    since = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+    scope = _event_clause(None)[0] if get_event_scope() else ""
+    where = f"lower(e.format) = ? AND {SQL_NORM_DATE.format(col='e.date')} >= ?{scope}"
+    args = (format_name.lower(), since)
+    if con is None:
+        from db.database import get_connection
+        con = get_connection()
+    total = con.execute(
+        f"SELECT COUNT(*) FROM decks d JOIN events e ON e.id = d.event_id WHERE {where}", args).fetchone()[0]
+    if not total:
+        return []
+    rows = con.execute(f"""
+        SELECT c.name, COUNT(DISTINCT dc.deck_id) AS k
+        FROM deck_cards dc JOIN cards c ON c.id = dc.card_id
+        JOIN decks d ON d.id = dc.deck_id JOIN events e ON e.id = d.event_id
+        WHERE {where} GROUP BY c.name ORDER BY k DESC LIMIT ?""", args + (n + 12,)).fetchall()
+    basics = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"}
+    return [(r[0], r[1] / total) for r in rows if r[0] not in basics][:n]

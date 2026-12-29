@@ -1185,7 +1185,8 @@ class DashboardTab(QWidget):
                 return
             pct = lambda v: "--" if v is None else f"{v * 100:.0f}%"  # noqa: E731
             tone = "win" if k["wins"] > k["losses"] else "loss" if k["losses"] > k["wins"] else "neutral"
-            self._personal.set("rec", f"{k['wins']}-{k['losses']}", f"{k['matches']} matches", tone=tone)
+            self._personal.set("rec", f"{k['wins']}-{k['losses']}", f"{k['matches']} matches \u00b7 {self._fmt.currentText().capitalize()}, {self._tf.currentText()}",
+                               tone=tone)
             self._personal.set("wr", pct(k["wr"]), "")
             self._personal.set("play", pct(k["play_wr"]), f"n={k['play_n']}")
             self._personal.set("draw", pct(k["draw_wr"]), f"n={k['draw_n']}")
