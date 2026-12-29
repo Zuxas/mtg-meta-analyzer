@@ -705,7 +705,16 @@ class MyDecksTab(QWidget):
             self._table.setItem(row, 3, ct_item)
 
             banned = banned_by_deck.get(d.get("id"), [])
-            if banned:
+            n_main, n_side = sum(main.values()), sum(side.values())
+            if n_main < 60 or n_side > 15:
+                # a 48-card mainboard showed a green check (2026-12-29)
+                legal_item = QTableWidgetItem(f"\u26A0 {n_main}/{n_side}")
+                legal_item.setForeground(QColor(theme.ERR))
+                legal_item.setToolTip(
+                    f"Not a legal list: {n_main} main / {n_side} side "
+                    "(needs 60+ main, at most 15 side)."
+                    + ("\nAlso banned: " + ", ".join(banned) if banned else ""))
+            elif banned:
                 legal_item = QTableWidgetItem(f"\u26A0 {len(banned)}")
                 legal_item.setForeground(QColor(theme.ERR))
                 legal_item.setToolTip(

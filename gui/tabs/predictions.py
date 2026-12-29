@@ -240,30 +240,32 @@ class PredictionsTab(QWidget):
             ptype      = p.get("prediction_type", "")
             pred_rank  = p.get("predicted_rank")
             pred_share = p.get("predicted_share")
+            call = {"top_meta": "Stays top 5", "trending_up": "Share rises",
+                    "trending_down": "Share falls"}.get(ptype, ptype)
             predicted  = (
-                f"rank {pred_rank}" if pred_rank is not None
-                else f"{pred_share:.1%}" if pred_share is not None
+                f"#{pred_rank} most played" if pred_rank is not None
+                else f"from {pred_share:.1%}" if pred_share is not None
                 else "\u2014"
             )
             target     = (p.get("target_week") or "")[:10] or "\u2014"
             act_rank   = p.get("actual_rank")
             act_share  = p.get("actual_share")
             actual     = (
-                f"rank {act_rank}" if act_rank is not None
+                f"#{act_rank}" if act_rank is not None
                 else f"{act_share:.1%}" if act_share is not None
-                else "pending"
+                else "\u2014"
             )
             correct = p.get("correct")
 
             self._table.setItem(row, 0, QTableWidgetItem(arch))
-            self._table.setItem(row, 1, QTableWidgetItem(ptype))
+            self._table.setItem(row, 1, QTableWidgetItem(call))
             self._table.setItem(row, 2, QTableWidgetItem(predicted))
             self._table.setItem(row, 3, QTableWidgetItem(target))
             self._table.setItem(row, 4, QTableWidgetItem(actual))
 
             if correct is None:
-                ci = QTableWidgetItem("pending")
-                ci.setForeground(QColor(theme.DRAW))
+                ci = QTableWidgetItem("not yet scored")
+                ci.setForeground(QColor(theme.TEXT_DIM))
             elif correct:
                 ci = QTableWidgetItem("\u2713 correct")
                 ci.setForeground(QColor(theme.WIN))

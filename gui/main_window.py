@@ -1095,6 +1095,11 @@ class MainWindow(QMainWindow):
         self._dash_banner = None
         if self.ui_state.get(DASH_BANNER_DISMISSED):
             return
+        try:                                # onboarding is for a first run, not for
+            if _is_existing_user():         # someone with saved decks or logged matches
+                return
+        except Exception:
+            pass
         lay = self._dash.layout()
         if not isinstance(lay, QVBoxLayout):
             return
