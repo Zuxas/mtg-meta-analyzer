@@ -4,6 +4,8 @@
 
 > Last updated: 2026-09-22
 
+> 2026-12-28: Matchup estimator (`get_real_matchup_winrates`) now defaults to observed pairings; inferred bracket finals are opt-in (`sources="inferred"/"combined"`). Follow-ups: ratings Glicko source filter, Dashboard championship-view toggle, elimination-bracket validation before inferring.
+
 ---
 
 ## DONE/OPEN — Hot-zone sprint (2026-11-23, Tom-vetted 6-wave plan; owner signed off Waves 2-5)

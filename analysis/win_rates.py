@@ -1055,14 +1055,51 @@ def get_matchup_matrix(format_name="standard", min_appearances=5,
 # Real match win rates (from matches table — MTGMelee + bracket inference)
 # ---------------------------------------------------------------------------
 
+_SOURCE_CLAUSES = {
+    "observed": " AND source NOT LIKE 'bracket%'",
+    "inferred": " AND source LIKE 'bracket%'",
+    "combined": "",
+}
+
+
+def _source_clause(sources):
+    """SQL fragment selecting match sources for a real-WR query.
+
+    "observed" (the default everywhere): exclude every inferred ``bracket%``
+      row (``bracket_finals`` and the legacy ``bracket_sf`` / ``bracket_qf``)
+      -- the honest general-field estimator.
+    "inferred" / "combined": RAW, UNVERIFIED research modes. ``inferred`` is
+      every bracket row, including fabricated Swiss-only "finals" that cleared
+      the inference gate without a real elimination bracket, and the deprecated
+      ``bracket_sf`` / ``bracket_qf``; ``combined`` is observed + inferred.
+      Neither is a trustworthy championship view -- that would need
+      positively-validated finals.
+
+    Raises ValueError on an unknown selector, so a typo fails loudly instead of
+    silently returning observed numbers.
+    """
+    try:
+        return _SOURCE_CLAUSES[sources]
+    except KeyError:
+        raise ValueError(
+            f"unknown sources={sources!r}; expected one of "
+            f"{', '.join(sorted(_SOURCE_CLAUSES))}")
+
+
 def get_real_matchup_winrates(format_name: str = "standard",
                                since=None, min_matches: int = 20,
-                               min_arch_appearances: int = 10) -> dict:
+                               min_arch_appearances: int = 10,
+                               sources: str = "observed") -> dict:
     """
     Return per-pairing win rates calculated from real recorded match results.
 
-    Sources: MTGMelee round-by-round data + bracket-inferred finals/SF matches.
-    Only pairs with at least ``min_matches`` recorded games are included.
+    ``sources`` (default "observed") selects the match-source mode -- see
+    ``_source_clause``: "observed" uses real pairings only and excludes every
+    inferred ``bracket%`` row; "inferred"/"combined" are raw, unverified
+    research modes. The filter applies to BOTH this matchup query and the
+    archetype-appearance eligibility query below. Unknown selectors raise
+    ValueError. Only pairs with at least ``min_matches`` recorded games
+    are included.
 
     Returns:
         {arch_a: {arch_b: {"win_rate": float, "wins": int, "losses": int,
@@ -1072,13 +1109,22 @@ def get_real_matchup_winrates(format_name: str = "standard",
         rate_a_vs_b = result[a][b]["win_rate"]       # a's win rate vs b
         rate_b_vs_a = 1.0 - result[a][b]["win_rate"] # b's win rate vs a
     """
+    _source_clause(sources)  # validate the selector before the cache lookup (F2)
     since_key = since.isoformat() if hasattr(since, "isoformat") else str(since)
-    cache_key = f"real_mu_wr:{format_name}:{since_key}:{min_matches}:{min_arch_appearances}"
+    cache_key = (f"real_mu_wr:{format_name}:{since_key}:{min_matches}:"
+                 f"{min_arch_appearances}:{sources}")
     return _cached(cache_key, lambda: _get_real_matchup_winrates_impl(
-        format_name, since, min_matches, min_arch_appearances))
+        format_name, since, min_matches, min_arch_appearances, sources))
 
 
-def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_appearances):
+def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_appearances,
+                                    sources="observed"):
+    # Source filtering (integrity): default OBSERVED excludes inferred bracket%
+    # rows from the general-field estimator; applied to BOTH the matchup query
+    # and the appearance-eligibility query so a bracket-only archetype cannot
+    # qualify under observed. _source_clause documents the raw inferred/combined
+    # research modes.
+    _sc = _source_clause(sources)
     try:
         from db.matches_queries import _ensure_table
         _ensure_table()
@@ -1103,7 +1149,7 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
             SUM(CASE WHEN result = 'draw' THEN 1 ELSE 0 END) AS draws,
             COUNT(*)                                      AS total
         FROM matches
-        WHERE 1=1{fc}
+        WHERE 1=1{fc}{sc}
           AND player1_arch != ''
           AND player2_arch != ''
           AND player1_arch NOT IN ({excl_ph})
@@ -1114,7 +1160,7 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
     # format_clause, not a literal format compare: "all" means the supported
     # formats, and the literal compare matched nothing (#27).
     _fc, _fp = format_clause(format_name)
-    q = q.format(fc=_fc, excl_ph=",".join("?" * len(EXCLUDE_ARCHETYPES)))
+    q = q.format(fc=_fc, sc=_sc, excl_ph=",".join("?" * len(EXCLUDE_ARCHETYPES)))
     params = _fp + list(EXCLUDE_ARCHETYPES) + list(EXCLUDE_ARCHETYPES)
     if since:
         # Use _MATCH_DATE_KEY normalization so DD/MM/YY dates compare correctly.
@@ -1132,12 +1178,12 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
             freq_q = f"""
                 SELECT arch, SUM(n) AS total FROM (
                     SELECT player1_arch AS arch, COUNT(*) AS n
-                    FROM matches WHERE 1=1{_fc} AND player1_arch != ''
+                    FROM matches WHERE 1=1{_fc}{_sc} AND player1_arch != ''
                       AND player1_arch NOT IN ({",".join("?" * len(EXCLUDE_ARCHETYPES))})
                     GROUP BY player1_arch
                     UNION ALL
                     SELECT player2_arch, COUNT(*)
-                    FROM matches WHERE 1=1{_fc} AND player2_arch != ''
+                    FROM matches WHERE 1=1{_fc}{_sc} AND player2_arch != ''
                       AND player2_arch NOT IN ({",".join("?" * len(EXCLUDE_ARCHETYPES))})
                     GROUP BY player2_arch
                 ) GROUP BY arch HAVING total >= ?
@@ -1188,7 +1234,7 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
 
 def get_real_archetype_winrates(format_name: str = "standard",
                                  since=None, min_matches: int = 20,
-                                 until=None) -> dict:
+                                 until=None, sources: str = "observed") -> dict:
     """
     Return per-archetype win rates from real recorded match results.
 
@@ -1197,22 +1243,29 @@ def get_real_archetype_winrates(format_name: str = "standard",
                       "draws": int, "total": int, "source": "real"}}
     Only archetypes with at least ``min_matches`` total games are included.
     """
+    _source_clause(sources)  # validate before the cache lookup (F2)
     since_key = since.isoformat() if hasattr(since, "isoformat") else str(since)
     until_key = until.isoformat() if hasattr(until, "isoformat") else str(until)
-    cache_key = f"real_arch_wr:{format_name}:{since_key}:{until_key}:{min_matches}"
+    cache_key = f"real_arch_wr:{format_name}:{since_key}:{until_key}:{min_matches}:{sources}"
     return _cached(cache_key, lambda: _get_real_archetype_winrates_impl(
-        format_name, since, min_matches, until))
+        format_name, since, min_matches, until, sources))
 
 
-def _mirror_counts(format_name, since=None, until=None) -> dict:
+def _mirror_counts(format_name, since=None, until=None, sources="observed") -> dict:
     """{archetype: number of A-vs-A matches} for the format/window (#26),
     after the format's crosswalk (#70)."""
-    return {a: t["mirrors"] for a, t in _real_archetype_tally(format_name, since, until).items()
+    return {a: t["mirrors"]
+            for a, t in _real_archetype_tally(format_name, since, until, sources).items()
             if t["mirrors"]}
 
 
-def _real_archetype_tally(format_name, since=None, until=None) -> dict:
-    """{archetype: {wins, losses, draws, total, mirrors}}; `total` excludes mirrors."""
+def _real_archetype_tally(format_name, since=None, until=None, sources="observed") -> dict:
+    """{archetype: {wins, losses, draws, total, mirrors}}; `total` excludes mirrors.
+
+    ``sources`` (default "observed") applies the same match-source policy as the
+    matchup estimator (see ``_source_clause``), so inferred bracket rows do not
+    leak into the archetype tally, the mirror counts, or the RCQ-equity /
+    meta-standings fallbacks that build on them."""
     try:
         from db.matches_queries import _ensure_table
         _ensure_table()
@@ -1228,7 +1281,7 @@ def _real_archetype_tally(format_name, since=None, until=None) -> dict:
     q = f"""
         SELECT player1_arch AS a, player2_arch AS b, result, COUNT(*) AS n
         FROM matches
-        WHERE 1=1{fc}{since_clause}
+        WHERE 1=1{fc}{since_clause}{_source_clause(sources)}
           AND result IS NOT NULL
         GROUP BY player1_arch, player2_arch, result
     """
@@ -1267,9 +1320,10 @@ def _real_archetype_tally(format_name, since=None, until=None) -> dict:
     return tally
 
 
-def _get_real_archetype_winrates_impl(format_name, since, min_matches, until=None):
+def _get_real_archetype_winrates_impl(format_name, since, min_matches, until=None,
+                                      sources="observed"):
     result = {}
-    for name, t in _real_archetype_tally(format_name, since, until).items():
+    for name, t in _real_archetype_tally(format_name, since, until, sources).items():
         if t["total"] < max(min_matches, 1):
             continue
         decided = t["wins"] + t["losses"]
