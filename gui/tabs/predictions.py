@@ -212,6 +212,8 @@ class PredictionsTab(QWidget):
             from analysis.predictions import recent_predictions, accuracy_report
             preds  = recent_predictions(fmt, limit=200, pending_only=pending)
             report = accuracy_report(fmt)
+            if not any(isinstance(v, dict) and v.get("total") for v in report.values()):
+                report = dict(accuracy_report(fmt, limit=3650), _old=True)
             return {"predictions": preds, "report": report}
 
         def _show(data):
@@ -284,6 +286,6 @@ class PredictionsTab(QWidget):
             correct = v.get("correct", 0)
             if acc is not None and total > 0:
                 tone = "win" if acc >= 0.6 else "loss" if acc < 0.4 else "neutral"
-                self._kpis.set(key, f"{acc:.0%}", f"{correct}/{total}", tone=tone)
+                self._kpis.set(key, f"{acc:.0%}", f"{correct}/{total}" + (" \u00b7 none scored in 90 days" if report.get("_old") else ""), tone=tone)
             else:
                 self._kpis.set(key, "\u2014", "no data")

@@ -78,9 +78,9 @@ class _MatchDialog(QDialog):
             self._opp_deck.setCurrentText(match.get("opp_deck", ""))
         # Populate with meta archetypes
         try:
-            from analysis.win_rates import get_meta_standings
+            from analysis.win_rates import recent_meta_standings
             fmt = self._fmt.currentText()
-            top = get_meta_standings(fmt, top=20)
+            top = recent_meta_standings(fmt, top=20)
             self._opp_deck.addItems([s["archetype"] for s in top])
         except Exception:
             pass

@@ -722,6 +722,7 @@ class DeckAnalyzerTab(QWidget):
             self._arch_combo.setCurrentIndex(idx)
         else:
             self._arch_combo.setCurrentIndex(-1)
+            self._arch_combo.setPlaceholderText("pick a deck (most played first)")
         self._arch_combo.blockSignals(False)
 
     def _load_avg_deck(self):

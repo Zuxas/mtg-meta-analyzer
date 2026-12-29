@@ -855,8 +855,8 @@ class SearchTab(QWidget):
     def _vsf_fmt_changed(self, fmt):
         current = self._vsf_arch.currentText()
         def _do():
-            from analysis.win_rates import get_meta_standings
-            return [s["archetype"] for s in get_meta_standings(fmt, top=30)]
+            from analysis.win_rates import recent_meta_standings
+            return [s["archetype"] for s in recent_meta_standings(fmt, top=30)]
         def _done(archs):
             self._vsf_arch.blockSignals(True)
             self._vsf_arch.clear()
