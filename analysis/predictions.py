@@ -199,10 +199,32 @@ def generate_predictions(format_name="standard", weeks_back=4, commit=True):
             "created_at":       created_at,
         })
 
+    # Canonicalize labels and drop intra-run duplicates: two raw labels can
+    # collapse to one canonical (e.g. "Monogreen Landfall" / "Mono-green
+    # Landfall"). Keep the first prediction seen per (archetype, type).
+    from analysis.archetypes import canonical_label
+    _seen, _deduped = set(), []
+    for p in predictions:
+        p["archetype"] = canonical_label(p["archetype"])
+        key = (p["archetype"], p["prediction_type"])
+        if key in _seen:
+            continue
+        _seen.add(key)
+        _deduped.append(p)
+    predictions = _deduped
+
     if commit:
         conn = sqlite3.connect(DB_PATH)
         try:
             conn.execute(_PREDICTIONS_DDL)
+            # Idempotent: re-running for this target_week replaces only the
+            # still-pending rows, so a repeat run never duplicates and never
+            # touches already-scored history (correct IS NOT NULL).
+            conn.execute(
+                "DELETE FROM predictions WHERE format=? AND target_week=? "
+                "AND correct IS NULL",
+                (format_name, target),
+            )
             for p in predictions:
                 conn.execute("""
                     INSERT INTO predictions
