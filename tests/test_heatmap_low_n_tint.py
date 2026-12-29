@@ -156,12 +156,15 @@ def test_winrate_bg_n_hue_matches_winrate_bg(app):
 # ---------------------------------------------------------------------------
 
 def test_winrate_bg_and_fg_untouched(app):
-    """Pin winrate_bg()/winrate_fg()'s existing outputs (including their
-    always-255 alpha) so this item's addition of winrate_bg_n() can never
-    have silently modified them -- ADDITIVE-ONLY rule."""
+    """Pin winrate_bg()/winrate_fg()'s outputs (including their always-255
+    alpha) so winrate_bg_n()'s low-N tint can never silently modify them --
+    ADDITIVE-ONLY rule. winrate_bg's base value was intentionally brightened
+    by the heatmap render fix (1b9de3b, "cells now actually render as a
+    heatmap"), so it is re-pinned here to (33, 120, 62); winrate_fg is
+    unchanged."""
     import gui.theme as theme
 
-    assert theme.winrate_bg(0.60) == QColor(12, 50, 22)
+    assert theme.winrate_bg(0.60) == QColor(33, 120, 62)
     assert theme.winrate_fg(0.60) == QColor(50, 220, 90)
     assert theme.winrate_bg(0.60).alpha() == 255
     assert theme.winrate_fg(0.60).alpha() == 255
