@@ -42,7 +42,25 @@ def _needs_qtawesome():
 
 
 def _labelled_buttons(widget):
-    return [b for b in widget.findChildren(QPushButton) if b.text().strip()]
+    """Labelled action buttons, excluding SegmentedControl segment buttons.
+
+    SegmentedControl renders each option as a checkable QPushButton (e.g. the
+    Predictions format selector Standard/Pioneer/Modern/Legacy/All). Those are
+    filter controls, not action buttons, and carry no icons by design, so they
+    are out of scope for the icon requirement.
+    """
+    from gui.widgets.kit import SegmentedControl
+
+    def _in_segmented(b):
+        p = b.parent()
+        while p is not None:
+            if isinstance(p, SegmentedControl):
+                return True
+            p = p.parent()
+        return False
+
+    return [b for b in widget.findChildren(QPushButton)
+            if b.text().strip() and not _in_segmented(b)]
 
 
 def test_search_tab_buttons_all_have_icons(app):
