@@ -150,9 +150,17 @@ class ChartsTab(QWidget):
         UIState.instance().set(CHARTS_COMPARE_ARCHETYPES, items)
 
     def _build_ui(self):
-        outer = QHBoxLayout(self)
-        outer.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG)
+        root.setSpacing(theme.SPACE_MD)
+
+        title = QLabel("Charts")
+        title.setStyleSheet(theme.h1_style())
+        root.addWidget(title)
+
+        outer = QHBoxLayout()
         outer.setSpacing(theme.SPACE_SM)
+        root.addLayout(outer, 1)
 
         # ── Left: controls panel ──────────────────────────────────────
         ctrl = QGroupBox("Chart Controls")

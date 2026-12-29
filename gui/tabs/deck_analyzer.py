@@ -254,7 +254,7 @@ class _AnalyzeWorker(QThread):
 # Tab widget
 # ------------------------------------------------------------------
 
-_SEV_COLORS = {"Major": "#e6194b", "Moderate": "#f58231", "Minor": "#bfef45"}
+_SEV_COLORS = {"Major": theme.LOSS, "Moderate": theme.WARN, "Minor": theme.HILITE}
 _PRINCIPLES  = ["Threats", "Answers", "Consistency", "Velocity", "Mana", "Clock"]
 
 
@@ -358,8 +358,12 @@ class DeckAnalyzerTab(QWidget):
         # gui/tabs/event_optimizer.py::EventWidget / dashboard.py / event_hub_tab.py.
         content = QWidget()
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
-        layout.setSpacing(6)
+        layout.setContentsMargins(theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG)
+        layout.setSpacing(theme.SPACE_MD)
+
+        title = QLabel("Deck Analyzer")
+        title.setStyleSheet(theme.h1_style())
+        layout.addWidget(title)
 
         # ── Top controls ──────────────────────────────────────────────
         ctrl = QHBoxLayout()
@@ -596,8 +600,8 @@ class DeckAnalyzerTab(QWidget):
         legality_hdr_row.addStretch()
         rel_lbl = QLabel("Competitive REL — decklists required at RCQs")
         rel_lbl.setStyleSheet(
-            f"color: #f58231; font-size: 10px; "
-            f"border: 1px solid #f58231; border-radius: 3px; padding: 1px 5px;"
+            f"color: {theme.WARN}; font-size: 10px; "
+            f"border: 1px solid {theme.WARN}; border-radius: 3px; padding: 1px 5px;"
         )
         rel_lbl.setToolTip(
             "All RCQ events run at Competitive Rules Enforcement Level.\n"
@@ -1005,7 +1009,7 @@ class DeckAnalyzerTab(QWidget):
             desc = getattr(issue, "description", "")
 
             sev_item = QTableWidgetItem(sev)
-            color    = _SEV_COLORS.get(sev, "#aaaaaa")
+            color    = _SEV_COLORS.get(sev, theme.TEXT_DIM)
             sev_item.setForeground(QColor(color))
             sev_item.setFont(QFont("Arial", 8, QFont.Weight.Bold))
             self._blunder_table.setItem(row, 0, sev_item)
@@ -1408,13 +1412,13 @@ class DeckAnalyzerTab(QWidget):
             issue_i = QTableWidgetItem(issue_text)
             lower = issue_text.lower()
             if "banned" in lower:
-                issue_i.setForeground(QColor("#e6194b"))
+                issue_i.setForeground(QColor(theme.LOSS))
             elif "restricted" in lower:
-                issue_i.setForeground(QColor("#f58231"))
+                issue_i.setForeground(QColor(theme.WARN))
             elif "not legal" in lower:
-                issue_i.setForeground(QColor("#f58231"))
+                issue_i.setForeground(QColor(theme.WARN))
             else:
-                issue_i.setForeground(QColor("#bfef45"))
+                issue_i.setForeground(QColor(theme.HILITE))
 
             self._legality_table.setItem(row, 0, card_i)
             self._legality_table.setItem(row, 1, zone_i)

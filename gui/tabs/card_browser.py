@@ -937,13 +937,13 @@ class CardBrowserTab(QWidget):
             for fmt in ("standard", "pioneer", "modern", "legacy", "pauper", "vintage"):
                 status = legalities.get(fmt, "unknown")
                 if status == "legal":
-                    color = "#3cb44b"
+                    color = theme.WIN
                     sym = "Legal"
                 elif status == "banned":
-                    color = "#e6194b"
+                    color = theme.LOSS
                     sym = "Banned"
                 elif status == "restricted":
-                    color = "#f58231"
+                    color = theme.WARN
                     sym = "Restricted"
                 elif status == "not_legal":
                     color = "#888"
