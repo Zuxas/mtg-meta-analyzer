@@ -560,7 +560,7 @@ class DashboardTab(QWidget):
         # long archetype names elide even at a wide/maximized window.
         self._winrate_tbl, self._winrate_hdr = self._build_ranked_panel(
             top_layout, "WIN RATE THIS WEEK", ["", "Archetype", "Win%", "Change", "Rating", "Prep", "Status", "Tier", "Role"],
-            stretch=2)
+            stretch=4)
         self._winrate_tbl.horizontalHeaderItem(4).setToolTip(
             "Glicko-2 Power Rating\n"
             "Skill estimate from real match results.\n"
@@ -592,7 +592,7 @@ class DashboardTab(QWidget):
             "   (no star = estimated from placement tier)"
         )
         self._pop_tbl, self._pop_hdr = self._build_ranked_panel(
-            top_layout, "POPULAR THIS WEEK", ["", "Archetype", "Apps", "Meta%", "Change"])
+            top_layout, "POPULAR THIS WEEK", ["", "Archetype", "Apps", "Meta%", "Change"], stretch=3)
         self._vsplit.addWidget(top_widget)
 
         # -- Bottom: chart + checkbox sidebar --------------------------
@@ -747,7 +747,7 @@ class DashboardTab(QWidget):
         # collapses it toward its sizeHint once Win Rate's stretch=2
         # claims the slack, forcing a horizontal scrollbar on its own two
         # Stretch-mode columns (Archetype, Event).
-        parent_layout.addWidget(frame, 1)
+        parent_layout.addWidget(frame, 3)
         return tbl
 
     def _build_ranked_panel(self, parent_layout, title: str, cols: list, stretch: int = 1):
@@ -1426,7 +1426,8 @@ class DashboardTab(QWidget):
             else:
                 pct        = s["est_match_winpct"] * 100
                 pct_text   = f"{pct:.1f}%"
-                pct_tip    = "Estimated from placement tier (no real match data yet)"
+                pct_tip    = ("Estimated from finishes, re-based so the field average is 50%.\n"
+                              "Small gaps are noise at this sample size; no match data yet.")
                 is_real_wr = False
 
             bg  = self._trend_bg(s["archetype"], prior_map,
@@ -1437,8 +1438,10 @@ class DashboardTab(QWidget):
             if bg:
                 arch_item.setBackground(bg)
 
-            clr = QColor(theme.OK) if pct >= 55 else (
-                  QColor(theme.WARN) if pct >= 50 else QColor(theme.ERR))
+            # 49.6% in red beside 51.2% in amber read as "bad deck / ok deck" for a gap
+            # that is noise; only a clear gap from 50 gets a color.
+            clr = QColor(theme.OK) if pct >= 53 else (
+                  QColor(theme.TEXT) if pct >= 47 else QColor(theme.ERR))
             if not is_real_wr:
                 # Dim estimated values slightly
                 clr = clr.darker(115)
@@ -1574,6 +1577,9 @@ class DashboardTab(QWidget):
         except Exception:
             pass  # role classification is non-critical
 
+        # A column of nothing but dashes is noise: Rating needs real match data,
+        # and a format without recent matches (Standard, Dec 2026) has none.
+        tbl.setColumnHidden(4, not any((ratings or {}).get(s["archetype"]) for s in ranked))
         tbl.resizeRowsToContents()
         tbl.setSortingEnabled(True)
         tbl.sortByColumn(2, Qt.SortOrder.DescendingOrder)

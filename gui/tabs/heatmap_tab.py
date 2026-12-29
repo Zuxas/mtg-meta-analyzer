@@ -413,9 +413,12 @@ class _MatchupTableWidget(QTableWidget):
 
         metrics = QFontMetrics(hh.font())
         pad = 10  # breathing room either side of the elided text
+        # 0.75: the header paints wider than these metrics say (styled caps and
+        # letter spacing), so text elided to the full column width was clipped at
+        # both ends -- "ZZET PROWES", "ONO-R...AGGR" at 21 columns (2026-12-29).
         elided = elide_headers_unique(
             self._archetype_names, metrics,
-            [max(4, w - pad) for w in widths],
+            [max(4, int((w - pad) * 0.75)) for w in widths],
         )
 
         for i, name in enumerate(self._archetype_names):
@@ -1132,12 +1135,35 @@ class HeatmapTab(QWidget):
     @staticmethod
     def _build_filtered(matrix: dict, ordered: list):
         """Build a filtered matrix containing only the ordered archetypes."""
+        # Drop archetypes with no cell against anyone left: a top-by-meta-share
+        # deck without match data was a blank row AND a blank column (seven of 21
+        # columns on Standard, 2026-12-29). Repeat until stable.
+        # A result known one way round is known the other way: Gruul Aggro vs
+        # Izzet Prowess 29% (7) left Izzet Prowess vs Gruul Aggro blank.
+        matrix = {a: dict(v) for a, v in matrix.items()}
+        for a in list(matrix):
+            for b, mu in list(matrix[a].items()):
+                if a != b and a not in matrix.setdefault(b, {}):
+                    matrix[b][a] = dict(mu, winrate=1.0 - mu["winrate"])
+        # A deck with a handful of matches in the whole grid is a row of 0% / 100%.
+        def _n(a):
+            return sum((mu.get("matches") or 0) for mu in matrix.get(a, {}).values())
+        if any(_n(a) for a in ordered if a in matrix):
+            ordered = [a for a in ordered if a not in matrix or _n(a) >= 20 or not _n(a)]
+        ordered = [a for a in ordered if a in matrix]
+        while True:
+            keep = set(ordered)
+            has = {a for a in ordered if any(b in keep and b != a for b in matrix.get(a, {}))}
+            has |= {b for a in ordered for b in matrix.get(a, {}) if b in keep and b != a}
+            if len(has) == len(ordered) or not has:
+                break
+            ordered = [a for a in ordered if a in has]
         ordered_set = set(ordered)
         filtered = {
             a: {b: v for b, v in matrix.get(a, {}).items() if b in ordered_set}
-            for a in ordered if a in matrix
+            for a in ordered
         }
-        return filtered, [a for a in ordered if a in matrix]
+        return filtered, ordered
 
     # ------------------------------------------------------------------
     # Grid drawing
@@ -1249,7 +1275,10 @@ class HeatmapTab(QWidget):
                         pct = round(wr * 100)
                         src = source_map.get((arch_a, arch_b))
                         marker = {"real": "\u2605", "untapped": "\u2022"}.get(src, "")
-                        item = QTableWidgetItem(f"{pct}%{marker}")
+                        # The sample size is part of the number: "100%" off 2 matches and
+                        # "58%" off 140 looked equally authoritative without it.
+                        n_txt = f" ({matches})" if matches else ""
+                        item = QTableWidgetItem(f"{pct}%{marker}{n_txt}")
                         # GR-8: tint by sample size, not just win rate -- a
                         # 100%-off-1-match cell must read as visibly less
                         # certain than a robust same-WR cell (theme.winrate_bg_n
@@ -1279,7 +1308,10 @@ class HeatmapTab(QWidget):
                             tooltip += f"\n\nTeam Note:\n{cell_note}"
                         tooltip += "\n\nRight-click to add/edit note"
                         item.setToolTip(tooltip)
-                        if pct < 43 or pct > 57:
+                        low_n = 0 < matches < theme.LOW_N_THRESHOLD
+                        if low_n:
+                            item.setForeground(QColor(theme.TEXT_DIM))
+                        elif pct < 43 or pct > 57:
                             f = QFont()
                             f.setBold(True)
                             item.setFont(f)

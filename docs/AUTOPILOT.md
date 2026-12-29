@@ -16,6 +16,8 @@ every date sane, every source fresh; (2) the numbers a player acts on (meta
 share, matchup WR, EV vs field, top-cut odds) are honest about sample size;
 (3) the app says what to do next, not just what is; (4) it looks finished.
 
+**Update 12/29 07:24, owner:** stop the plumbing and the PR talk; make the app better and usable. Screens first. Tom (ChatGPT, new chat) is available for a second opinion.
+
 ## Where things are
 
 | Thing | Path |
@@ -71,3 +73,4 @@ Full suite: `python -m pytest -q` (about 4.5 min). Expected: 0 failed (1,860+ pa
 - 2026-12-29: Deck Analyzer/Simulate auto-classify switched to card_knn (`hybrid_classify`); 5 s first call per format.
 - 2026-12-29: pre-push-scan tests fixed (CRLF on stdin in the test, not the hook).
 - 2026-12-29: Legacy + Pauper crosswalk tables (105 pairs; 20,296 stored labels unified). 205 Standard evoke-Elementals decks renamed `Roaming Elementals`.
+- 2026-12-29: usability pass 1 (centered win rates, matchup grid sample sizes, dashboard widths, prep checklist default deck).

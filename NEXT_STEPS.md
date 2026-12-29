@@ -12,6 +12,11 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 - Unknown: which code wrote the wrong labels (candidates: scraper KNN fallback at 0.6, an old `classify_unknown_decks --apply`). Scraper fallback is now removed.
 - KNN is not trusted for writing labels until re-validated on clean labels with a nearest-neighbour distance gate.
 
+## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
+- Method: `python C:\mtg-shots\_capture_ui.py` (real window, 2560px, writes PNGs to `C:\mtg-shots\auto`; offscreen Qt clamps to 800px and is useless), then read each PNG as a player.
+- Done 12/29: centered win rates, Dashboard column/width/role fixes, Matchup Data sample sizes + mirrored cells + low-N dimming, Prep Checklist auto-selects a deck.
+- Seen, not fixed yet: Dashboard "First 3 things to try" banner shows for an existing Pro user; Dashboard daily win-rate chart is spaghetti at ~15 decks/day (default to Weekly under ~50 decks/bucket); archetypes without a guild name have no color pips (derive from the decks' cards via `card_knn.Index.colors`); Matchup Data ignores the 2-week timeframe when it has no matches and says so nowhere; Deck Analyzer "Load avg deck" combo looks empty; win-rate numbers still carry no +/- interval. Not yet looked at: Charts, Ladder, Simulate, Predictions, Calibration, My Decks, Search, Event Optimizer sub-tab, Match Log, Puzzles, Settings.
+
 ## 12/29 -- Label repair + crosswalk by card similarity (shipped; follow-ups)
 - Report: `docs/reports/2026-12-29-crosswalk-by-card-similarity.md`. Tools: `python -m scripts.audit_label_colors`, `python -m scripts.repair_labels --format X [--commit]`.
 - **Follow-ups, in value order:**

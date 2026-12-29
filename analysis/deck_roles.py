@@ -178,7 +178,18 @@ def _classify_role_impl(archetype: str, format_name: str,
 
 def classify_roles_batch(archetypes: list, format_name: str = "standard") -> dict:
     """Classify multiple archetypes. Returns {archetype: role}."""
-    return {arch: classify_role(arch, format_name) for arch in archetypes}
+    return {arch: _role_in_name(arch) or classify_role(arch, format_name) for arch in archetypes}
+
+
+def _role_in_name(archetype: str) -> str | None:
+    """The role an archetype's own name states. "Dimir Midrange" was shown as
+    Aggro and "Izzet Spellementals"-style guesses sat beside it (Dashboard,
+    2026-12-29); when the name says the role, the name wins."""
+    words = (archetype or "").lower().replace("-", " ").split()
+    for role in ("Midrange", "Control", "Tempo", "Combo", "Aggro"):
+        if role.lower() in words:
+            return role
+    return "Aggro" if "burn" in words or "prowess" in words else None
 
 
 def _get_card_data_batch(card_names: list) -> dict:
