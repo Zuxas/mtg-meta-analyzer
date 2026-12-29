@@ -211,7 +211,7 @@ class PrepChecklistTab(QWidget):
         try:
             from analysis.win_rates import get_event_scope
             scope = get_event_scope()
-            self._title.setText("Pre-Event Prep Checklist" + (f"  \u00b7  {scope} events only" if scope else ""))
+            self._title.setText("Pre-Event Prep Checklist" + (f"  \u00b7  {scope} field; matchup numbers are pooled paper + online" if scope else ""))
             if scope != getattr(self, "_scope_seen", scope) and self._current_deck:
                 self._reg_fmt = None                 # field changed: recompute both tables
                 self._refresh_checklist()
@@ -462,8 +462,8 @@ def _varies_html(fmt: str, opp: str) -> str:
     if not (main or side):
         return ""
     dim = theme.TEXT_DIM
-    return (f"<p style='color:{dim}'><b>Varies between lists</b> (share of {opp} lists from the last 8 weeks "
-            f"that run it)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
+    return (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists from the last 8 weeks; "
+            f"staples above and new tech below that are not listed)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
 
 
 def _opp_list_html(fmt: str, opp: str) -> str:

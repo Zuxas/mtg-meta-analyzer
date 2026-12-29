@@ -30,6 +30,19 @@ _GAME_RESULTS = ["", "win", "loss"]
 MATCH_ROW_LIMIT = 5000
 
 
+
+def _shown_name(raw: str) -> str:
+    """Canonical spelling for display ("Rubystorm" -> "Ruby Storm"); the stored row keeps what was typed."""
+    raw = (raw or "").strip()
+    if not raw:
+        return ""
+    try:
+        from analysis.archetypes import normalize
+        return normalize(raw) or raw
+    except Exception:
+        return raw
+
+
 class _MatchDialog(QDialog):
     """Dialog to add/edit a single match log entry."""
 
@@ -760,7 +773,7 @@ class MatchLogTab(QWidget):
             rd_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._table.setItem(ri, 2, rd_item)
             self._table.setItem(ri, 3, QTableWidgetItem(m.get("my_deck", "")))
-            self._table.setItem(ri, 4, QTableWidgetItem(m.get("opp_deck", "")))
+            self._table.setItem(ri, 4, QTableWidgetItem(_shown_name(m.get("opp_deck", ""))))
 
             result = m.get("result", "")
             r_item = QTableWidgetItem(result.upper() if result else "")
