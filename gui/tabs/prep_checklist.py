@@ -449,7 +449,9 @@ def _varies_html(fmt: str, opp: str) -> str:
     (cards in 15-80% of them), from the same average-deck data as Tech Choices."""
     try:
         from analysis.deck_analysis import get_average_deck
-        avg = get_average_deck(opp, format_name=fmt, min_inclusion=0.15) or {}
+        from datetime import date, timedelta
+        avg = get_average_deck(opp, format_name=fmt, min_inclusion=0.15,
+                               since=(date.today() - timedelta(weeks=8)).isoformat()) or {}
     except Exception:
         return ""
     def flex(key):
@@ -460,7 +462,7 @@ def _varies_html(fmt: str, opp: str) -> str:
     if not (main or side):
         return ""
     dim = theme.TEXT_DIM
-    return (f"<p style='color:{dim}'><b>Varies between lists</b> (share of all {opp} lists on file "
+    return (f"<p style='color:{dim}'><b>Varies between lists</b> (share of {opp} lists from the last 8 weeks "
             f"that run it)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
 
 
