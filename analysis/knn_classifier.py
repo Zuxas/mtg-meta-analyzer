@@ -63,9 +63,22 @@ def build_training_set(
     from collections import defaultdict
     deck_cards: dict[int, dict[str, int]] = defaultdict(dict)
     deck_archs: dict[int, str] = {}
+    # Train on canonical labels and skip placeholder ones: raw labels split one
+    # deck across spellings ("Izzet Phoenix" / "Arclight Phoenix"), which makes
+    # neighbours disagree. Measured 2026-12-29 on Standard: the April model
+    # (raw labels, 8 months stale) agreed with 32% of current labels at 5/5
+    # confidence; a fresh canonical-label model scored 96.6% held-out at 5/5
+    # (docs/reports/2026-12-29-knn-empty-archetype-recovery.md).
+    from analysis.archetypes import canonical_label, is_junk
+    canon: dict[str, str | None] = {}
     for r in rows:
+        raw = r["archetype"]
+        if raw not in canon:
+            canon[raw] = None if is_junk(raw) else canonical_label(raw)
+        if canon[raw] is None:
+            continue
         deck_cards[r["deck_id"]][r["card_name"]] = r["quantity"]
-        deck_archs[r["deck_id"]] = r["archetype"]
+        deck_archs[r["deck_id"]] = canon[raw]
 
     # Count archetypes, filter to those with enough samples
     arch_counts: dict[str, int] = defaultdict(int)
@@ -251,3 +264,79 @@ def hybrid_classify(
             return archetype
 
     return None
+
+
+# 5/5 neighbours agreeing. Held-out Standard accuracy by threshold (2026-12-29,
+# 42k decks): >=0.6 -> 89.8%, >=0.8 -> 93.2%, >=0.9 -> 96.6% at 75% coverage.
+#
+# DO NOT TRUST THAT NUMBER FOR UNLABELED DECKS. Held-out decks have near-copies
+# in the training set; decks the source left unlabeled mostly do not, and the
+# training labels themselves are partly wrong. A spot check of 14 unanimous
+# votes on unlabeled Standard decks found about half wrong (an Azorius Oculus
+# list voted "Izzet Cauldron"). So `backfill_junk_labels(commit=True)` has not
+# been run on the live DB and nothing in the app calls it. Re-validate after
+# source labels are restored (scripts/backfill_source_labels.py) and add a
+# nearest-neighbour distance gate before using it for real.
+BACKFILL_MIN_CONFIDENCE = 0.9
+
+
+def backfill_junk_labels(
+    format_name: str | None = None,
+    min_confidence: float = BACKFILL_MIN_CONFIDENCE,
+    commit: bool = False,
+    progress=None,
+) -> list[tuple[int, str, str, float]]:
+    """Label decks whose archetype is empty/placeholder from their mainboard.
+
+    Returns [(deck_id, format, predicted_label, confidence)] for every deck at
+    or above ``min_confidence``. Writes only when ``commit`` is true, and only
+    through ``set_label_if_junk`` -- a curated label is never replaced.
+    """
+    from db.database import get_connection, register_label_functions, set_label_if_junk
+
+    with get_connection() as conn:
+        register_label_functions(conn)
+        rows = conn.execute(
+            """
+            SELECT d.id, lower(e.format) AS fmt,
+                   GROUP_CONCAT(c.name || ':' || dc.quantity, '|') AS cards
+            FROM decks d
+            JOIN events e ON e.id = d.event_id
+            JOIN deck_cards dc ON dc.deck_id = d.id AND dc.is_sideboard = 0
+            JOIN cards c ON c.id = dc.card_id
+            WHERE is_junk(d.archetype) AND (? IS NULL OR lower(e.format) = lower(?))
+            GROUP BY d.id
+            """,
+            (format_name, format_name),
+        ).fetchall()
+
+    out: list[tuple[int, str, str, float]] = []
+    for n, row in enumerate(rows, 1):
+        card_list: dict[str, int] = {}
+        for entry in row["cards"].split("|"):
+            name, _, qty = entry.rpartition(":")
+            if name and qty.isdigit():
+                card_list[name] = int(qty)
+        result = classify_deck(card_list, row["fmt"]) if card_list else None
+        if result and result[1] >= min_confidence:
+            out.append((row["id"], row["fmt"], result[0], result[1]))
+            if commit:
+                set_label_if_junk(row["id"], result[0])
+        if progress and n % 250 == 0:
+            progress(f"Checked {n}/{len(rows)} unlabeled decks, {len(out)} classified.")
+    return out
+
+
+if __name__ == "__main__":
+    # python -m analysis.knn_classifier [format] [--commit] [--retrain]
+    import sys
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    fmt = args[0] if args else None
+    if "--retrain" in sys.argv:
+        for f in ([fmt] if fmt else ["standard", "pioneer", "modern", "legacy", "pauper"]):
+            train_knn(f)
+    found = backfill_junk_labels(fmt, commit="--commit" in sys.argv, progress=print)
+    from collections import Counter
+    for (f, label), n in Counter((f, l) for _, f, l, _ in found).most_common(25):
+        print(f"{n:5d}  {f:9s} {label}")
+    print(f"{len(found)} decks {'labeled' if '--commit' in sys.argv else 'would be labeled (dry run; add --commit)'}")
