@@ -338,8 +338,8 @@ def real_record_html(a: str, b: str, real) -> str:
     """The line a player wants first: matches played between the two decks.
     `real` = (win rate of a, matches, 'real' | 'mtgdecks') or None."""
     if not real:
-        return (f'<p style="color:{theme.TEXT_DIM}">No matches between {a} and {b} on file; '
-                f'the placings below are all there is.</p>')
+        return (f'<p style="color:{theme.TEXT_DIM}">No match results filed under the names {a} and {b} '
+                f'(match results sometimes use other names for a deck); the placings below are all there is.</p>')
     wr, n, src = real
     from analysis.wilson import wilson_bounds
     wins = round(wr * n)
