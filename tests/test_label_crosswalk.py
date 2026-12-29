@@ -120,8 +120,9 @@ def test_standard_standings_merge_the_two_names_of_one_deck():
 
 def test_other_formats_are_untouched():
     from analysis.win_rates import get_meta_standings
-    _seed([("Instant Reanimator", 5), ("Urzatron", 3)], [], fmt="legacy")
-    rows = {r["archetype"] for r in get_meta_standings("legacy", top=10, min_appearances=1)}
+    # vintage: a format with no table (Legacy and Pauper got their own on 2026-12-29)
+    _seed([("Instant Reanimator", 5), ("Urzatron", 3)], [], fmt="vintage")
+    rows = {r["archetype"] for r in get_meta_standings("vintage", top=10, min_appearances=1)}
     assert rows == {"Instant Reanimator", "Urzatron"}
 
 
