@@ -1086,7 +1086,8 @@ class HeatmapTab(QWidget):
 
         try:
             from analysis.win_rates import get_meta_standings
-            standings = get_meta_standings(format_name, top=top, min_appearances=2)
+            standings = get_meta_standings(format_name, top=top, min_appearances=2,
+                                           since=self._since_dt(), sort_by="appearances")
         except Exception:
             standings = []
 

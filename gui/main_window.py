@@ -612,7 +612,7 @@ class MainWindow(QMainWindow):
 
         # RESOURCES = Knowledge Base (+ AI tabs added dynamically)
         self._resources_tab = QTabWidget()
-        self._resources_tab.addTab(self._kb, "GUIDES & BOOKMARKS")
+        self._resources_tab.addTab(self._kb, "GUIDES AND BOOKMARKS")
 
         # ── Add top-level tabs ────────────────────────────────────
         _tab_info = [
@@ -659,7 +659,7 @@ class MainWindow(QMainWindow):
         # (jumping to one from Basic auto-reveals Pro).
 
         # One-line subtitles disambiguating the winrate matrices (spec item 2)
-        self._prepend_subtitle(self._heatmap, "Real tournament results")
+        self._prepend_subtitle(self._heatmap, "How the decks of the chosen timeframe do against each other")
         self._prepend_subtitle(
             self._calibration, "How close the sim is to reality (advanced)"
         )

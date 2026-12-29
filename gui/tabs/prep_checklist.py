@@ -77,7 +77,7 @@ class PrepChecklistTab(QWidget):
 
         self._table = QTableWidget(0, 6)
         self._table.setHorizontalHeaderLabels([
-            "Archetype", "Meta %", "Real WR", "Your WR", "SB Plan", "Ready"
+            "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready"
         ])
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -160,14 +160,25 @@ class PrepChecklistTab(QWidget):
         deck_id = deck.get("id")
 
         def _do():
-            from analysis.win_rates import get_meta_standings, get_real_matchup_winrates
+            from analysis.win_rates import recent_meta_standings, get_real_matchup_winrates
             from analysis.archetypes import normalize as norm_arch
             from db.match_log import get_matchup_stats
             from db.saved_decks import get_sb_plans
 
-            standings = get_meta_standings(fmt, top=12, min_appearances=2,
-                                           sort_by="appearances")
-            real = get_real_matchup_winrates(fmt, min_matches=5)
+            standings = recent_meta_standings(fmt, top=12)
+            # Real results first, the scraped MTGDecks table where there are none.
+            # The lookup below is lower-case; the raw tables are not, so before
+            # 2026-12-29 this column never found a single number.
+            from gui.tabs.heatmap_tab import pool_real_matchups
+            from db.matchup_queries import get_matchup_matrix
+
+            def _low(m):
+                return {norm_arch(a).lower(): {norm_arch(b).lower(): v for b, v in o.items()}
+                        for a, o in m.items()}
+            real = _low(get_matchup_matrix(fmt))
+            for a, o in _low(pool_real_matchups(
+                    get_real_matchup_winrates(fmt, min_matches=5), norm_arch)).items():
+                real.setdefault(a, {}).update(o)
             personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
             plans = get_sb_plans(deck_id) if deck_id else []
             plans_by_opp = {norm_arch((p.get("opponent_archetype") or "")).lower(): p
@@ -185,10 +196,10 @@ class PrepChecklistTab(QWidget):
                 sample = 0
                 if a_norm in real and opp_norm in real[a_norm]:
                     entry = real[a_norm][opp_norm]
-                    real_wr, sample = entry["win_rate"], entry["total"]
+                    real_wr, sample = entry["winrate"], entry.get("matches") or 0
                 elif opp_norm in real and a_norm in real[opp_norm]:
                     entry = real[opp_norm][a_norm]
-                    real_wr, sample = 1.0 - entry["win_rate"], entry["total"]
+                    real_wr, sample = 1.0 - entry["winrate"], entry.get("matches") or 0
 
                 p = personal.get(opp_norm) or personal.get(opp) or {}
                 p_wr = p.get("wr")

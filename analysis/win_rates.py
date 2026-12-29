@@ -621,6 +621,23 @@ def get_meta_standings(format_name="standard", event_type=None,
     return trimmed
 
 
+def recent_meta_standings(format_name="standard", top=20, days=28, **kw):
+    """The decks being played NOW, most played first.
+
+    Pickers and prep screens called get_meta_standings() with no window, which
+    is all-time: on 2026-12-29 the Standard prep checklist led with Izzet Prowess
+    (7.5% all-time) while the last month was Azorius Momo 16%. Widens to 90 days,
+    then all-time, when the recent window is thin (a format with few events)."""
+    kw.setdefault("min_appearances", 2)
+    kw.setdefault("sort_by", "appearances")
+    rows = []
+    for d in (days, 90):
+        rows = get_meta_standings(format_name, top=top, since=datetime.now() - timedelta(days=d), **kw)
+        if len(rows) >= min(top, 8):
+            return rows
+    return get_meta_standings(format_name, top=top, **kw) or rows
+
+
 def _meta_standings_from_matches(format_name, since=None, until=None,
                                  top=20, min_appearances=3):
     """

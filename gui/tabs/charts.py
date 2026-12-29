@@ -7,7 +7,7 @@ All charts are rendered live inside the GUI. Save PNG writes the current
 canvas figure to data/charts/ without re-generating.
 """
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from PyQt6.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton,
@@ -306,7 +306,10 @@ class ChartsTab(QWidget):
 
     def _get_date_range(self):
         if not self._use_dates.isChecked():
-            return None, None
+            # Top N was picked all-time while the chart drew the chosen weeks:
+            # "2 weeks" plotted last year's decks and left out the current #1.
+            weeks = theme.TIMEFRAME_OPTIONS[self._weeks.currentIndex()][1]
+            return (datetime.now() - timedelta(weeks=weeks) if weeks else None), None
         since = datetime.fromisoformat(
             self._date_from.date().toString("yyyy-MM-dd")
         )

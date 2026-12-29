@@ -208,8 +208,8 @@ class _SBPlanDialog(QDialog):
         # Populate with top meta archetypes for this deck's format
         already = exclude_opponents or set()
         try:
-            from analysis.win_rates import get_meta_standings
-            top = get_meta_standings(format_name, top=20)
+            from analysis.win_rates import recent_meta_standings
+            top = recent_meta_standings(format_name, top=20)
             self._opp.addItems([s["archetype"] for s in top
                                 if s["archetype"] not in already])
         except Exception:

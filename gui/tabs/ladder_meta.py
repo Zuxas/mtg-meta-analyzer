@@ -409,6 +409,7 @@ class LadderMetaTab(QWidget):
     def _fill_leaderboard(self, rows: list):
         self._lb_tbl.setSortingEnabled(False)
         self._lb_tbl.setRowCount(len(rows))
+        self._lb_tbl.setColumnHidden(0, not any(r["rank_approx"] for r in rows))
         for ri, r in enumerate(rows):
             rank_item = QTableWidgetItem(str(r["rank_approx"] or ""))
             rank_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)

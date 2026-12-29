@@ -941,12 +941,8 @@ class DashboardTab(QWidget):
         chart_weeks = weeks if weeks is not None else 52
         gran  = getattr(self, "_chart_granularity", "weekly")
 
-        # Auto-suggest: short timeframes default to daily (only on initial load, not user toggle)
-        if auto_suggest and gran == "weekly" and weeks is not None and weeks <= 2:
-            gran = "daily"
-            self._chart_granularity = gran
-            self._gran_weekly_btn.setStyleSheet(theme.btn_secondary())
-            self._gran_daily_btn.setStyleSheet(theme.btn_primary())
+        # Weekly unless the user picks Daily: a day holds ~15 decks and its win rate
+        # swings 35-60% (the old auto-switch to Daily for 1-2 week windows drew noise).
 
         dedup_cs  = self._dedup_cs.isChecked()
         dedup_upd = self._dedup_upd.isChecked()
