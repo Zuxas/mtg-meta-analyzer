@@ -111,6 +111,7 @@ class Index:
         cards = defaultdict(dict)
         self.label = {}
         self.colors = defaultdict(Counter)
+        self._ident = {}
         for r in rows:
             self.label[r["id"]] = r["a"] or ""
             land = "Land" in r["tl"]
@@ -120,6 +121,7 @@ class Index:
             ident = "".join(ch for ch in r["col"] if ch in "WUBRG")
             if ident and not land:          # a land's identity says what it can tap for, not what the deck casts
                 self.colors[r["id"]][ident] += r["q"]
+                self._ident[r["n"]] = ident
         self.ids = list(cards)
         self.cards = cards
         self._vocab = {}
@@ -175,3 +177,45 @@ class Index:
         if plays(self.colors[deck_id], label) is False:
             return None
         return label, round(mean, 3)
+
+    def classify_cards(self, card_list, k=K, min_sim=MIN_SIM):
+        """Same vote for a list that is not in the DB (a pasted deck).
+        `card_list` is {card name: copies}, mainboard."""
+        if self.X is None or self._Xc.shape[0] <= k:
+            return None
+        from scipy.sparse import csr_matrix
+        from sklearn.preprocessing import normalize as l2
+
+        cols = [(self._vocab[n], q) for n, q in card_list.items() if n in self._vocab]
+        if not cols:
+            return None
+        row = csr_matrix(([q for _, q in cols], ([0] * len(cols), [c for c, _ in cols])),
+                         shape=(1, len(self._vocab)))
+        sims = (l2(self._tfidf.transform(row)) @ self._Xc.T).toarray()[0]
+        top = np.argpartition(-sims, k)[:k]
+        labels = {str(self._Lc[t]) for t in top}
+        mean = float(sims[top].mean())
+        if len(labels) != 1 or mean < min_sim:
+            return None
+        label = labels.pop()
+        colors = Counter()
+        for name, q in card_list.items():           # colors as the index knows the card
+            ident = self._ident.get(name)
+            if ident:
+                colors[ident] += q
+        if colors and plays(colors, label) is False:
+            return None
+        return label, round(mean, 3)
+
+
+_INDEXES = {}
+
+
+def classify_cards(card_list, format_name):
+    """(label, similarity) or None for a pasted list. Builds the format's index on
+    first use (tens of seconds, so call it off the UI thread) and keeps it for
+    the life of the process."""
+    key = (format_name or "").lower()
+    if key not in _INDEXES:
+        _INDEXES[key] = Index(key)
+    return _INDEXES[key].classify_cards(card_list)
