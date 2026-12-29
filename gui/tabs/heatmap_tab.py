@@ -1350,6 +1350,13 @@ class HeatmapTab(QWidget):
         if cells and source_map:
             src_note = (f"  \u00b7  {n_real} of {len(cells)} cells are real match results from this "
                         "timeframe (\u2605); the rest are the MTGDecks table, which keeps its own window")
+        try:
+            from analysis.win_rates import get_event_scope
+            if get_event_scope():
+                src_note += (f"  \u00b7  NOT split by paper/online: the {get_event_scope()} switch "
+                             "picks which decks are listed, the results pool both")
+        except Exception:
+            pass
         info = QLabel(
             f"{n} archetypes  \u00b7  {filter_note}"
             f"Row = your deck  \u00b7  Column = opponent  \u00b7  Cell = your win % (matches)"

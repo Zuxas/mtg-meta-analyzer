@@ -91,3 +91,13 @@ def test_deck_picker_lists_text_labelled_decks(app, seeded):
     items = [card._deck.itemData(i) for i in range(card._deck.count())]
     assert items == ["Boros Energy", "5C Humans"]
     card.cleanup()
+
+
+def test_fold_singles_only_when_many():
+    from gui.widgets.matchup_spread_card import fold_singles
+    mk = lambda name, n, sev=None: {"opponent": name, "n": n, "wins": 1, "severity": sev}
+    rows = [mk("A", 6, "ok"), mk("B", 2)] + [mk(f"S{i}", 1) for i in range(4)]
+    shown, ones = fold_singles(rows)
+    assert [r["opponent"] for r in shown] == ["A", "B"] and len(ones) == 4
+    few = [mk("A", 6, "ok"), mk("S", 1)]
+    assert fold_singles(few) == (few, [])
