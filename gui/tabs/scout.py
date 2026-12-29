@@ -382,6 +382,7 @@ class ScoutTab(QWidget):
         self._hydrate_from_state()
         self._hydrated_state = True
         self._fill_targets()            # after the saved format is restored
+        self._run_query()               # results for what the controls now say
 
     def _hydrate_from_state(self) -> None:
         state = UIState.instance()

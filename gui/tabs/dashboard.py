@@ -954,13 +954,23 @@ class DashboardTab(QWidget):
         dedup_cs  = self._dedup_cs.isChecked()
         dedup_upd = self._dedup_upd.isChecked()
 
-        self._chart_worker = DataLoadWorker(
-            fetch_chart_data,
-            {"format_name": fmt, "top": top, "weeks": chart_weeks,
-             "since": since, "until": None, "standings": None,
-             "dedup_cross_source": dedup_cs, "unique_player_decks": dedup_upd,
-             "granularity": gran},
-        )
+        kw = {"format_name": fmt, "top": top, "weeks": chart_weeks,
+              "since": since, "until": None, "standings": None,
+              "dedup_cross_source": dedup_cs, "unique_player_decks": dedup_upd,
+              "granularity": gran}
+
+        def _short_window_history():
+            from datetime import datetime, timedelta
+            from analysis.win_rates import get_meta_standings
+            decks = get_meta_standings(format_name=fmt, min_appearances=2, top=top, since=since,
+                                       dedup_cross_source=dedup_cs, unique_player_decks=dedup_upd)
+            return fetch_chart_data(**dict(kw, standings=decks, weeks=8,
+                                           since=datetime.now() - timedelta(weeks=8)))
+
+        if gran == "weekly" and weeks is not None and weeks < 8:
+            self._chart_worker = DataLoadWorker(_short_window_history)
+        else:
+            self._chart_worker = DataLoadWorker(fetch_chart_data, kw)
         self._chart_worker.result.connect(self._on_chart_data)
         self._chart_worker.error.connect(
             lambda e: self._canvas.show_message(f"Chart error: {e}", theme.ERR)
@@ -1547,8 +1557,18 @@ class DashboardTab(QWidget):
             # Status column (Pillar / Trap / Underplayed / Established / Fringe / Cascade)
             status = s.get("status", "")
             status_color = s.get("status_color", theme.TEXT_DIM)
+            status_tip = self._status_tooltip(status, s.get("conversion"))
+            # Pillar / Trap / Underplayed are claims about the win rate. When its
+            # range still includes 50% the claim is not supported: say only what
+            # the share says ("Trap" sat beside 46% +/-7 on 2026-12-29).
+            unsure = pct - half <= 50 <= pct + half
+            if unsure and status in ("Pillar", "Trap", "Underplayed"):
+                status = "Established" if status != "Underplayed" else "Fringe"
+                status_color = theme.TEXT_DIM
+                status_tip = ("Win rate is not distinguishable from 50% at this sample, "
+                              "so this is the share only: Established = widely played, Fringe = not.")
             st_item = QTableWidgetItem(status)
-            st_item.setToolTip(self._status_tooltip(status, s.get("conversion")))
+            st_item.setToolTip(status_tip)
             st_item.setForeground(QColor(status_color))
             st_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
             st_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
@@ -1557,7 +1577,7 @@ class DashboardTab(QWidget):
                 st_item.setBackground(bg)
             tbl.setItem(ri, 6, st_item)
 
-            tier, tier_color = self._tier_badge(s["est_match_winpct"], meta_share, is_declining)
+            tier, tier_color = self._tier_badge(0.5 if unsure else pct / 100, meta_share, is_declining)
             tier_item = QTableWidgetItem(tier)
             tier_item.setForeground(tier_color)
             tier_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
