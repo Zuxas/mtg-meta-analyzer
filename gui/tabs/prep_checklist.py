@@ -161,7 +161,7 @@ class PrepChecklistTab(QWidget):
             "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high"
         ])
         self._table.horizontalHeaderItem(2).setToolTip(
-            "Your archetype against theirs: win rate (matches). \u2605 = real tournament results.\n"
+            "Your archetype against theirs: win rate (matches), from real tournament results; 'est.' = MTGDecks table instead.\n"
             "All real results on file, and the MTGDecks table where there are none.\n"
             "Not limited to the timeframe or to paper / online.")
         self._table.horizontalHeaderItem(1).setToolTip("Share of the last 4 weeks, in the scope chosen on the Dashboard.")
@@ -389,8 +389,8 @@ class PrepChecklistTab(QWidget):
             mu = _wr_item(r["real_wr"], r["real_sample"])
             if r.get("src"):
                 real = r["src"] == "real"
-                if real:
-                    mu.setText(mu.text() + " \u2605")
+                if not real:    # nearly every cell is real, so mark the exception
+                    mu.setText(mu.text() + " est.")
                 mu.setToolTip(("Real tournament match results (paper)." if real else
                                "MTGDecks win-rate table: paper and online pooled, its own time window.")
                               + ("\n" + mu.toolTip() if mu.toolTip() else ""))
