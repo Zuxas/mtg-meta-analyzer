@@ -182,13 +182,12 @@ class SetAnalysisTab(QWidget):
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
-        layout.setSpacing(6)
+        layout.setContentsMargins(theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG)
+        layout.setSpacing(theme.SPACE_MD)
 
         # Header
-        header = QLabel("NEW SET BREAK PROTOCOL")
-        header.setFont(QFont("Inter", 14, QFont.Weight.Bold))
-        header.setStyleSheet(f"color: {theme.ACCENT};")
+        header = QLabel("New Set Break Protocol")
+        header.setStyleSheet(theme.h1_style())
         layout.addWidget(header)
 
         desc = QLabel(
@@ -347,10 +346,10 @@ class SetAnalysisTab(QWidget):
         is_legal, reason = is_set_legal_in_format(code, fmt)
 
         if is_legal:
-            self._legality_lbl.setText(f"<span style='color:#3cb44b;'>{reason}</span>")
+            self._legality_lbl.setText(f"<span style='color:{theme.OK};'>{reason}</span>")
         else:
             self._legality_lbl.setText(
-                f"<span style='color:#f58231;'>Warning: {reason} "
+                f"<span style='color:{theme.WARN};'>Warning: {reason} "
                 f"Cards may not be legal in {fmt.capitalize()}.</span>"
             )
 

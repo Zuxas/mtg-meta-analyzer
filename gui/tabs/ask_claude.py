@@ -159,8 +159,12 @@ class AskClaudeTab(QWidget):
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
-        layout.setSpacing(6)
+        layout.setContentsMargins(theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG)
+        layout.setSpacing(theme.SPACE_MD)
+
+        title = QLabel("Ask Claude")
+        title.setStyleSheet(theme.h1_style())
+        layout.addWidget(title)
 
         # Options row
         opt_row = QHBoxLayout()
@@ -248,7 +252,7 @@ class AskClaudeTab(QWidget):
 
     def _append_error(self, text: str):
         self._append_html(
-            f'<div style="{_ERR_STYLE}"><b style="color:#e6194b;">Error</b><br>'
+            f'<div style="{_ERR_STYLE}"><b style="color:{theme.ERR};">Error</b><br>'
             f'{_md_to_html(text)}</div><br>'
         )
 
@@ -273,7 +277,7 @@ class AskClaudeTab(QWidget):
 
         # Show user message
         self._append_html(
-            f'<div style="{_USER_STYLE}"><b style="color:#5eb5cf;">You</b><br>'
+            f'<div style="{_USER_STYLE}"><b style="color:{theme.ACCENT};">You</b><br>'
             f'{_md_to_html(text)}</div><br>'
         )
         self._messages.append({"role": "user", "content": text})
@@ -286,7 +290,7 @@ class AskClaudeTab(QWidget):
         # Start streaming
         self._streaming_buf = ""
         self._append_html(
-            f'<div style="{_ASST_STYLE}"><b style="color:#3cb44b;">Claude</b><br>'
+            f'<div style="{_ASST_STYLE}"><b style="color:{theme.OK};">Claude</b><br>'
         )
         self._send_btn.setEnabled(False)
 
