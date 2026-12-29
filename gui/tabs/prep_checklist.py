@@ -96,7 +96,9 @@ class PrepChecklistTab(QWidget):
         self._reg.horizontalHeaderItem(1).setToolTip(
             "Each matchup's win rate weighted by that deck's share of the last 14 days.\n"
             "A matchup with no results counts as 50%, so read it with the next column:\n"
-            "under half of the field with data shows 'not enough data' instead of a number.")
+            "under half of the field with data shows 'not enough data' instead of a number.\n"
+            "\u00b1 combines each matchup's 95% range (20 points for a matchup with no data), "
+            "weighted by field share. Decks whose ranges overlap are not really ranked.")
         rh = self._reg.horizontalHeader()
         rh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         rh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
@@ -238,14 +240,15 @@ class PrepChecklistTab(QWidget):
                 p_wr = p.get("wr")
                 p_n = p.get("total", 0)
 
-                has_plan = opp_norm in plans_by_opp
-                plan = plans_by_opp.get(opp_norm) if has_plan else None
+                plan = plans_by_opp.get(opp_norm)
+                # "4 in, none out" (an auto-suggested draft) is not a plan you can register with.
+                has_plan = bool(plan) and _plan_complete(plan)
 
                 rows.append({
                     "opp": opp, "meta_share": s.get("meta_share", 0),
                     "real_wr": real_wr, "real_sample": sample,
                     "p_wr": p_wr, "p_n": p_n,
-                    "has_plan": has_plan, "plan": plan,
+                    "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                 })
             return sorted(rows, key=_priority, reverse=True)
 
@@ -291,7 +294,7 @@ class PrepChecklistTab(QWidget):
             n.setData(Qt.ItemDataRole.UserRole, did)
             wr = r["field_weighted_wr"]
             if ok(r):
-                e = QTableWidgetItem(f"{wr:.0%}")
+                e = QTableWidgetItem(f"{wr:.0%} \u00b1{ev_range(r) * 100:.0f}")
                 e.setForeground(theme.winrate_fg(wr))
             else:
                 e = QTableWidgetItem("not enough data")
@@ -306,9 +309,14 @@ class PrepChecklistTab(QWidget):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._reg.setItem(ri, c, it)
         # Open on the deck that does best against this field, once.
+        # ...unless the runner-up's range overlaps it: then the order is not a finding.
         if rows and getattr(self, "_auto_pick", False) and ok(rows[0][2]):
             self._auto_pick = False
-            self._select_register_row(0)
+            top = rows[0][2]
+            nxt = rows[1][2] if len(rows) > 1 and ok(rows[1][2]) else None
+            if nxt is None or (top["field_weighted_wr"] - ev_range(top)
+                               > nxt["field_weighted_wr"] + ev_range(nxt)):
+                self._select_register_row(0)
 
     def _on_register_clicked(self, row: int, _col: int):
         self._auto_pick = False
@@ -424,20 +432,58 @@ def _opp_list_html(fmt: str, opp: str) -> str:
             f"<td valign='top'><b>Sideboard</b><br>{rows(d['side']) or '&mdash;'}</td></tr></table>")
 
 
+def _plan_complete(plan: dict) -> bool:
+    """Cards in == cards out, and at least one, on the play (and on the draw if given)."""
+    n = lambda key: sum(_parse_card(e)[1] for e in (plan.get(key) or []))
+    if not n("play_in") or n("play_in") != n("play_out"):
+        return False
+    return n("draw_in") == n("draw_out")
+
+
+def _shrunk(r: dict) -> float:
+    """Matchup win rate pulled toward 50% by 20 pseudo-matches: 14% off 7 matches
+    reads 41%, 44% off 350 reads 44%. No cutoff where a number starts to count."""
+    n = r.get("real_sample") or 0
+    if r["real_wr"] is None or n <= 0:
+        return 0.5
+    return (r["real_wr"] * n + 10) / (n + 20)
+
+
+def ev_range(r: dict) -> float:
+    """Half-width (0-1) of a field-weighted win rate from analysis.deck_ev: each
+    matchup's 95% Wilson half-width (0.20 for a matchup with no data), weighted by
+    field share and combined as independent errors; the no-data share counts as
+    one block, since everything unknown can be wrong the same way."""
+    from analysis.wilson import wilson_bounds
+    tot = sum(x["share"] for x in r["rows"]) or 1.0
+    acc = blind = 0.0
+    for x in r["rows"]:
+        n = x.get("sample_n") or 0
+        if x.get("source") == "mirror":
+            continue
+        if n:
+            lo, hi = wilson_bounds(round(x["pre_board_wr"] * n), n)
+            half = (hi - lo) / 2
+            acc += (x["share"] / tot * half) ** 2
+        else:
+            blind += x["share"] / tot
+    return (acc + (0.20 * blind) ** 2) ** 0.5
+
+
 def _priority(r: dict) -> float:
     """How much an hour against this deck is worth: field share, scaled up when
     the matchup is bad, there is no sideboard plan, or you have barely played it."""
-    wr = r["real_wr"] if r["real_wr"] is not None and (r.get("real_sample") or 0) >= 20 else 0.5
+    wr = _shrunk(r)
     return (r["meta_share"] * (1.5 - wr) * (1.0 if r["has_plan"] else 1.5)
             * (1.3 if (r["p_n"] or 0) < 5 else 1.0))
 
 
 def _why(r: dict) -> str:
     bits = [f"{r['meta_share']:.0%} of field"]
-    if r["real_wr"] is not None and r["real_wr"] < 0.47 and (r.get("real_sample") or 0) >= 20:
+    if _shrunk(r) < 0.47:
         bits.append("bad matchup")
     if not r["has_plan"]:
-        bits.append("no plan")
+        bits.append("plan unfinished" if r.get("draft") else "no plan")
     if (r["p_n"] or 0) < 5:
         bits.append("never played" if not r["p_n"] else f"{r['p_n']} of your matches")
     return " \u00b7 ".join(bits)

@@ -203,6 +203,12 @@ def _build_results_html(standing: dict, id_data: dict | None, show_examples: boo
         lines.append(_EDU_HTML)
         return "\n".join(lines)
 
+    lines.append(
+        f'<p style="color: {theme.TEXT_DIM}; margin: 2px 0 6px 0;">Assumes the cut falls at '
+        f'{s["threshold"]} points. Tiebreakers are not modelled: a record exactly at the '
+        f'threshold can miss on breakers, and a small event can cut lower.</p>'
+    )
+
     # --- ID Calculator ---
     lines.append(
         f'<h3 style="color: {theme.ACCENT}; margin: 12px 0 6px 0;">ID Calculator</h3>'

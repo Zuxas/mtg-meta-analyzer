@@ -680,6 +680,11 @@ class EventWidget(QWidget):
 
         fmt   = self._fmt.currentText()
         since = self._since_dt()
+        # The field is the chosen timeframe (the text box); win rates need depth:
+        # two weeks of head-to-head results is almost nothing, so look back 8 weeks.
+        if since is not None:
+            from datetime import datetime, timedelta
+            since = min(since, datetime.now() - timedelta(weeks=8))
         self._analyze_btn.setEnabled(False)
         self._status.setText("Analyzing…")
 
