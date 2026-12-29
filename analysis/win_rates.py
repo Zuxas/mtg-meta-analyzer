@@ -185,6 +185,38 @@ def _match_window(since=None, until=None):
 # Core DB queries
 # ---------------------------------------------------------------------------
 
+# Paper vs online. Events scraped before mid-2026 carry an event_type; newer ones
+# do not, so an online event is one typed mtgo_* OR untyped with MTGO in its name.
+# Everything else counts as paper (a few untyped online leagues slip through).
+_ONLINE_SQL = ("(COALESCE(e.event_type, '') LIKE 'mtgo%' OR (e.event_type IS NULL AND "
+               "(lower(e.name) LIKE '%mtgo%' OR lower(e.name) LIKE '%magic online%')))")
+# ponytail: one process-wide scope ("paper" / "online" / None) set by the Dashboard
+# switch, so every screen shows the same field. Pass event_type explicitly if two
+# views ever need different scopes at once.
+_SCOPE = {"v": None}
+
+
+def set_event_scope(scope):
+    """'paper', 'online' or None (all events) for every query that names no event_type."""
+    _SCOPE["v"] = scope if scope in ("paper", "online") else None
+
+
+def get_event_scope():
+    return _SCOPE["v"]
+
+
+def _event_clause(event_type):
+    """(sql, params) for an event_type argument; None falls back to the app scope."""
+    event_type = event_type or _SCOPE["v"]
+    if event_type == "online":
+        return f" AND {_ONLINE_SQL}", []
+    if event_type == "paper":
+        return f" AND NOT {_ONLINE_SQL}", []
+    if event_type:
+        return " AND e.event_type = ?", [event_type]
+    return "", []
+
+
 def _fetch_appearances(conn, archetype, format_name=None, event_type=None,
                        since=None, until=None,
                        dedup_cross_source=True, unique_player_decks=False):
@@ -236,9 +268,9 @@ def _fetch_appearances(conn, archetype, format_name=None, event_type=None,
     _fc, _fp = format_clause(format_name, "e.format")
     q += _fc
     params += _fp
-    if event_type:
-        q += " AND e.event_type = ?"
-        params.append(event_type)
+    _ec, _ep = _event_clause(event_type)
+    q += _ec
+    params += _ep
     if since:
         q += f" AND {_DATE_KEY} >= ?"
         params.append(_dt_to_db_str(since))
@@ -285,7 +317,7 @@ def _field_rows(format_name, event_type, since, until, include_archive):
     the field an archetype trend is centered against. Cached for 2 minutes: a
     chart asks for a dozen archetype trends over the same window."""
     import time
-    key = (format_name, event_type, _dt_to_db_str(since), _dt_to_db_str(until), include_archive)
+    key = (format_name, event_type or _SCOPE["v"], _dt_to_db_str(since), _dt_to_db_str(until), include_archive)
     hit = _FIELD_ROWS_CACHE.get(key)
     if hit and time.time() - hit[0] < 120:
         return hit[1]
@@ -297,9 +329,9 @@ def _field_rows(format_name, event_type, since, until, include_archive):
     """
     fc, params = format_clause(format_name, "e.format")
     q += fc
-    if event_type:
-        q += " AND e.event_type = ?"
-        params.append(event_type)
+    _ec, _ep = _event_clause(event_type)
+    q += _ec
+    params += _ep
     if since:
         q += f" AND {_DATE_KEY} >= ?"
         params.append(_dt_to_db_str(since))
@@ -518,9 +550,9 @@ def get_meta_standings(format_name="standard", event_type=None,
         _fc, _fp = format_clause(format_name, "e.format")
         q += _fc
         params += _fp
-        if event_type:
-            q += " AND e.event_type = ?"
-            params.append(event_type)
+        _ec, _ep = _event_clause(event_type)
+        q += _ec
+        params += _ep
         if since:
             q += f" AND ({_DATE_KEY}) >= ?"
             params.append(_dt_to_db_str(since))

@@ -465,6 +465,26 @@ class DashboardTab(QWidget):
 
         _chk_style = f"color: {theme.TEXT}; font-size: 11px;"
 
+        # Paper / Online / All -- one switch for the whole app (analysis.win_rates scope).
+        self._scope = QComboBox()
+        self._scope.addItems(["All events", "Paper", "Online"])
+        self._scope.setFixedWidth(104)
+        self._scope.setToolTip(
+            "Which events count, on every screen.\n"
+            "Online = MTGO leagues, challenges and preliminaries. Paper = everything else.\n"
+            "An RC is a paper event; online lists skew toward grinders and 5-0 league results.")
+        try:
+            from gui.state import UIState
+            from gui.state_keys import EVENT_SCOPE
+            from analysis.win_rates import set_event_scope
+            saved = UIState.instance().get(EVENT_SCOPE) or ""
+            self._scope.setCurrentText({"paper": "Paper", "online": "Online"}.get(saved, "All events"))
+            set_event_scope(saved)
+        except Exception:
+            pass
+        self._scope.currentTextChanged.connect(self._on_scope_changed)
+        ctrl.addWidget(self._scope)
+
         self._dedup_cs = QCheckBox("Dedup cross-source")
         self._dedup_cs.setChecked(True)
         self._dedup_cs.setStyleSheet(_chk_style)
@@ -1171,6 +1191,8 @@ class DashboardTab(QWidget):
 
         # Update panel titles to reflect the current timeframe
         tf_label = self._TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
+        if self._scope.currentIndex():
+            tf_label = f"{tf_label} \u00b7 {self._scope.currentText()} only"
         self._winrate_hdr.setText(f"  WIN RATE — {tf_label.upper()}")
         self._pop_hdr.setText(f"  POPULAR — {tf_label.upper()}")
 
@@ -1622,6 +1644,18 @@ class DashboardTab(QWidget):
         # of noise: list by prep priority (mostly field share) instead.
         tbl.sortByColumn(2 if any_sig else 5, Qt.SortOrder.DescendingOrder)
         self._fill_vs_mine()
+
+    def _on_scope_changed(self, text: str):
+        from analysis.win_rates import set_event_scope
+        scope = {"Paper": "paper", "Online": "online"}.get(text)
+        set_event_scope(scope)
+        try:
+            from gui.state import UIState
+            from gui.state_keys import EVENT_SCOPE
+            UIState.instance().set(EVENT_SCOPE, scope or "")
+        except Exception:
+            pass
+        self._schedule_refresh()
 
     def _fill_vs_mine(self):
         """'Vs mine': your saved deck of this format against each listed deck."""
