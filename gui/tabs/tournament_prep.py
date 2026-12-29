@@ -72,8 +72,8 @@ def _make_rcq_banner() -> QWidget:
     """A persistent info bar shown at the top of the Tournament Prep tab."""
     banner = QFrame()
     banner.setStyleSheet(
-        "QFrame { background: #1a2535; border-bottom: 2px solid #f58231; "
-        "border-top: none; border-left: none; border-right: none; }"
+        f"QFrame {{ background: {theme.INFO_BG}; border-bottom: 2px solid {theme.WARN}; "
+        "border-top: none; border-left: none; border-right: none; }}"
     )
     banner.setFixedHeight(32)
     row = QHBoxLayout(banner)
@@ -81,15 +81,15 @@ def _make_rcq_banner() -> QWidget:
     row.setSpacing(theme.SPACE_SM)
 
     icon = QLabel("\u26a0")
-    icon.setStyleSheet("color: #f58231; font-size: 13px; background: transparent;")
+    icon.setStyleSheet(f"color: {theme.WARN}; font-size: 13px; background: transparent;")
     row.addWidget(icon)
 
     txt = QLabel(
-        "<b style='color:#f58231;'>Decklists required \u2014 Competitive REL</b>"
+        f"<b style='color:{theme.WARN};'>Decklists required \u2014 Competitive REL</b>"
         "  \u00b7  Minimum 8 players  \u00b7  Slow play warnings, missed trigger rules, "
         "and stricter judge calls apply at RCQs."
     )
-    txt.setStyleSheet("color: #c0c8d0; font-size: 11px; background: transparent;")
+    txt.setStyleSheet(f"color: {theme.TEXT}; font-size: 11px; background: transparent;")
     txt.setWordWrap(False)
     row.addWidget(txt, 1)
 

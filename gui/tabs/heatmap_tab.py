@@ -39,16 +39,48 @@ from gui.state import UIState
 from gui.state_keys import MATCHUP_DATA_FORMAT, MATCHUP_DATA_TIMEFRAME
 from gui.widgets.flow_layout import FlowLayout
 from gui.widgets.header_elide import elide_headers_unique
+from PyQt6.QtWidgets import QStyledItemDelegate, QStyleOptionViewItem
 
 
 # ---------------------------------------------------------------------------
 # Colour helpers
 # ---------------------------------------------------------------------------
 
+
+class _HeatCellDelegate(QStyledItemDelegate):
+    """Paint each cell's BackgroundRole fill directly.
+
+    The global ``QTableWidget::item`` stylesheet rule puts the view into
+    "styled" mode, where Qt silently ignores ``item.setBackground()`` -- which
+    is why the matchup heatmap rendered flat. A delegate paints the fill itself,
+    independent of the stylesheet, then lets the base class draw the text with
+    no background of its own."""
+
+    def paint(self, painter, option, index):
+        from PyQt6.QtGui import QBrush
+        bg = index.data(Qt.ItemDataRole.BackgroundRole)
+        if bg is not None:
+            painter.fillRect(option.rect, bg)
+        opt = QStyleOptionViewItem(option)
+        opt.backgroundBrush = QBrush()   # base must not overpaint our fill
+        super().paint(painter, opt, index)
+
 # Back-compat aliases — the actual palette lives in theme.py so calibration,
 # heatmap, and any future matchup surface share one source of truth.
 _wr_bg = theme.winrate_bg
 _wr_fg = theme.winrate_fg
+
+
+def _heatmap_fg(winrate: float):
+    """Light, high-contrast text for the saturated matchup-cell fills: the cell
+    background carries the green/red signal now, so the digits just need to stay
+    readable (a subtle band tint keeps a secondary, colour-blind-safe cue)."""
+    pct = winrate * 100
+    if pct >= 55:
+        return QColor(216, 240, 224)   # light green-white (favored)
+    if pct >= 45:
+        return QColor(208, 212, 224)   # light slate (even)
+    return QColor(245, 220, 217)       # light red-white (unfavored)
 
 
 def _wr_label(winrate: float) -> str:
@@ -1134,6 +1166,7 @@ class HeatmapTab(QWidget):
         # wide window empty) and their header text is elided with a
         # collision-free middle-out scheme -- see class docstring.
         tbl = _MatchupTableWidget(n, ncols, archetypes)
+        tbl.setItemDelegate(_HeatCellDelegate(tbl))  # paint cell fills despite the global ::item QSS
         # CRITICAL: The global stylesheet sets QTableWidget::item { padding }
         # which prevents setBackground() from working. Override with a
         # stylesheet that does NOT touch background at all — only padding/border.
@@ -1182,7 +1215,7 @@ class HeatmapTab(QWidget):
                 pct = round(overall_wr * 100)
                 item = QTableWidgetItem(f"{pct}%")
                 item.setBackground(_wr_bg(overall_wr))
-                item.setForeground(_wr_fg(overall_wr))
+                item.setForeground(_heatmap_fg(overall_wr))
                 bold = QFont(); bold.setBold(True); item.setFont(bold)
                 item.setToolTip(
                     f"{arch_a}\nOverall WR: {pct}% (weighted by sample size)\n"
@@ -1223,7 +1256,7 @@ class HeatmapTab(QWidget):
                         # is a linear alpha ramp by N, opaque at N>=20;
                         # additive helper, winrate_bg/winrate_fg untouched).
                         item.setBackground(theme.winrate_bg_n(wr, matches))
-                        item.setForeground(_wr_fg(wr))
+                        item.setForeground(_heatmap_fg(wr))
                         item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                         verdict = _wr_label(wr)
                         src_tag = {

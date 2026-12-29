@@ -289,6 +289,14 @@ class EventWidget(QWidget):
             f"background: {theme.PANEL}; border: 1px solid {theme.BORDER}; "
             "border-radius: 3px; padding: 4px;"
         )
+        self._recs.setHtml(
+            f"<div style='color:{theme.TEXT_DIM}; padding:12px; line-height:1.5;'>"
+            f"<b style='color:{theme.TEXT};'>No analysis yet.</b><br>"
+            f"Pick your archetype, build an expected field (or press "
+            f"<b>Use Meta Distribution</b>), then <b>Analyze Field</b> for your "
+            f"equity grade, matchup breakdown and sideboard recommendations."
+            f"</div>"
+        )
         rv.addWidget(self._recs, 1)
 
         self._last_result = None
@@ -307,7 +315,7 @@ class EventWidget(QWidget):
         if n < RCQ_MIN_PLAYERS:
             self._struct_lbl.setText(
                 f"\u26a0  {n} players \u2014 below minimum ({RCQ_MIN_PLAYERS} required)")
-            self._struct_lbl.setStyleSheet(f"color: #e6194b; font-size: 11px;")
+            self._struct_lbl.setStyleSheet(f"color: {theme.LOSS}; font-size: 11px;")
         elif s["single_elim"]:
             self._struct_lbl.setText(
                 f"3 rounds, single elimination  \u2022  All {n} in bracket")
@@ -666,8 +674,8 @@ class EventWidget(QWidget):
         struct = r["struct"]
 
         grade_colors = {
-            "A+": "#3cb44b", "A": "#3cb44b", "B": "#5eb5cf",
-            "C": "#f0c020", "D": "#f58231", "F": "#e6194b",
+            "A+": theme.WIN, "A": theme.WIN, "B": theme.ACCENT,
+            "C": theme.HILITE, "D": theme.WARN, "F": theme.LOSS,
         }
         gc = grade_colors.get(grade, theme.TEXT)
 
@@ -719,21 +727,21 @@ class EventWidget(QWidget):
             delta     = flip.get("delta", 0.0)
             flipped   = flip.get("flipped", False)
 
-            g1_color  = "#3cb44b" if g1_wr >= 0.52 else ("#e6194b" if g1_wr <= 0.48 else None)
+            g1_color  = theme.WIN if g1_wr >= 0.52 else (theme.LOSS if g1_wr <= 0.48 else None)
 
             if not has_data:
                 g23_txt   = "—"
-                g23_color = "#8a9aaa"
+                g23_color = theme.TEXT_DIM
             else:
                 g23_txt   = f"{g23_wr*100:.0f}%"
                 if flipped and delta < 0:
-                    g23_color = "#e6194b"
+                    g23_color = theme.LOSS
                 elif flipped and delta > 0:
-                    g23_color = "#3cb44b"
+                    g23_color = theme.WIN
                 elif delta <= -0.05:
-                    g23_color = "#f58231"
+                    g23_color = theme.WARN
                 elif delta >= 0.05:
-                    g23_color = "#3cb44b"
+                    g23_color = theme.WIN
                 else:
                     g23_color = g1_color
 
@@ -742,19 +750,19 @@ class EventWidget(QWidget):
             opp_cnt = gd.get("opp_count", 0)
             if my_cnt + opp_cnt == 0:
                 guide_txt   = "none"
-                guide_color = "#8a9aaa"
+                guide_color = theme.TEXT_DIM
             else:
                 guide_txt   = f"↑{my_cnt} ↓{opp_cnt}"
-                guide_color = "#5eb5cf"
+                guide_color = theme.ACCENT
 
             if flipped and delta < 0:
-                verdict, vc = "⚠ FLIP", "#e6194b"
+                verdict, vc = "⚠ FLIP", theme.LOSS
             elif flipped and delta > 0:
-                verdict, vc = "↑ Flip+", "#3cb44b"
+                verdict, vc = "↑ Flip+", theme.WIN
             elif m["favored"]:
-                verdict, vc = "Favored", "#3cb44b"
+                verdict, vc = "Favored", theme.WIN
             elif m["unfavored"]:
-                verdict, vc = "Unfavored", "#e6194b"
+                verdict, vc = "Unfavored", theme.LOSS
             else:
                 verdict, vc = "Even", None
 
@@ -777,9 +785,9 @@ class EventWidget(QWidget):
             # Color: red if high encounter + unfavored, green if high + favored
             enc_color = None
             if p1_plus >= 0.6 and m["unfavored"]:
-                enc_color = "#e6194b"
+                enc_color = theme.LOSS
             elif p1_plus >= 0.6 and m["favored"]:
-                enc_color = "#3cb44b"
+                enc_color = theme.WIN
 
             self._table.setItem(row, 0, _item(m["archetype"], align=Qt.AlignmentFlag.AlignLeft))
             self._table.setItem(row, 1, _item(m["count"]))
@@ -844,10 +852,10 @@ class EventWidget(QWidget):
             has_data = flip.get("has_data", False)
 
             # Flip verdict block
-            fc = flip.get("color", "#8a9aaa")
+            fc = flip.get("color", theme.TEXT_DIM)
             verdict_txt = flip.get("verdict", "")
             parts.append(
-                f'<div style="background:#1e2d40; border-left:4px solid {fc}; '
+                f'<div style="background:{theme.INFO_BG}; border-left:4px solid {fc}; '
                 f'padding:8px 12px; border-radius:3px; margin-bottom:8px;">'
                 f'<b style="color:{fc};">{verdict_txt}</b>'
                 f'</div>'
@@ -856,37 +864,37 @@ class EventWidget(QWidget):
             # G1 vs G2/G3 breakdown
             parts.append(
                 f'<table style="border-collapse:collapse; margin-bottom:8px;">'
-                f'<tr style="color:#8a9aaa;">'
+                f'<tr style="color:{theme.TEXT_DIM};">'
                 f'<th style="text-align:left; padding-right:20px;">Game</th>'
                 f'<th style="padding-right:20px;">Win Rate</th>'
                 f'<th>Assessment</th></tr>'
             )
             g1_ass = ("Favored" if g1 >= 0.52 else ("Unfavored" if g1 <= 0.48 else "Even"))
-            g1_c   = "#3cb44b" if g1 >= 0.52 else ("#e6194b" if g1 <= 0.48 else "#f0c020")
+            g1_c   = theme.WIN if g1 >= 0.52 else (theme.LOSS if g1 <= 0.48 else theme.HILITE)
             parts.append(
                 f'<tr>'
-                f'<td style="padding-right:20px; color:#c0c8d0;">Game 1</td>'
+                f'<td style="padding-right:20px; color:{theme.TEXT};">Game 1</td>'
                 f'<td style="color:{g1_c}; padding-right:20px; font-weight:bold;">{g1*100:.0f}%</td>'
                 f'<td style="color:{g1_c};">{g1_ass}</td>'
                 f'</tr>'
             )
             if has_data:
                 g23_ass = ("Favored" if g23 >= 0.52 else ("Unfavored" if g23 <= 0.48 else "Even"))
-                g23_c   = "#3cb44b" if g23 >= 0.52 else ("#e6194b" if g23 <= 0.48 else "#f0c020")
+                g23_c   = theme.WIN if g23 >= 0.52 else (theme.LOSS if g23 <= 0.48 else theme.HILITE)
                 delta_s = f"({flip['delta']*100:+.0f}%)"
                 opp_in  = gd.get("opp_sb_plan", {}).get("total_in", 0)
                 my_in   = gd.get("my_sb_plan",  {}).get("total_in", 0)
                 parts.append(
                     f'<tr>'
-                    f'<td style="padding-right:20px; color:#c0c8d0;">Games 2–3</td>'
+                    f'<td style="padding-right:20px; color:{theme.TEXT};">Games 2–3</td>'
                     f'<td style="color:{g23_c}; padding-right:20px; font-weight:bold;">'
-                    f'{g23*100:.0f}% <span style="color:#8a9aaa; font-size:10px;">{delta_s}</span>'
+                    f'{g23*100:.0f}% <span style="color:{theme.TEXT_DIM}; font-size:10px;">{delta_s}</span>'
                     f'</td>'
                     f'<td style="color:{g23_c};">{g23_ass}</td>'
                     f'</tr>'
                 )
                 parts.append(
-                    f'<tr style="color:#8a9aaa; font-size:10px;">'
+                    f'<tr style="color:{theme.TEXT_DIM}; font-size:10px;">'
                     f'<td colspan="3" style="padding-top:4px;">'
                     f'Based on: your guides bring in {my_in} cards / '
                     f'opponent brings in {opp_in} cards vs you'
@@ -894,7 +902,7 @@ class EventWidget(QWidget):
                 )
             else:
                 parts.append(
-                    f'<tr><td colspan="3" style="color:#8a9aaa; font-style:italic; padding-top:4px;">'
+                    f'<tr><td colspan="3" style="color:{theme.TEXT_DIM}; font-style:italic; padding-top:4px;">'
                     f'Games 2–3: no guide data — add sideboard guides to the Knowledge Base '
                     f'to unlock post-board win rate estimates.'
                     f'</td></tr>'
@@ -903,7 +911,7 @@ class EventWidget(QWidget):
 
             # Guide detail
             parts.append(
-                f'<div style="border-top:1px solid #2d2e3f; margin:8px 0; padding-top:8px;">'
+                f'<div style="border-top:1px solid {theme.BORDER}; margin:8px 0; padding-top:8px;">'
             )
             parts.append(render_guide_html(gd, my_arch, m["archetype"]))
             parts.append('</div>')
@@ -913,10 +921,10 @@ class EventWidget(QWidget):
             urls = [(g.get("source") or g.get("url", ""), g.get("archetype", ""))
                     for g in all_guides if g.get("url")]
             if urls:
-                parts.append('<p style="color:#8a9aaa; margin-top:6px;"><b>Sources:</b></p>')
+                parts.append('<p style="color:{theme.TEXT_DIM}; margin-top:6px;"><b>Sources:</b></p>')
                 for url, arch in urls[:4]:
                     parts.append(
-                        f'<p style="margin:1px 0; font-size:10px; color:#4a7a9b;">'
+                        f'<p style="margin:1px 0; font-size:10px; color:{theme.ACCENT_DK};">'
                         f'{arch} — {url}</p>'
                     )
 
@@ -929,16 +937,16 @@ class EventWidget(QWidget):
             ]
             if flipped_matchups:
                 parts.append(
-                    f'<div style="background:#2a1010; border-left:4px solid #e6194b; '
+                    f'<div style="background:{theme.ERR_BG}; border-left:4px solid {theme.LOSS}; '
                     f'padding:8px 12px; border-radius:3px; margin-bottom:10px;">'
-                    f'<b style="color:#e6194b;">⚠ MATCHUP FLIP WARNINGS</b><br>'
+                    f'<b style="color:{theme.LOSS};">⚠ MATCHUP FLIP WARNINGS</b><br>'
                 )
                 for m in flipped_matchups:
                     flip = m["flip"]
                     gd   = m.get("guide_data", {})
                     opp_in = gd.get("opp_sb_plan", {}).get("total_in", 0)
                     parts.append(
-                        f'<span style="color:#f0c020;"><b>{m["archetype"]}</b></span>: '
+                        f'<span style="color:{theme.HILITE};"><b>{m["archetype"]}</b></span>: '
                         f'Favored G1 ({m["g1_wr"]*100:.0f}%) but this matchup flips '
                         f'games 2 and 3 ({m["g23_wr"]*100:.0f}%) — opponent has '
                         f'<b>{opp_in}</b> dedicated sideboard cards against you.<br>'
@@ -954,15 +962,15 @@ class EventWidget(QWidget):
             ]
             if sig_worse:
                 parts.append(
-                    f'<div style="background:#241a0a; border-left:4px solid #f58231; '
+                    f'<div style="background:{theme.WARN_BG}; border-left:4px solid {theme.WARN}; '
                     f'padding:8px 12px; border-radius:3px; margin-bottom:10px;">'
-                    f'<b style="color:#f58231;">Post-Board Danger Matchups</b><br>'
+                    f'<b style="color:{theme.WARN};">Post-Board Danger Matchups</b><br>'
                 )
                 for m in sig_worse:
                     gd     = m.get("guide_data", {})
                     opp_in = gd.get("opp_sb_plan", {}).get("total_in", 0)
                     parts.append(
-                        f'<span style="color:#f0c020;"><b>{m["archetype"]}</b></span>: '
+                        f'<span style="color:{theme.HILITE};"><b>{m["archetype"]}</b></span>: '
                         f'{m["g1_wr"]*100:.0f}% G1 → {m["g23_wr"]*100:.0f}% G2/G3 '
                         f'({m["flip"]["delta"]*100:+.0f}%). Opponent brings {opp_in} cards vs you.<br>'
                     )
@@ -982,14 +990,14 @@ class EventWidget(QWidget):
             ]
             if guide_matchups:
                 parts.append(
-                    f'<p style="margin-top:10px; color:#8a9aaa; font-size:10px;">'
+                    f'<p style="margin-top:10px; color:{theme.TEXT_DIM}; font-size:10px;">'
                     f'Guide data available for {len(guide_matchups)} of '
                     f'{len(r["matchups"])} matchups. '
                     f'Click a matchup row for detailed G2/G3 analysis.</p>'
                 )
             else:
                 parts.append(
-                    f'<p style="margin-top:10px; color:#8a9aaa; font-size:10px; font-style:italic;">'
+                    f'<p style="margin-top:10px; color:{theme.TEXT_DIM}; font-size:10px; font-style:italic;">'
                     f'No sideboard guides found for these archetypes. Add guides via the '
                     f'Knowledge Base tab to enable G2/G3 win rate analysis.</p>'
                 )
