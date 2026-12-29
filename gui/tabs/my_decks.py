@@ -502,7 +502,7 @@ class MyDecksTab(QWidget):
         self._sb_detail_layout = QVBoxLayout(self._sb_detail_inner)
         self._sb_detail_layout.setContentsMargins(12, 10, 12, 10)
         self._sb_detail_layout.setSpacing(8)
-        ph = QLabel("Select a matchup on the left to see the full IN / OUT lists and notes.")
+        ph = QLabel("Select a matchup on the left to see the full IN / OUT lists and notes.\nNo plans yet? Add Plan writes one; Suggest Plans drafts them from the guides.")
         ph.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 12px;")
         ph.setAlignment(Qt.AlignmentFlag.AlignCenter)
         ph.setWordWrap(True)
@@ -947,7 +947,7 @@ class MyDecksTab(QWidget):
                 w.deleteLater()
 
         if plan is None:
-            ph = QLabel("Select a matchup on the left to see full IN / OUT lists and notes.")
+            ph = QLabel("Select a matchup on the left to see full IN / OUT lists and notes.\nNo plans yet? Add Plan writes one; Suggest Plans drafts them from the guides.")
             ph.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 12px;")
             ph.setAlignment(Qt.AlignmentFlag.AlignCenter)
             ph.setWordWrap(True)

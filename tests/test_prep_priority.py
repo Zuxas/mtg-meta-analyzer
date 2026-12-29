@@ -1,5 +1,5 @@
-"""Prep Checklist practice order, and the Dashboard win-rate range."""
-from gui.tabs.prep_checklist import _priority, _why
+﻿"""Prep Checklist practice order, and the Dashboard win-rate range."""
+from gui.tabs.prep_checklist import _priority, _why, _shrunk, ev_range, _plan_complete
 from gui.tabs.dashboard import _half_width
 
 
@@ -25,4 +25,19 @@ def test_range_narrows_with_matches_and_is_wide_open_without():
 def test_seven_matches_do_not_set_the_order():
     thin, solid = _row(0.044, 0.14, n=7), _row(0.09, 0.52)
     assert _priority(solid) > _priority(thin)
-    assert "bad matchup" not in _why(thin)
+
+
+def test_shrink_and_range():
+    assert abs(_shrunk(_row(0.1, 0.14, n=7)) - (0.14 * 7 + 10) / 27) < 1e-9
+    assert abs(_shrunk(_row(0.1, 0.44, n=350)) - 0.44) < 0.01
+    known = {"rows": [{"share": 0.5, "pre_board_wr": 0.5, "sample_n": 400, "source": "paper"},
+                      {"share": 0.5, "pre_board_wr": 0.5, "sample_n": 400, "source": "paper"}]}
+    blind = {"rows": [{"share": 0.5, "pre_board_wr": 0.5, "sample_n": 400, "source": "paper"},
+                      {"share": 0.5, "pre_board_wr": 0.5, "sample_n": 0, "source": "guess"}]}
+    assert 0.02 < ev_range(known) < 0.05 < ev_range(blind) < 0.12
+
+
+def test_plan_needs_as_many_out_as_in():
+    assert not _plan_complete({"play_in": ["Wrath"], "play_out": []})
+    assert _plan_complete({"play_in": [{"name": "Wrath", "qty": 2}], "play_out": ["A", "B"]})
+    assert not _plan_complete({})

@@ -6,7 +6,8 @@ from PyQt6.QtWidgets import QApplication
 
 
 def _r(wr, seen, worst=()):
-    return {"field_weighted_wr": wr, "observed_share": seen, "worst": list(worst)}
+    return {"field_weighted_wr": wr, "observed_share": seen, "worst": list(worst),
+            "rows": [{"share": 1.0, "pre_board_wr": wr, "sample_n": 400, "source": "paper"}]}
 
 
 def test_register_table_orders_and_hides_unsupported_numbers():
@@ -21,7 +22,7 @@ def test_register_table_orders_and_hides_unsupported_numbers():
     ])
     col = lambda c: [tab._reg.item(i, c).text() for i in range(3)]
     assert col(0) == ["Better", "Solid", "Guessy"]
-    assert col(1) == ["55%", "52%", "not enough data"]
+    assert col(1) == ["55% \u00b15", "52% \u00b15", "not enough data"]
     assert col(3)[1].startswith("Azorius Momo  41%")      # the common bad matchup, not the rarest
     assert not tab._reg.isHidden()
     tab.cleanup()
