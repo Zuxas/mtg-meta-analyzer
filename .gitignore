@@ -127,3 +127,6 @@ data/mymtgo/
 
 # raw MTGO captures (personal game data, never commit)
 data/raw/
+
+data/source_label_backfill.done
+data/scrape_state.json.lock

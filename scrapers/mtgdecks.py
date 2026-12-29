@@ -472,17 +472,10 @@ def _process_event(ev, format_name):
                     classified = classify_by_cards(main_dict, format_name)
                 except Exception:
                     pass
-                # Layer 4: KNN embedding fallback
-                if not classified:
-                    try:
-                        from analysis.knn_classifier import classify_deck
-                        knn_result = classify_deck(main_dict, format_name)
-                        if knn_result:
-                            predicted, confidence = knn_result
-                            if confidence >= 0.6:
-                                classified = predicted
-                    except Exception:
-                        pass
+                # No KNN fallback here. It wrote a label at 3/5 neighbour agreement, and a
+                # 2026-12-29 spot check of 5/5 votes on unlabeled Standard decks found about
+                # half wrong (docs/reports/2026-12-29-knn-empty-archetype-recovery.md). An
+                # empty label is honest; a wrong one distorts meta share.
                 if classified:
                     set_label_if_junk(deck_db_id, classified)
                     dk["archetype"] = classified

@@ -2,6 +2,14 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## 12/29 -- LABEL INTEGRITY (top priority; in progress)
+- Finding: stored `archetype` labels are partly wrong (classifier-written, contradict MTGTop8) and ~3,500 decks are empty although the source names them. Report: `docs/reports/2026-12-29-knn-empty-archetype-recovery.md`.
+- **Running:** `scripts/backfill_source_labels.py` fills `decks.source_archetype` from MTGTop8 event pages, all formats (log `C:\mtg-shots\_srcfill.log`, resumable via `data/source_label_backfill.done`; restart with `C:\mtg-shots\_run_backfill.cmd`). Backup `mtg_meta.db.bak-20261229-051421`.
+- **Next, once a format finishes:** `python -m scripts.backfill_source_labels --report --format standard` -> review the stored-vs-source table -> relabel: empty labels take `canonical_label(source_archetype)`; disagreeing labels take the source label EXCEPT deliberate splits (Greasefang color variants, anything in `label_crosswalk.CROSSWALK`). Back up first. Then retrain KNN (`python -m analysis.knn_classifier --retrain`) and re-measure.
+- mtgdecks decks (7,291 Standard, 132 empty) have no source label path yet -- check whether mtgdecks pages carry one.
+- Unknown: which code wrote the wrong labels (candidates: scraper KNN fallback at 0.6, an old `classify_unknown_decks --apply`). Scraper fallback is now removed.
+- KNN is not trusted for writing labels until re-validated on clean labels with a nearest-neighbour distance gate.
+
 ## 12/28 -- matchup estimator defaults to observed pairings
 - `get_real_matchup_winrates` now defaults `sources="observed"` (excludes inferred `bracket_finals`); `"inferred"`/`"combined"` opt in. Closes the integrity gap where championship-finals -- and some fabricated Swiss-only "finals" -- biased the general-field matchup numbers; the ~16 callers (incl. deck_ev, rcq_equity) inherit the honest default. Follow-ups: source-filter `ratings.py` Glicko (reads `FROM matches` directly); a Dashboard "championship view" toggle for the inferred slice; positive elimination-bracket validation before inferring a final. PR open for review; reviewed with Tom.
 ## 12/28 — #95 Pioneer consolidation (phase 1 shipped; phase 2 open)

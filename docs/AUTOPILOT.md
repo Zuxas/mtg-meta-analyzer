@@ -1,0 +1,63 @@
+# AUTOPILOT.md -- standing brief for unattended sessions
+
+Read this first when a session starts with "keep going" or no task. It is the
+owner's standing instruction plus everything a new session needs to pick up
+without asking. History is in `docs/CHANGELOG.md`; the backlog is `NEXT_STEPS.md`.
+
+## The brief (owner, 2026-12-29)
+
+Make this the best competitive-MTG player tool there is. Work without asking:
+full access, merge your own PRs, pull them live. Use every skill available.
+Leave notes so the next session has context. Sims (`../mtg-sim`) are a side
+facet, not the priority.
+
+What "best" means here, in order: (1) the data is right -- every deck labeled,
+every date sane, every source fresh; (2) the numbers a player acts on (meta
+share, matchup WR, EV vs field, top-cut odds) are honest about sample size;
+(3) the app says what to do next, not just what is; (4) it looks finished.
+
+## Where things are
+
+| Thing | Path |
+|---|---|
+| Edit + test here (worktree) | `C:\mtg-ui` |
+| Live app (runs from `main`) | the main clone on E: (`git worktree list` shows it); called LIVE below |
+| Live DB (`config.ini [database] path`) | `E:\mtg-data\mtg_meta.db` |
+| DB backups | `E:\mtg-data\mtg_meta.db.bak-YYYYMMDD-HHMMSS` |
+| ML models + embeddings | LIVE`\data\models`, LIVE`\data\mtg_embeddings.parquet` |
+| Scratch scripts / logs | `C:\mtg-shots` |
+
+## Ship loop
+
+```
+git fetch origin ; git checkout -b <branch> origin/main      # main is held by the E: worktree
+<edit> ; python -m pytest tests/<touched> -q
+<docs/CHANGELOG.md entry, NEXT_STEPS.md>                       # repo rule, every commit
+git commit -S -am "..." ; git push -u origin <branch>          # push BEFORE creating the PR
+gh api repos/OWNER/REPO/pulls -f title=.. -f head=<branch> -f base=main -F body=@_pr_body.md --jq ".number"
+gh pr merge <n> --merge --delete-branch                        # check mergeable first; never loop-merge a stack
+git -C LIVE pull --ff-only origin main
+```
+
+Full suite: `python -m pytest -q` (about 4.5 min). Baseline 2026-12-29: all green
+except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself works).
+
+## Rules that bite
+
+- Commits are signed with the owner's key (`commit.gpgsign=true`); always commit on the PC.
+- The pre-push scanner rejects the owner's first name in pushed files. Write "the owner".
+- Live-DB writes: back up first, dry-run, then apply, then verify counts. Record the backup name in CHANGELOG.
+- Labels: write through `canonical_label` / `set_label_if_junk`; never replace a curated label.
+- `ALIASES` in `analysis/archetypes.py` is global across formats. A variant (Orzhov vs Abzan Greasefang) is not an alias.
+- A wrong label is worse than an empty one. Classifier backfills need a held-out accuracy number.
+- Tests must not open modals or touch the live DB (`tests/conftest.py` guards both).
+
+## PowerShell gotchas (Desktop Commander)
+
+- No inline `python -c` with nested quotes: write a script to `C:\mtg-shots` and run it.
+- Long jobs: `Start-Process python -ArgumentList "-u",... -RedirectStandardOutput log` then poll the log. Tool calls time out near 4 min.
+- SQLite has no `UPDATE ... LIMIT`; `decks` has no `format` (join `events`); `deck_cards` has `card_id` (join `cards`).
+- `events.date` is mixed ISO and `DD/MM/YY` (mtgtop8).
+
+## Session log (newest first; one line each, detail goes in CHANGELOG)
+- 2026-12-29: KNN recovery of empty Standard labels abandoned after spot check (half wrong at 5/5); root cause = polluted stored labels. Removed scraper KNN fallback; started MTGTop8 source-label backfill (all formats). NEXT: `--report`, then relabel from source. See NEXT_STEPS "LABEL INTEGRITY".
