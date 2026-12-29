@@ -385,6 +385,27 @@ ALIASES = {
     "rakdos creativity":       "Izzet Creativity",
     "boros creativity":        "Izzet Creativity",
 
+    # --- Pioneer consolidation (2026-12-28, #95; Claude+Tom reviewed) ---
+    # Only the merges Claude and Tom AGREED on. Rejected/pending-audit cases
+    # (blanket Greasefang->Abzan, Grixis->Izzet Phoenix, Bloodletter->Waste
+    # Not, generic Jund->Sacrifice, Jund Biotech, the Greasefang/Creativity
+    # *family* rollup) are deliberately NOT here -- see
+    # docs/reports/2026-12-28-pioneer-archetype-consolidation.md.
+    "enigmatic incarnatio...":    "Enigmatic Incarnation",  # truncation bug
+    "lotus field combo":          "Lotus Combo",
+    "amalia combo":               "Amalia Life",
+    "izzet phoenix":              "Arclight Phoenix",
+    "izzet arclight":             "Arclight Phoenix",
+    "the rock":                   "Golgari Midrange",
+    "the rock (golgari control)": "Golgari Midrange",
+    "jund sac":                   "Jund Sacrifice",
+    "devotion to green":          "Mono Green Devotion",
+    "green devotion":             "Mono Green Devotion",
+    "mono w humans":              "Mono White Humans",
+    "rainbow humans":             "5C Humans",
+    "lumra scapeshift":           "Lumra Scapeshift",
+    "lumra's scapeshift":         "Lumra Scapeshift",
+
     # --- Legacy: Reanimator (Dimir is canonical) ---
     "w-u-b-g reanimator":      "Dimir Reanimator",
     "reanimator":              "Dimir Reanimator",
@@ -621,7 +642,7 @@ SIGNATURE_CARDS = {
     "Four-Color Overlords": "Zur, Eternal Schemer",
     "Izzet Spellementals": "Spellementals",
     # Pioneer
-    "Izzet Phoenix":       "Arclight Phoenix",
+    "Arclight Phoenix":    "Arclight Phoenix",
     "Rakdos Aggro":        "Bloodtithe Harvester",
     "Jund Sacrifice":      "Cauldron Familiar",
     "Lotus Combo":         "Lotus Field",
