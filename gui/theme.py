@@ -770,14 +770,14 @@ def winrate_bg(winrate: float):
     from PyQt6.QtGui import QColor
     pct = winrate * 100
     if pct >= 60:
-        return QColor(12, 50, 22)     # strong-favored green tint
+        return QColor(33, 120, 62)    # strong-favored green
     if pct >= 55:
-        return QColor(14, 40, 20)     # favored green tint
+        return QColor(38, 92, 54)     # favored green
     if pct >= 45:
-        return QColor(30, 30, 38)     # even neutral tint
+        return QColor(48, 52, 66)     # even neutral slate
     if pct >= 40:
-        return QColor(55, 18, 16)     # unfavored red tint
-    return QColor(65, 14, 14)         # strong-unfavored red tint
+        return QColor(128, 50, 46)    # unfavored red
+    return QColor(150, 42, 40)        # strong-unfavored red
 
 
 def winrate_fg(winrate: float):
@@ -816,7 +816,9 @@ def winrate_fg(winrate: float):
 # Wilson interval is still fairly wide at n=20. The plain N-ramp below
 # measures ~2x that delta and is simpler to reason about; analysis/wilson.py
 # stays untouched either way.)
-LOW_N_ALPHA_FLOOR = 70     # never fully invisible, even at n=0 (no data yet)
+LOW_N_ALPHA_FLOOR = 135    # low-N cells stay a legible heatmap fill (was 70 --
+                            # too faint once a whole format is sparse, e.g. the
+                            # Dec Standard drought washed the entire grid flat)
 LOW_N_THRESHOLD    = 20    # n at/above this renders fully opaque; also the
                             # tooltip's low-sample-size cutoff
 
