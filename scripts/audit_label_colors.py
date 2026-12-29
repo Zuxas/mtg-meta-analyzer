@@ -33,8 +33,15 @@ def label_colors(label):
     return next((v for k, v in _GUILDS.items() if low.startswith(k)), None)
 
 
+def plays(counter, label):
+    """True/False: the deck plays every color the label names. None: label names none."""
+    need = label_colors(label)
+    return None if not need else all(counter[ch] >= 2 for ch in need)
+
+
 def suspects():
-    """[(deck_id, event_id, format, source, label)] for labels naming an unplayed color."""
+    """([(deck_id, event_id, format, source, label)], checked, played) for labels
+    naming an unplayed color. ``played`` maps deck_id -> Counter of color -> cards."""
     with get_connection() as conn:
         rows = conn.execute(
             """
@@ -64,14 +71,14 @@ def suspects():
         checked[(fmt, source)] += 1
         if any(played[deck_id][ch] < 2 for ch in need):
             out.append((deck_id, eid, fmt, source, label))
-    return out, checked
+    return out, checked, played
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--events-out", help="write the event ids holding a suspect deck (JSON)")
     a = ap.parse_args()
-    bad, checked = suspects()
+    bad, checked, _ = suspects()
     by = Counter((f, s) for _, _, f, s, _ in bad)
     for k in sorted(checked):
         print(f"{k[0]:9s} {k[1]:9s} {by[k]:6d} / {checked[k]:6d}  ({100 * by[k] / checked[k]:.1f}%)")
