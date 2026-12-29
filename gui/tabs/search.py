@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QTabWidget, QTableWidget, QTableWidgetItem,
     QHeaderView, QTextBrowser, QTextEdit, QComboBox, QFrame, QSplitter,
-    QDialog, QDialogButtonBox, QScrollArea, QGridLayout,
+    QDialog, QDialogButtonBox, QScrollArea, QGridLayout, QStackedWidget,
 )
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPixmap, QColor
@@ -71,6 +71,21 @@ def _btn(text, style="primary", icon=None):
     w = QPushButton(btn_icon(icon), text) if icon else QPushButton(text)
     w.setStyleSheet(theme.btn_primary() if style == "primary" else theme.btn_secondary())
     return w
+
+
+def _empty_html(title: str, hint: str = "") -> str:
+    """Centered empty-state HTML matching theme.empty_state_label, so a label
+    can be flipped between awaiting-input and no-results text."""
+    return (
+        f"<div style='color:{theme.TEXT_DIM}; text-align:center; line-height:1.6;'>"
+        f"<div style='font-size:14px; color:{theme.TEXT}; margin-bottom:6px;'>{title}</div>"
+        + (f"<div style='font-size:11px;'>{hint}</div>" if hint else "")
+        + "</div>"
+    )
+
+
+def _set_empty(label, title: str, hint: str = "") -> None:
+    label.setText(_empty_html(title, hint))
 
 
 from gui.widgets.table_helpers import NumItem as _NumItem, DateItem as _DateItem, date_sort_key as _date_sort_key
@@ -343,7 +358,12 @@ class SearchTab(QWidget):
 
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
+        layout.setContentsMargins(theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG, theme.SPACE_LG)
+        layout.setSpacing(theme.SPACE_MD)
+
+        title = QLabel("Search")
+        title.setStyleSheet(theme.h1_style())
+        layout.addWidget(title)
 
         tabs = QTabWidget()
         tabs.addTab(self._build_card_browser_tab(), "Card Browser")
@@ -474,7 +494,16 @@ class SearchTab(QWidget):
         self._deck_table.setSortingEnabled(True)
         self._deck_table.itemDoubleClicked.connect(self._on_deck_row_click)
         self._deck_table.itemClicked.connect(self._on_deck_row_click)
-        v.addWidget(self._deck_table, 1)
+
+        self._deck_empty = theme.empty_state_label(
+            "Search for decks",
+            "Filter by archetype, card, player, placement or date, then Search."
+        )
+        self._deck_stack = QStackedWidget()
+        self._deck_stack.addWidget(self._deck_table)   # 0 = results
+        self._deck_stack.addWidget(self._deck_empty)   # 1 = awaiting-input / no-results
+        self._deck_stack.setCurrentIndex(1)
+        v.addWidget(self._deck_stack, 1)
         return w
 
     def _search_decks(self):
@@ -528,11 +557,11 @@ class SearchTab(QWidget):
                 place_item = _NumItem(str(row["placement"] or ""))
                 place_val  = row["placement"] or 9999
                 if place_val == 1:
-                    place_item.setForeground(QColor("#f0c020"))
+                    place_item.setForeground(QColor(theme.HILITE))
                 elif place_val <= 4:
-                    place_item.setForeground(QColor("#3cb44b"))
+                    place_item.setForeground(QColor(theme.WIN))
                 elif place_val <= 8:
-                    place_item.setForeground(QColor("#5eb5cf"))
+                    place_item.setForeground(QColor(theme.ACCENT))
                 self._deck_table.setItem(r, 2, place_item)
                 ev_item = QTableWidgetItem(row["event_name"] or "")
                 ev_item.setForeground(QColor(theme.ACCENT))
@@ -548,6 +577,12 @@ class SearchTab(QWidget):
 
             self._deck_table.setSortingEnabled(True)
             self._deck_table.sortByColumn(4, Qt.SortOrder.DescendingOrder)
+            if rows:
+                self._deck_stack.setCurrentIndex(0)
+            else:
+                _set_empty(self._deck_empty, "No decks found",
+                           "Try a broader archetype, wider dates, or fewer card filters.")
+                self._deck_stack.setCurrentIndex(1)
             self._deck_status.setText(f"{len(rows)} result{'s' if len(rows) != 1 else ''}")
 
         w = DataLoadWorker(_do)
@@ -659,7 +694,16 @@ class SearchTab(QWidget):
         self._h2h_result = QTextBrowser()
         self._h2h_result.setFont(QFont("Consolas", 10))
         self._h2h_result.setOpenExternalLinks(True)
-        v.addWidget(self._h2h_result, 1)
+        self._h2h_empty = theme.empty_state_label(
+            "Head-to-head matchup",
+            "Enter two archetypes and press Compare for their shared-event "
+            "record, matchup estimate and event-by-event history."
+        )
+        self._h2h_stack = QStackedWidget()
+        self._h2h_stack.addWidget(self._h2h_result)   # 0 = result
+        self._h2h_stack.addWidget(self._h2h_empty)    # 1 = awaiting-input
+        self._h2h_stack.setCurrentIndex(1)
+        v.addWidget(self._h2h_stack, 1)
         return w
 
     def _run_h2h(self):
@@ -671,8 +715,10 @@ class SearchTab(QWidget):
         since = (datetime.now() - timedelta(weeks=weeks)) if weeks is not None else None
         if not a or not b:
             self._h2h_result.setPlainText("Enter both archetype names.")
+            self._h2h_stack.setCurrentIndex(0)
             return
         self._h2h_result.setPlainText("Loading…")
+        self._h2h_stack.setCurrentIndex(0)
 
         def _do():
             from analysis.win_rates import get_head_to_head, get_meta_standings
@@ -764,7 +810,16 @@ class SearchTab(QWidget):
         self._vsf_table.setAlternatingRowColors(True)
         self._vsf_table.verticalHeader().setVisible(False)
         self._vsf_table.setSortingEnabled(True)
-        v.addWidget(self._vsf_table, 1)
+
+        self._vsf_empty = theme.empty_state_label(
+            "Your deck vs the field",
+            "Pick your archetype (or paste a decklist and Detect), then Show Matchups."
+        )
+        self._vsf_stack = QStackedWidget()
+        self._vsf_stack.addWidget(self._vsf_table)   # 0 = results
+        self._vsf_stack.addWidget(self._vsf_empty)   # 1 = awaiting-input / no-results
+        self._vsf_stack.setCurrentIndex(1)
+        v.addWidget(self._vsf_stack, 1)
 
         # Populate arch combo on load
         self._vsf_fmt_changed("standard")
@@ -885,7 +940,7 @@ class SearchTab(QWidget):
                 self._vsf_table.setItem(r, 0, opp_item)
 
                 wr_item = _NumItem(f"{wr*100:.0f}%")
-                wr_color = "#3cb44b" if wr >= 0.52 else ("#e6194b" if wr <= 0.48 else None)
+                wr_color = theme.WIN if wr >= 0.52 else (theme.LOSS if wr <= 0.48 else None)
                 if wr_color:
                     wr_item.setForeground(QColor(wr_color))
                 self._vsf_table.setItem(r, 1, wr_item)
@@ -896,7 +951,7 @@ class SearchTab(QWidget):
                     fav_item.setForeground(QColor(wr_color))
                 self._vsf_table.setItem(r, 2, fav_item)
 
-                conf_colors = {"high": "#3cb44b", "medium": "#f0c020", "low": "#f58231", "none": "#888888"}
+                conf_colors = {"high": theme.WIN, "medium": theme.HILITE, "low": theme.WARN, "none": theme.TEXT_DIM}
                 conf_item = QTableWidgetItem(conf)
                 conf_item.setForeground(QColor(conf_colors.get(conf, theme.TEXT)))
                 self._vsf_table.setItem(r, 3, conf_item)
@@ -905,6 +960,13 @@ class SearchTab(QWidget):
 
             self._vsf_table.setSortingEnabled(True)
             self._vsf_table.sortByColumn(1, Qt.SortOrder.DescendingOrder)
+            if matchups:
+                self._vsf_stack.setCurrentIndex(0)
+            else:
+                _set_empty(self._vsf_empty, "No matchup data",
+                           "No shared-event matchups for this archetype yet. "
+                           "Try another format or a more common deck.")
+                self._vsf_stack.setCurrentIndex(1)
             count = len(matchups)
             favored   = sum(1 for m in matchups if m["win_rate"] >= 0.52)
             unfavored = sum(1 for m in matchups if m["win_rate"] <= 0.48)
@@ -978,8 +1040,8 @@ def _format_h2h_html(a: str, b: str, fmt: str, data: dict, wr_map: dict) -> str:
     matchups = data.get("matchups", [])
     note     = data.get("note", "")
 
-    fav_color = "#3cb44b" if a_wr > b_wr else ("#e6194b" if a_wr < b_wr else "#f0c020")
-    conf_color = {"high": "#3cb44b", "medium": "#f0c020", "low": "#f58231", "none": "#888888"}.get(conf, DIM)
+    fav_color = theme.WIN if a_wr > b_wr else (theme.LOSS if a_wr < b_wr else theme.HILITE)
+    conf_color = {"high": theme.WIN, "medium": theme.HILITE, "low": theme.WARN, "none": theme.TEXT_DIM}.get(conf, DIM)
 
     lines = [
         f'<h3 style="color:{AC}; margin:0 0 8px 0;">{a}  vs  {b}  ({fmt.upper()})</h3>',
@@ -1011,7 +1073,7 @@ def _format_h2h_html(a: str, b: str, fmt: str, data: dict, wr_map: dict) -> str:
             r_a_wins = sum(1 for m in recent if m.get(a_key, 999) < m.get(b_key, 999))
             r_total  = len(recent)
             r_wr     = r_a_wins / r_total if r_total else 0
-            trend_color = "#3cb44b" if abs(r_wr - a_wr) < 0.05 else "#f58231"
+            trend_color = theme.WIN if abs(r_wr - a_wr) < 0.05 else theme.WARN
             lines.append(
                 f'<p style="color:{trend_color}; font-size: 10px;">'
                 f'Last 90 days ({r_total} events): {a} wins {r_a_wins}/{r_total} '
@@ -1037,7 +1099,7 @@ def _format_h2h_html(a: str, b: str, fmt: str, data: dict, wr_map: dict) -> str:
         b_key = f"{b}_place"
         for m in matchups[:50]:
             result = m.get("result", "")
-            rc = "#3cb44b" if a in result else ("#e6194b" if b in result else DIM)
+            rc = theme.WIN if a in result else (theme.LOSS if b in result else DIM)
             lines.append(
                 f'<tr>'
                 f'<td style="padding-right:12px;">{m.get("event","")[:35]}</td>'
