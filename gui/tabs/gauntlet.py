@@ -126,6 +126,11 @@ class GauntletTab(QWidget):
         self._worker.finished.connect(self._worker.deleteLater)
         self._worker.start()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._g is None and self._worker is None:
+            self.build()
+
     def _add_archetype(self):
         name = self._add_edit.text().strip()
         if not name:

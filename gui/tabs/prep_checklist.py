@@ -40,8 +40,8 @@ class PrepChecklistTab(QWidget):
 
         desc = QLabel(
             "Pick a saved deck — the table shows the top meta archetypes "
-            "for its format and whether you have a sideboard plan for "
-            "each. Rows are colored by readiness: green = SB plan + "
+            "for its format, most worth practising first: common, bad for "
+            "you, no sideboard plan, few of your own matches. Readiness: green = SB plan + "
             "favorable matchup, amber = plan but tough matchup, red = "
             "no plan for a meta-relevant archetype."
         )
@@ -98,13 +98,13 @@ class PrepChecklistTab(QWidget):
         # Splitter: matchup table on left, SB plan detail on right
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
-        self._table = QTableWidget(0, 6)
+        self._table = QTableWidget(0, 7)
         self._table.setHorizontalHeaderLabels([
-            "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready"
+            "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high"
         ])
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for c in range(1, 6):
+        for c in range(1, 7):
             hh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -237,7 +237,7 @@ class PrepChecklistTab(QWidget):
                     "p_wr": p_wr, "p_n": p_n,
                     "has_plan": has_plan, "plan": plan,
                 })
-            return rows
+            return sorted(rows, key=_priority, reverse=True)
 
         self._load_register(fmt)
         w = DataLoadWorker(_do)
@@ -335,6 +335,9 @@ class PrepChecklistTab(QWidget):
             ready_item.setForeground(QColor(color_map.get(ready, theme.TEXT)))
             ready_item.setToolTip(reason)
             self._table.setItem(ri, 5, ready_item)
+            why = QTableWidgetItem(_why(r))
+            why.setForeground(QColor(theme.TEXT_DIM))
+            self._table.setItem(ri, 6, why)
 
             if ready == "READY":
                 ready_count += 1
@@ -376,6 +379,25 @@ class PrepChecklistTab(QWidget):
         self._plan_view.setHtml(html)
 
 
+def _priority(r: dict) -> float:
+    """How much an hour against this deck is worth: field share, scaled up when
+    the matchup is bad, there is no sideboard plan, or you have barely played it."""
+    wr = r["real_wr"] if r["real_wr"] is not None else 0.5
+    return (r["meta_share"] * (1.5 - wr) * (1.0 if r["has_plan"] else 1.5)
+            * (1.3 if (r["p_n"] or 0) < 5 else 1.0))
+
+
+def _why(r: dict) -> str:
+    bits = [f"{r['meta_share']:.0%} of field"]
+    if r["real_wr"] is not None and r["real_wr"] < 0.47:
+        bits.append("bad matchup")
+    if not r["has_plan"]:
+        bits.append("no plan")
+    if (r["p_n"] or 0) < 5:
+        bits.append("never played" if not r["p_n"] else f"{r['p_n']} of your matches")
+    return " \u00b7 ".join(bits)
+
+
 def _wr_item(wr, sample) -> QTableWidgetItem:
     """Return a QTableWidgetItem showing WR + sample, colored by favorability."""
     if wr is None or sample <= 0:
@@ -384,7 +406,11 @@ def _wr_item(wr, sample) -> QTableWidgetItem:
     else:
         pct = round(wr * 100, 1)
         item = QTableWidgetItem(f"{pct:.0f}%  ({sample})")
-        item.setForeground(theme.winrate_fg(wr))
+        if sample < 20:      # 20% (5) in bright red read as a verdict
+            item.setForeground(QColor(theme.TEXT_DIM))
+            item.setToolTip(f"Only {sample} matches: too few to lean on.")
+        else:
+            item.setForeground(theme.winrate_fg(wr))
     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
     return item
 

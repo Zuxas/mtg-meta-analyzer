@@ -371,7 +371,7 @@ class _MatchupTableWidget(QTableWidget):
     """
 
     def __init__(self, rows: int, cols: int, archetype_names: list,
-                 overall_width: int = 64, min_col_width: int = 48):
+                 overall_width: int = 78, min_col_width: int = 48):
         super().__init__(rows, cols)
         self._archetype_names = archetype_names   # columns 1..n, in order
         self._overall_width = overall_width
@@ -1338,9 +1338,16 @@ class HeatmapTab(QWidget):
                            f"(filtered from {total_archetypes})  \u00b7  ")
         else:
             filter_note = ""
+        cells = [(a, b) for a in archetypes for b in matrix.get(a, {}) if a != b]
+        n_real = sum(1 for k in cells if source_map.get(k) == "real")
+        src_note = ""
+        if cells and source_map:
+            src_note = (f"  \u00b7  {n_real} of {len(cells)} cells are real match results from this "
+                        "timeframe (\u2605); the rest are the MTGDecks table, which keeps its own window")
         info = QLabel(
             f"{n} archetypes  \u00b7  {filter_note}"
-            f"Row = your deck  \u00b7  Column = opponent  \u00b7  Cell = your win %"
+            f"Row = your deck  \u00b7  Column = opponent  \u00b7  Cell = your win % (matches)"
+            f"{src_note}"
         )
         info.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 10px; padding: 4px;")
         vl.addWidget(info)

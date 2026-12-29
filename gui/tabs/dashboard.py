@@ -300,6 +300,13 @@ _BELOW_THRESHOLD_TEXT = (
 )
 
 
+def _half_width(wins, total) -> float:
+    """Half of the 95% Wilson range, in percentage points (50 when there is no data)."""
+    from analysis.wilson import wilson_bounds
+    lo, hi = wilson_bounds(int(wins), int(total))
+    return (hi - lo) * 50.0
+
+
 def _apply_empty_state(tbl, has_rows: bool, override=None) -> None:
     """Show the table when it has rows, the placeholder when it does not."""
     lbl = getattr(tbl, "_empty_label", None)
@@ -1415,15 +1422,22 @@ class DashboardTab(QWidget):
                 is_real_wr = False
             elif real:
                 pct        = real["win_rate"] * 100
-                pct_text   = f"{pct:.1f}%\u2605"   # ★ = real data
-                pct_tip    = (f"Match W/L (n={real['total']:,})\n"
-                              f"{real['wins']}W \u2013 {real['losses']}L \u2013 {real['draws']}D")
+                half       = _half_width(real["wins"], real["wins"] + real["losses"])
+                pct_text   = f"{pct:.0f}% \u00b1{half:.0f}\u2605"   # ★ = real data
+                pct_tip    = (f"Real match results, {real['total']:,} matches: "
+                              f"{real['wins']}W \u2013 {real['losses']}L \u2013 {real['draws']}D\n"
+                              f"\u00b1{half:.0f} is the 95% range for that many matches.")
                 is_real_wr = True
             else:
                 pct        = s["est_match_winpct"] * 100
-                pct_text   = f"{pct:.1f}%"
-                pct_tip    = ("Estimated from finishes, re-based so the field average is 50%.\n"
-                              "Small gaps are noise at this sample size; no match data yet.")
+                n_est      = (s.get("est_match_wins") or 0) + (s.get("est_match_losses") or 0)
+                half       = _half_width(round(n_est * s["est_match_winpct"]), n_est)
+                pct_text   = f"{pct:.0f}% \u00b1{half:.0f}"
+                pct_tip    = (f"Estimated from {s['appearances']} finishes (about {n_est:.0f} matches), "
+                              "re-based so the field average is 50%.\n"
+                              f"\u00b1{half:.0f} is the 95% range for that many matches; the records are "
+                              "themselves estimates, so the true range is wider.\n"
+                              "Colored only when the whole range is on one side of 50%.")
                 is_real_wr = False
 
             bg  = self._trend_bg(s["archetype"], prior_map,
@@ -1436,8 +1450,10 @@ class DashboardTab(QWidget):
 
             # 49.6% in red beside 51.2% in amber read as "bad deck / ok deck" for a gap
             # that is noise; only a clear gap from 50 gets a color.
-            clr = QColor(theme.OK) if pct >= 53 else (
-                  QColor(theme.TEXT) if pct >= 47 else QColor(theme.ERR))
+            if s["appearances"] < 15:
+                half = 50.0
+            clr = QColor(theme.OK) if pct - half > 50 else (
+                  QColor(theme.ERR) if pct + half < 50 else QColor(theme.TEXT))
             if not is_real_wr:
                 # Dim estimated values slightly
                 clr = clr.darker(115)
