@@ -539,9 +539,10 @@ class CardBrowserTab(QWidget):
             self._result_count.setText("")
             scope = get_event_scope()
             self._status.setText(
-                f"Most played cards in {fmt.capitalize()}, last 4 weeks"
+                f"Cards in the most posted {fmt.capitalize()} decklists, last 4 weeks"
                 + (f" ({scope} events)" if scope else "")
-                + ": share of decks running each, main or side. Search to replace this list.")
+                + ": share of lists with at least one copy, main or side (posted lists lean "
+                  "toward decks that did well). Search to replace this list.")
         except Exception:
             pass
 

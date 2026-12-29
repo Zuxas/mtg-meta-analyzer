@@ -30,6 +30,13 @@ from gui.state_keys import MY_DECKS_SELECTED_DECK_ID
 
 _FORMATS = ["standard", "pioneer", "modern", "legacy"]
 
+
+def arena_format_suspect(deck: dict) -> bool:
+    """An Arena auto-import filed under a format Arena does not offer: the import
+    takes its format from the caller, not the event (NEXT_STEPS, ARENA FORMAT BUG)."""
+    return ("from MTGA" in (deck.get("notes") or "")
+            and (deck.get("format") or "").lower() in ("modern", "legacy", "pauper"))
+
 # Matches the "<Archetype> (auto-imported YYYY-MM-DD)" suffix that
 # analysis/auto_save_deck.py appends to a deck's DB `name` when it
 # auto-creates a saved deck from an unrecognized MTGA match. GR-6 (e):
@@ -721,6 +728,12 @@ class MyDecksTab(QWidget):
                     "Banned in " + (d.get("format") or "?").capitalize() + ":\n  "
                     + "\n  ".join(banned)
                 )
+            elif arena_format_suspect(d):
+                legal_item = QTableWidgetItem("\u26A0 format?")
+                legal_item.setForeground(QColor(theme.WARN))
+                legal_item.setToolTip(
+                    f"Imported from Arena but filed as {(d.get('format') or '?').capitalize()}, "
+                    "a format Arena does not have. Check the format (Edit).")
             else:
                 legal_item = QTableWidgetItem("\u2713")
                 legal_item.setForeground(QColor(theme.OK))

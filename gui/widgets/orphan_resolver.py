@@ -51,6 +51,12 @@ class OrphanResolverDialog(QDialog):
         self._attach_btn = QPushButton("Attach")
         self._attach_btn.clicked.connect(self._on_attach)
         btns.addWidget(self._attach_btn)
+        self._attach_event_btn = QPushButton("Attach all from this event")
+        self._attach_event_btn.setToolTip(
+            "Attach this match and every other untagged match of the same event, format and date "
+            "to the chosen deck in one go.")
+        self._attach_event_btn.clicked.connect(self._on_attach_event)
+        btns.addWidget(self._attach_event_btn)
         self._skip_btn = QPushButton("Skip (keep as orphan)")
         self._skip_btn.clicked.connect(self._on_skip)
         btns.addWidget(self._skip_btn)
@@ -77,41 +83,79 @@ class OrphanResolverDialog(QDialog):
             self._summary.setText("All resolved.")
             self._desc.setText("Queue empty.")
             self._attach_btn.setEnabled(False)
+            self._attach_event_btn.setEnabled(False)
             self._skip_btn.setEnabled(False)
             return
         self._current = self._queue.pop(0)
         m = self._current
         remaining = len(self._queue)
         self._summary.setText(f"{remaining+1} orphan match{'es' if remaining else ''} remaining")
+        k = 1 + len(self._same_event())
+        self._attach_event_btn.setText(f"Attach all {k} from this event")
+        self._attach_event_btn.setVisible(k > 1)
         self._desc.setText(
             f"<b>{m['event_date']}</b> · {m['event_name']} · "
             f"my_deck was '<i>{m['my_deck'] or '(blank)'}</i>' · "
             f"opp: {m['opp_deck'] or '(blank)'} · result: {m['result']}"
         )
 
-    def _on_attach(self) -> None:
-        if self._current is None:
-            return
+    def _same_event(self) -> list:
+        """Queued rows from the current row's event, format and date (an event name
+        alone repeats: every Arena ladder day is "Traditional_Ladder")."""
+        m = self._current
+        if m is None:
+            return []
+        return [r for r in self._queue
+                if r["event_name"] == m["event_name"] and r["format"] == m["format"]
+                and r["event_date"] == m["event_date"]]
+
+    def _picked_deck(self):
         deck_id = self._combo.currentData()
         if deck_id is None:
             QMessageBox.warning(self, "Pick a deck", "Select a saved deck first.")
-            return
-        decks = [d for d in get_decks() if d["id"] == deck_id]
-        if not decks:
-            return
-        deck = decks[0]
+            return None
+        return next((d for d in get_decks() if d["id"] == deck_id), None)
+
+    def _attach_row(self, row, deck) -> None:
         variant_hash = upsert_variant(
-            deck_id=deck_id,
+            deck_id=deck["id"],
             mainboard=deck.get("mainboard", {}) or {},
             sideboard=deck.get("sideboard", {}) or {},
-            won=(self._current["result"] == "win"),
+            won=(row["result"] == "win"),
         )
         with get_connection() as conn:
             conn.execute(
                 "UPDATE match_log SET my_deck_id=?, my_variant_hash=?, "
                 "backfill_status='manual' WHERE id=?",
-                (deck_id, variant_hash, self._current["id"]),
+                (deck["id"], variant_hash, row["id"]),
             )
+
+    def _on_attach(self) -> None:
+        if self._current is None:
+            return
+        deck = self._picked_deck()
+        if not deck:
+            return
+        self._attach_row(self._current, deck)
+        self._next()
+
+    def _on_attach_event(self) -> None:
+        if self._current is None:
+            return
+        deck = self._picked_deck()
+        if not deck:
+            return
+        rows = [self._current] + self._same_event()
+        if QMessageBox.question(
+                self, "Attach all",
+                f"Attach {len(rows)} matches from {self._current['event_name']} "
+                f"on {self._current['event_date']} ({self._current['format']}) to {deck['name']}?"
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        for r in rows:
+            self._attach_row(r, deck)
+        done = {r["id"] for r in rows}
+        self._queue = [r for r in self._queue if r["id"] not in done]
         self._next()
 
     def _on_skip(self) -> None:
