@@ -7,13 +7,14 @@ them. Only 483 of 38,804 Standard MTGTop8 decks had ``source_archetype``, so
 there was nothing to check a stored label against. This script re-reads each
 event page (one request per event, 1.5 s apart) and fills the column.
 
-It writes ``source_archetype`` only, and only where it is empty. It never
-touches ``archetype`` -- relabeling from the recorded source label is a
-separate, reviewed step (``--report`` shows what that step would change).
+The fill writes ``source_archetype`` only, and only where it is empty. Changing
+``archetype`` is two separate, narrow steps: ``--fill-empty`` and ``--fix-colors``.
+``--report`` lists every stored-vs-source disagreement.
 
     python -m scripts.backfill_source_labels --format standard      # fill
     python -m scripts.backfill_source_labels --report                # compare, no network
     python -m scripts.backfill_source_labels --fill-empty [--commit] # unlabeled decks take the source label
+    python -m scripts.backfill_source_labels --fix-colors [--commit] # wrong-color labels take a fitting source label
 
 Resumable: events already read are listed in data/source_label_backfill.done.
 """
@@ -147,6 +148,35 @@ def fill_empty(fmt=None, commit=False):
     return out
 
 
+def fix_color_conflicts(commit=False):
+    """Replace a stored label that names a color the deck does not play with the
+    source label, when the source label's colors do fit the deck.
+
+    Measured 2026-12-29 on 321 stored-vs-source disagreements: where both fit the
+    deck's colors (228) the stored label is usually the more specific one
+    ("Izzet Looting" vs MTGTop8's "Izzet Aggro"), so those are left alone. Only
+    the objectively wrong ones move. Returns [(deck_id, old, new)]."""
+    from analysis.archetypes import canonical_label
+    from scripts.audit_label_colors import plays, suspects
+
+    bad, _, played = suspects()
+    out = []
+    with get_connection() as conn:
+        for deck_id, _eid, _fmt, _source, label in bad:
+            src = conn.execute("SELECT source_archetype FROM decks WHERE id = ?", (deck_id,)).fetchone()[0]
+            want = canonical_label(src) if src else ""
+            if want and want != label and plays(played[deck_id], want):
+                out.append((deck_id, label, want))
+        if commit:
+            conn.executemany("UPDATE decks SET archetype = ? WHERE id = ? AND archetype = ?",
+                             [(new, i, old) for i, old, new in out])
+            conn.commit()
+    for (old, new), n in Counter((o, w) for _, o, w in out).most_common(20):
+        print(f"{n:6d}  {old!r} -> {new!r}")
+    print(f"{len(out)} color-conflicting labels {'replaced' if commit else 'would be replaced (add --commit)'}")
+    return out
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--format")
@@ -154,12 +184,16 @@ if __name__ == "__main__":
     ap.add_argument("--first", help="JSON list of event ids to read before the rest")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--fill-empty", action="store_true", help="label unlabeled decks from source_archetype")
+    ap.add_argument("--fix-colors", action="store_true",
+                    help="replace labels naming an unplayed color with a source label that fits")
     ap.add_argument("--commit", action="store_true")
     a = ap.parse_args()
     if a.report:
         report(a.format)
     elif a.fill_empty:
         fill_empty(a.format, a.commit)
+    elif a.fix_colors:
+        fix_color_conflicts(a.commit)
     else:
         import json
         fill(a.format, a.limit, set(json.load(open(a.first))) if a.first else ())

@@ -96,5 +96,23 @@ def test_color_audit_flags_a_label_naming_an_unplayed_color():
     c.executemany("INSERT INTO card_data (name, colors, type_line) VALUES (?,?,?)",
                   [("Opt", "U", "Instant"), ("Shock", "R", "Instant")])
     c.commit(); c.close()
-    bad, checked = suspects()
+    bad, checked, _ = suspects()
     assert [b[0] for b in bad] == [wrong] and sum(checked.values()) == 2
+
+
+def test_fix_color_conflicts_moves_only_wrong_color_labels_with_a_fitting_source():
+    from scripts.backfill_source_labels import fix_color_conflicts
+    c, ev = _db()
+    wrong = _deck(c, ev, "w", "Gruul Aggro", {"Opt": 4, "Shock": 4})        # source fits -> moves
+    specific = _deck(c, ev, "s", "Izzet Looting", {"Opt": 4, "Shock": 4})   # both fit -> stays
+    nofit = _deck(c, ev, "n", "Gruul Aggro", {"Opt": 4, "Shock": 4})        # source also wrong -> stays
+    c.executemany("INSERT INTO card_data (name, colors, type_line) VALUES (?,?,?)",
+                  [("Opt", "U", "Instant"), ("Shock", "R", "Instant")])
+    c.execute("UPDATE decks SET source_archetype='Izzet Aggro' WHERE id IN (?, ?)", (wrong, specific))
+    c.execute("UPDATE decks SET source_archetype='Selesnya Aggro' WHERE id=?", (nofit,))
+    c.commit(); c.close()
+
+    assert fix_color_conflicts() == [(wrong, "Gruul Aggro", "Izzet Aggro")]
+    assert _label(wrong) == "Gruul Aggro"                       # dry run
+    fix_color_conflicts(commit=True)
+    assert (_label(wrong), _label(specific), _label(nofit)) == ("Izzet Aggro", "Izzet Looting", "Gruul Aggro")
