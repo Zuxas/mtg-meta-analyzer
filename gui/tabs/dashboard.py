@@ -566,8 +566,10 @@ class DashboardTab(QWidget):
         # gets squeezed to a sliver by the other panels' equal thirds and
         # long archetype names elide even at a wide/maximized window.
         self._winrate_tbl, self._winrate_hdr = self._build_ranked_panel(
-            top_layout, "WIN RATE THIS WEEK", ["", "Archetype", "Win%", "Change", "Rating", "Prep", "Status", "Tier", "Role"],
+            top_layout, "WIN RATE THIS WEEK", ["", "Archetype", "Win%", "Change", "Rating", "Prep", "Status", "Tier", "Role", "Vs mine"],
             stretch=4)
+        self._winrate_tbl.horizontalHeader().moveSection(9, 3)      # right after Win%
+        self._winrate_tbl.setColumnHidden(9, True)                  # until a saved deck is found
         self._winrate_tbl.horizontalHeaderItem(4).setToolTip(
             "Glicko-2 Power Rating\n"
             "Skill estimate from real match results.\n"
@@ -1619,6 +1621,73 @@ class DashboardTab(QWidget):
         # When no win rate is separable from 50%, a win-rate ranking is an ordering
         # of noise: list by prep priority (mostly field share) instead.
         tbl.sortByColumn(2 if any_sig else 5, Qt.SortOrder.DescendingOrder)
+        self._fill_vs_mine()
+
+    def _fill_vs_mine(self):
+        """'Vs mine': your saved deck of this format against each listed deck."""
+        tbl, fmt = self._winrate_tbl, self._fmt.currentText().lower()
+        def _do():
+            from db.saved_decks import get_decks
+            from gui.tabs.prep_checklist import default_deck, matchup_table
+            deck = default_deck([d for d in get_decks()
+                                 if (d.get("format") or "").lower() == fmt and d.get("archetype")])
+            return (deck, matchup_table(fmt)) if deck else (None, {})
+
+        def _done(res):
+            try:
+                from gui.tabs.prep_checklist import matchup_vs, _shrunk
+                deck, table = res
+                tbl.setColumnHidden(9, deck is None)
+                if deck is None:
+                    return
+                hdr = tbl.horizontalHeaderItem(9)
+                hdr.setText("Vs " + deck["archetype"])
+                hdr.setToolTip(f"{deck.get('name')} against each deck: win rate (matches).\n"
+                               "Real results where there are any, else the MTGDecks table; "
+                               "pulled toward 50% when matches are few.")
+                was = tbl.isSortingEnabled()
+                tbl.setSortingEnabled(False)
+                for ri in range(tbl.rowCount()):
+                    opp = tbl.item(ri, 1).text() if tbl.item(ri, 1) else ""
+                    wr, n = matchup_vs(table, deck["archetype"], opp)
+                    if opp.lower() == deck["archetype"].lower():
+                        txt, val = "mirror", 0.5
+                    elif wr is None:
+                        txt, val = "\u2014", -1.0
+                    else:
+                        val = _shrunk({"real_wr": wr, "real_sample": n})
+                        txt = f"{val:.0%} ({n})"
+                    it = _SortItem(txt)
+                    it.setData(_SORT_ROLE, val)
+                    it.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
+                    it.setForeground(QColor(theme.TEXT_DIM) if n < 20 else theme.winrate_fg(val))
+                    it.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+                    tbl.setItem(ri, 9, it)
+                tbl.setSortingEnabled(was)
+            except RuntimeError:
+                pass
+
+        # On the GUI thread, a moment after the table is drawn: about half a second
+        # the first time per format, cached after. A worker thread here outlived
+        # the widget in tests and took the process down. The timer is owned by
+        # this widget, so it cannot fire after it is gone.
+        def _now():
+            try:
+                _done(_do())
+            except Exception:
+                pass
+
+        if getattr(self, "_vs_timer", None) is None:
+            from PyQt6.QtCore import QTimer
+            self._vs_timer = QTimer(self)
+            self._vs_timer.setSingleShot(True)
+        else:
+            try:
+                self._vs_timer.timeout.disconnect()
+            except TypeError:
+                pass
+        self._vs_timer.timeout.connect(_now)
+        self._vs_timer.start(60)
 
     def _populate_popularity(self, standings: list, prior_map: dict = None):
         tbl = self._pop_tbl

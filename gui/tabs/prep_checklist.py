@@ -19,6 +19,37 @@ import gui.theme as theme
 from gui.worker_threads import DataLoadWorker
 
 
+def matchup_table(fmt: str) -> dict:
+    """{deck: {opponent: {"winrate", "matches"}}} with lower-case canonical names:
+    real results where there are any, the scraped MTGDecks table elsewhere."""
+    from analysis.archetypes import normalize as norm_arch
+    from analysis.win_rates import get_real_matchup_winrates
+    from gui.tabs.heatmap_tab import pool_real_matchups
+    from db.matchup_queries import get_matchup_matrix
+
+    def _low(m):
+        return {norm_arch(a).lower(): {norm_arch(b).lower(): v for b, v in o.items()}
+                for a, o in m.items()}
+    table = _low(get_matchup_matrix(fmt))
+    for a, o in _low(pool_real_matchups(
+            get_real_matchup_winrates(fmt, min_matches=5), norm_arch)).items():
+        table.setdefault(a, {}).update(o)
+    return table
+
+
+def matchup_vs(table: dict, mine: str, opp: str) -> tuple:
+    """(win rate or None, matches) for `mine` against `opp`, either way round."""
+    from analysis.archetypes import normalize as norm_arch
+    a, b = norm_arch(mine or "").lower(), norm_arch(opp or "").lower()
+    if b in table.get(a, {}):
+        e = table[a][b]
+        return e["winrate"], e.get("matches") or 0
+    if a in table.get(b, {}):
+        e = table[b][a]
+        return 1.0 - e["winrate"], e.get("matches") or 0
+    return None, 0
+
+
 def default_deck(decks: list):
     """The deck a prep screen should open on: the one selected in My Decks,
     unless that is not a full list (a 48-card ladder import was the default on
@@ -90,19 +121,20 @@ class PrepChecklistTab(QWidget):
 
         # "What should I register?" -- every saved deck of this format against
         # the field of the last 14 days, best first. Click a row to prep that deck.
-        self._reg = QTableWidget(0, 4)
+        self._reg = QTableWidget(0, 5)
         self._reg.setHorizontalHeaderLabels(
-            ["Your decks vs this field", "Win rate vs field", "Field with data", "Worst common matchup"])
+            ["Your decks vs this field", "Win rate vs field", "Field with data", "Worst common matchup", "Your record with it"])
         self._reg.horizontalHeaderItem(1).setToolTip(
             "Each matchup's win rate weighted by that deck's share of the last 14 days.\n"
             "A matchup with no results counts as 50%, so read it with the next column:\n"
             "under half of the field with data shows 'not enough data' instead of a number.\n"
-            "\u00b1 combines each matchup's 95% range (20 points for a matchup with no data), "
-            "weighted by field share. Decks whose ranges overlap are not really ranked.")
+            "\u00b1 is a rough range, not a formal interval: each matchup's sampling range weighted by "
+            "field share, plus an assumed 20 points either way for the share with no data. "
+            "Decks whose ranges overlap are not really ranked.")
         rh = self._reg.horizontalHeader()
         rh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         rh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        for c in (1, 2):
+        for c in (1, 2, 4):
             rh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
         self._reg.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._reg.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -204,16 +236,7 @@ class PrepChecklistTab(QWidget):
             # Real results first, the scraped MTGDecks table where there are none.
             # The lookup below is lower-case; the raw tables are not, so before
             # 2026-12-29 this column never found a single number.
-            from gui.tabs.heatmap_tab import pool_real_matchups
-            from db.matchup_queries import get_matchup_matrix
-
-            def _low(m):
-                return {norm_arch(a).lower(): {norm_arch(b).lower(): v for b, v in o.items()}
-                        for a, o in m.items()}
-            real = _low(get_matchup_matrix(fmt))
-            for a, o in _low(pool_real_matchups(
-                    get_real_matchup_winrates(fmt, min_matches=5), norm_arch)).items():
-                real.setdefault(a, {}).update(o)
+            real = matchup_table(fmt)
             personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
             plans = get_sb_plans(deck_id) if deck_id else []
             plans_by_opp = {norm_arch((p.get("opponent_archetype") or "")).lower(): p
@@ -227,14 +250,7 @@ class PrepChecklistTab(QWidget):
                 if opp_norm == a_norm:
                     continue
 
-                real_wr = None
-                sample = 0
-                if a_norm in real and opp_norm in real[a_norm]:
-                    entry = real[a_norm][opp_norm]
-                    real_wr, sample = entry["winrate"], entry.get("matches") or 0
-                elif opp_norm in real and a_norm in real[opp_norm]:
-                    entry = real[opp_norm][a_norm]
-                    real_wr, sample = 1.0 - entry["winrate"], entry.get("matches") or 0
+                real_wr, sample = matchup_vs(real, archetype, opp)
 
                 p = personal.get(opp_norm) or personal.get(opp) or {}
                 p_wr = p.get("wr")
@@ -263,15 +279,18 @@ class PrepChecklistTab(QWidget):
         if self._reg_fmt == fmt:
             return
         self._reg_fmt = fmt
-        ids = [(d.get("id"), d.get("name") or "(unnamed)") for d in self._decks
+        ids = [(d.get("id"), d.get("name") or "(unnamed)", d.get("archetype") or "") for d in self._decks
                if (d.get("format") or "").lower() == fmt.lower() and d.get("id")]
 
         def _do():
             from analysis.deck_ev import compute_deck_ev
             out = []
-            for did, name in ids:
+            from db.match_log import get_matchup_stats
+            for did, name, arch in ids:
                 try:
                     r = compute_deck_ev(did, format_name=fmt)
+                    mine = get_matchup_stats(arch, format_name=fmt).values() if arch else []
+                    r["own"] = (sum(m["wins"] for m in mine), sum(m["losses"] for m in mine))
                 except Exception:
                     continue
                 if not r.get("error"):
@@ -304,7 +323,10 @@ class PrepChecklistTab(QWidget):
             worst = QTableWidgetItem(
                 f"{bad['opponent']}  {bad['post_board_wr']:.0%}  ({bad['share']:.0%} of field)"
                 if bad else "\u2014")
-            for c, it in enumerate((n, e, cov, worst)):
+            w_own, l_own = r.get("own") or (0, 0)
+            own = QTableWidgetItem(f"{w_own}-{l_own}" if w_own + l_own else "\u2014")
+            own.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            for c, it in enumerate((n, e, cov, worst, own)):
                 if c in (1, 2):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._reg.setItem(ri, c, it)
@@ -467,6 +489,10 @@ def ev_range(r: dict) -> float:
             acc += (x["share"] / tot * half) ** 2
         else:
             blind += x["share"] / tot
+    # The decks too rare to be modelled row by row are unknown too (the rows above
+    # cover only the modelled slice: 72% "field with data" read as +/-2).
+    if r.get("observed_share") is not None:
+        blind = max(blind, 1.0 - r["observed_share"])
     return (acc + (0.20 * blind) ** 2) ** 0.5
 
 
