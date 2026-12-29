@@ -186,7 +186,7 @@ class MatchupSpreadCard(QFrame):
         if ones:
             w = sum(r["wins"] for r in ones)
             row = self._row(f"{len(ones)} other decks, 1 match each", w, len(ones) - w,
-                            w / len(ones), len(ones), None, "hover for the names", italic=True)
+                            w / len(ones), len(ones), None, "not a matchup read -- hover for the names", italic=True)
             row.setToolTip("\n".join(f"{r['opponent']}: {'win' if r['wins'] else 'loss'}" for r in ones))
             self._rows.insertWidget(self._rows.count() - 1, row)
         u = data["unknown"]

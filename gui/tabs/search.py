@@ -506,6 +506,20 @@ class SearchTab(QWidget):
         v.addWidget(self._deck_stack, 1)
         return w
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not getattr(self, "_seeded", False):     # open on the format's latest lists, not a blank page
+            self._seeded = True
+            from PyQt6.QtCore import QTimer
+            QTimer.singleShot(200, self._seed_deck_search)
+
+    def _seed_deck_search(self):
+        try:
+            if not self._deck_table.rowCount():
+                self._search_decks()
+        except Exception:       # never raise from a timer slot
+            pass
+
     def _search_decks(self):
         query = self._deck_q.text().strip()
         fmt   = self._deck_fmt.currentText()
@@ -655,6 +669,13 @@ class SearchTab(QWidget):
                     comp.setCaseSensitivity(_Qt.CaseSensitivity.CaseInsensitive)
                     comp.setFilterMode(_Qt.MatchFlag.MatchContains)
                     edit.setCompleter(comp)
+            # first fill: show the format's two most played decks against each other
+            if (len(names) > 1 and not getattr(self, "_h2h_seeded", False)
+                    and not self._h2h_a.text() and not self._h2h_b.text()):
+                self._h2h_seeded = True
+                self._h2h_a.setText(names[0])
+                self._h2h_b.setText(names[1])
+                self._run_h2h()
         except RuntimeError:        # the tab was closed before the deferred call ran
             pass
 
