@@ -197,8 +197,9 @@ ALIASES_ADDED_IN_CLEANUP = frozenset({
 
 @lru_cache(maxsize=1)
 def _bug_era_tables() -> tuple[dict, frozenset]:
-    from analysis.archetypes import ALIASES
-    aliases = {k: v for k, v in ALIASES.items() if k not in ALIASES_ADDED_IN_CLEANUP}
+    from analysis.archetypes import ALIASES, SPELLING_VARIANTS_2026_12_29
+    aliases = {k: v for k, v in ALIASES.items()
+               if k not in ALIASES_ADDED_IN_CLEANUP and k not in SPELLING_VARIANTS_2026_12_29}
     return aliases, frozenset(v for v in aliases.values() if v)
 
 

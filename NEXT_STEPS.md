@@ -15,7 +15,7 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 ## 12/29 -- Label repair + crosswalk by card similarity (shipped; follow-ups)
 - Report: `docs/reports/2026-12-29-crosswalk-by-card-similarity.md`. Tools: `python -m scripts.audit_label_colors`, `python -m scripts.repair_labels --format X [--commit]`.
 - **Follow-ups, in value order:**
-  1. Surfaces that read `decks.archetype` without `apply_crosswalk` (archetype detail, charts, average deck) still show `Boros Aggro` beside `Boros Energy` in Modern. Find them (`grep "d.archetype"` in `analysis/` and `gui/`) and route through the crosswalk, or store the crosswalked name.
+  1. DONE 12/29: `decks.archetype` stores the crosswalk name (upsert + `repair_labels --crosswalk`). Open from it: the Standard pair `Izzet Elementals` -> `Izzet Spellementals` looks wrong on stored decks (median cosine 0.21) -- owner-approved 12/03 from the matches side; check whether Melee's `Izzet Elementals` really is Spellementals and split the pair per source if so. Also decide whether `matches` should be rewritten too.
   2. Wrong label, right colors (27 Oculus lists as `Azorius Omniscience`; `Dimir Aggro` 2,249 in Standard is a mixed bag). Needs a signature-rule or vote that may override a fitting label; measure against source labels first.
   3. Tighten `config/archetypes/{modern,legacy,pauper}.txt` (loose matches), then add them to `RULE_FORMATS`.
   4. Crosswalk candidates below the bar, for a human eye: Standard `Simic Rhythm` / `Simic Ouroboroid` (0.964), Modern `Creatures Toolbox` -> `Bant Nadu` (0.949), Pioneer `Dimir Aggro` -> `Dimir Ninjas` (0.967). Legacy and Pauper have no crosswalk table yet.

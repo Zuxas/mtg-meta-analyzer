@@ -572,7 +572,11 @@ ALIASES = {
     'ww heroics': 'Mono White Heroic',
     'ww heroic': 'Mono White Heroic',
     'mono w heroic': 'Mono White Heroic',
+}
 
+# Kept as its own dict so code that reconstructs an older alias table can leave it
+# out (scripts/relabel_melee_history.py judges stored labels by the table of its day).
+SPELLING_VARIANTS_2026_12_29 = {
     # --- spelling variants of one name, generated 2026-12-29 ---
     # Same letters up to punctuation/spacing/plural AND mainboard cosine >= 0.80 in
     # every format both spellings appear in. Minority spelling -> majority spelling.
@@ -764,6 +768,7 @@ ALIASES = {
     "white weenies": "White Weenie",
     "wubg goryo": "W-U-B-G Goryo's",
 }
+ALIASES.update(SPELLING_VARIANTS_2026_12_29)
 
 # Reverse lookup: canonical -> canonical (so we don't change already-canonical names)
 # Signature card per archetype — used for scatter plot card art bubbles

@@ -13,6 +13,7 @@ A deck whose label already fits is never touched.
 
     python -m scripts.repair_labels --format standard            # dry run
     python -m scripts.repair_labels --format standard --commit   # back up the DB first
+    python -m scripts.repair_labels --format modern --crosswalk  # store crosswalk names (dry run)
 
 Every change is written to data/label_repairs/<format>-<timestamp>.csv
 (deck_id, old, new, rule, similarity) so a run can be reviewed or undone.
@@ -93,8 +94,45 @@ def plan(format_name, conn=None):
     return out
 
 
-def run(format_name, commit=False):
-    changes = plan(format_name)
+def crosswalk_plan(format_name, min_sim=0.5, conn=None):
+    """Decks stored under a crosswalk key -> the crosswalk name, for decks that
+    resemble the target's list (cosine to its mean mainboard vector >= min_sim).
+
+    The guard matters for names that meant something else years ago: 429 of
+    2,250 Modern `Urzatron` decks are not Eldrazi Tron (2026-12-29). Those keep
+    their stored name; the read-time crosswalk still pools them in standings."""
+    import numpy as np
+    from sklearn.preprocessing import normalize as l2
+
+    from analysis.label_crosswalk import CROSSWALK
+
+    table = CROSSWALK.get(format_name.lower()) or {}
+    if not table:
+        return []
+    idx = Index(format_name, conn)
+    labels = np.array([idx.label[i] for i in idx.ids])
+    out = []
+    for target in set(table.values()):
+        keys = [k for k, v in table.items() if v == target]
+        # the target's own decks, or -- when it has none stored yet -- its largest key
+        base = labels == target
+        if base.sum() < 5:
+            base = labels == max(keys, key=lambda k: int((labels == k).sum()))
+        if base.sum() < 5:
+            continue
+        centroid = l2(np.asarray(idx.X[base].mean(axis=0)))
+        for key in keys:
+            rows = np.where(labels == key)[0]
+            if not len(rows):
+                continue
+            sims = np.asarray(idx.X[rows] @ centroid.T).ravel()
+            out += [(idx.ids[r], key, target, "crosswalk", round(float(s), 3))
+                    for r, s in zip(rows, sims) if s >= min_sim]
+    return out
+
+
+def run(format_name, commit=False, crosswalk=False):
+    changes = crosswalk_plan(format_name) if crosswalk else plan(format_name)
     for (rule, old, new), n in Counter((r, o, w) for _, o, w, r, _ in changes).most_common(25):
         print(f"{n:6d}  {rule:6s} {old or '(empty)':28s} -> {new}")
     print(f"{format_name}: {len(changes)} labels {'changed' if commit else 'would change (add --commit)'}")
@@ -116,5 +154,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--format", required=True)
     ap.add_argument("--commit", action="store_true")
+    ap.add_argument("--crosswalk", action="store_true",
+                    help="instead: store the crosswalk name on decks that resemble the target")
     a = ap.parse_args()
-    run(a.format, a.commit)
+    run(a.format, a.commit, a.crosswalk)
