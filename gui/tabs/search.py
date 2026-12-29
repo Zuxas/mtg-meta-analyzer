@@ -1095,8 +1095,8 @@ def _format_h2h_html(a: str, b: str, fmt: str, data: dict, wr_map: dict) -> str:
         f'<h3 style="color:{AC}; margin:0 0 8px 0;">{a}  vs  {b}  ({fmt.upper()})</h3>',
         '<table style="border-collapse: collapse; margin-bottom: 12px;">',
         f'<tr><td style="padding-right:24px; font-size: 18px; color:{fav_color};">'
-        f'<b>{a}</b>: {a_wins}-{b_wins}-{ties} &nbsp;({a_wr*100:.0f}% win rate)</td>',
-        f'<td style="color:{conf_color}; font-size: 11px;">Confidence: {conf} ({total} shared events)</td></tr>',
+        f'<b>{a}</b> finished higher in {a_wins} of {total} shared events</td>',
+        f'<td style="color:{conf_color}; font-size: 11px;">Placings, not matches played against each other. Confidence: {conf}</td></tr>',
         '</table>',
     ]
 
