@@ -267,8 +267,6 @@ ALIASES = {
     "4cc goryo's":                    "Goryo's Vengeance",
 
     # --- Modern: Murktide (Dimir is canonical) ---
-    "izzet murktide":          "Dimir Murktide",
-    "grixis murktide":         "Dimir Murktide",
 
     # --- Modern: Affinity (Izzet is canonical) ---
     "affinity":                "Izzet Affinity",
@@ -312,8 +310,6 @@ ALIASES = {
     "orzhov 8-rack":           "8-Rack",
 
     # --- Modern: Birthing Ritual (Simic is canonical) ---
-    "abzan birthing ritual":   "Simic Birthing Ritual",
-    "jund birthing ritual":    "Simic Birthing Ritual",
 
     # --- Modern: Grinding Breach variants ---
     "esper grinding breach":   "Grinding Breach",
@@ -322,20 +318,9 @@ ALIASES = {
 
     # --- Standard: Pixie (Esper is canonical) ---
     "esper pixies":            "Esper Pixie",
-    "orzhov pixie":            "Esper Pixie",
-    "abzan pixie":             "Esper Pixie",
-    "jeskai pixie":            "Esper Pixie",
-    "mardu pixie":             "Esper Pixie",
-    "dimir pixie":             "Esper Pixie",
 
     # --- Standard: Cauldron (Izzet is canonical) ---
     "vivi cauldron":           "Izzet Cauldron",
-    "jeskai cauldron":         "Izzet Cauldron",
-    "golgari cauldron":        "Izzet Cauldron",
-    "sultai cauldron":         "Izzet Cauldron",
-    "temur cauldron":          "Izzet Cauldron",
-    "dimir cauldron":          "Izzet Cauldron",
-    "simic cauldron":          "Izzet Cauldron",
     "izzet vivi cauldron":     "Izzet Cauldron",
     "cauldron":                "Izzet Cauldron",
 
@@ -351,7 +336,6 @@ ALIASES = {
     "sultai beanstalk":        "Four-Color Beanstalk",
 
     # --- Standard: Spellementals fix ---
-    "dimir spellementals":     "Izzet Spellementals",
     "spellementals":           "Izzet Spellementals",
     "spellmental":             "Izzet Spellementals",
     "spellementals":           "Izzet Spellementals",
@@ -361,9 +345,6 @@ ALIASES = {
     "five-color rhythm":       "Simic Rhythm",
 
     # --- Standard: Convoke (small variants) ---
-    "simic convoke":           "Jeskai Convoke",
-    "izzet convoke":           "Jeskai Convoke",
-    "mono white convoke":      "Boros Convoke",
 
     # --- Standard: other consolidations ---
     "azorius midrange":        "Azorius Control",
@@ -380,14 +361,9 @@ ALIASES = {
     # docs/reports/2026-12-28-pioneer-greasefang-variants.md.
 
     # --- Pioneer: Sacrifice (Jund is canonical) ---
-    "rakdos sacrifice":        "Jund Sacrifice",
-    "golgari sacrifice":       "Jund Sacrifice",
 
     # --- Pioneer: Creativity (small variants) ---
-    "jund creativity":         "Izzet Creativity",
     "w-u-b-r-g indomitable creativity": "Izzet Creativity",
-    "rakdos creativity":       "Izzet Creativity",
-    "boros creativity":        "Izzet Creativity",
 
     # --- Pioneer consolidation (2026-12-28, #95; Claude+Tom reviewed) ---
     # Only the merges Claude and Tom AGREED on. Rejected/pending-audit cases
@@ -413,9 +389,6 @@ ALIASES = {
     # --- Legacy: Reanimator (Dimir is canonical) ---
     "w-u-b-g reanimator":      "Dimir Reanimator",
     "reanimator":              "Dimir Reanimator",
-    "jund reanimator":         "Dimir Reanimator",
-    "rakdos reanimator":       "Dimir Reanimator",
-    "golgari reanimator":      "Dimir Reanimator",
     "w-u-b-r-g reanimator":    "Dimir Reanimator",
     "colorless reanimator":    "Dimir Reanimator",
 
@@ -856,6 +829,14 @@ SIGNATURE_CARDS = {
     "Selesnya Bogles":     "Slippery Bogle",
 }
 
+# Color variants are different decks, not spellings (2026-12-29). 27 aliases that
+# folded one color name into another were removed: "izzet murktide" -> "Dimir
+# Murktide" had put 600 blue-red Modern lists under a black name; likewise
+# rakdos/golgari sacrifice -> Jund, jund/rakdos reanimator -> Dimir, the Cauldron,
+# Pixie, Creativity, Convoke, Birthing Ritual and Spellementals families. Do not
+# re-add them: a combined "family" view belongs in a rollup, not in ALIASES.
+# (Affinity, Bogles, Dredge, Elves, Neoform still fold; mostly-colorless or one
+# shell with splashes.)
 _CANONICAL_NAMES = {v for v in ALIASES.values() if v}
 
 

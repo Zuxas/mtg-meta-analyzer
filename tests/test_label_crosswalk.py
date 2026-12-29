@@ -131,7 +131,8 @@ def test_siblings_lists_every_stored_name_of_the_deck():
     names = X.siblings("Goryo's Vengeance", "modern")
     assert names[0] == "Goryo's Vengeance" and "Instant Reanimator" in names and "Esper Goryo" in names
     assert X.siblings("Esper Goryo", "modern")[:2] == ["Esper Goryo", "Goryo's Vengeance"]
-    assert X.siblings("Boros Energy", "modern") == ["Boros Energy"]
+    assert X.siblings("Living End", "modern") == ["Living End"]
+    assert X.siblings("Boros Aggro", "modern")[:2] == ["Boros Aggro", "Boros Energy"]   # 2026-12-29
     assert X.siblings("Goryo's Vengeance", "legacy") == ["Goryo's Vengeance"]
 
 

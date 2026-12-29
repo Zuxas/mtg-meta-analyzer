@@ -49,7 +49,9 @@ except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself
 - Live-DB writes: back up first, dry-run, then apply, then verify counts. Record the backup name in CHANGELOG.
 - Labels: write through `canonical_label` / `set_label_if_junk`; never replace a curated label.
 - `ALIASES` in `analysis/archetypes.py` is global across formats. A variant (Orzhov vs Abzan Greasefang) is not an alias.
-- A wrong label is worse than an empty one. Classifier backfills need a held-out accuracy number.
+- A wrong label is worse than an empty one. Classifier backfills need a held-out accuracy number AND a spot check on the decks they will actually change (held-out alone was 97% for a classifier that was half wrong there).
+- Dry-run and read every format's proposed changes before `--commit`; a step reviewed on Standard is not reviewed on Modern.
+- Color variants are different decks. Never alias one color name to another; merge synonyms through `label_crosswalk.CROSSWALK` (read-time, per format).
 - Tests must not open modals or touch the live DB (`tests/conftest.py` guards both).
 
 ## PowerShell gotchas (Desktop Commander)
@@ -64,3 +66,4 @@ except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself
 - 2026-12-29: added `scripts/audit_label_colors.py` (16.6% of Standard/MTGTop8 color-named labels fail); applied the 13 pending alias renames to the live DB; backfill runner reads suspect events first.
 - 2026-12-29: measured stored-vs-source disagreements; policy = source wins only on empty or wrong-color labels (`--fill-empty`, `--fix-colors`). Fill runs about 3 s/event, about 18 h total; check `C:\mtg-shots\_srcfill.log`.
 - 2026-12-29: merged 186 spelling-variant labels (cosine-gated, 1,029 decks; Izzet Lesson -> Izzet Lessons was 530 Standard decks). Method: letters-only key + card-vector cosine >= 0.80.
+- 2026-12-29: built `analysis/card_knn.py` + `scripts/repair_labels.py`; relabeled 7,914 unlabeled/color-wrong decks; crosswalk +68 pairs by card cosine (Modern Boros Energy 4,187 -> 7,956); removed 27 color-folding aliases. Color-wrong Standard labels 16.9% -> 3.3%.

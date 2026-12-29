@@ -169,7 +169,10 @@ def test_reference_output_modern_2025_10_to_2026_06():
         pytest.skip("no Modern match rows in the reference window")
 
     expected = {  # archetype: (field%, top8%, conv, matchWR%, n) per the doc
-        "Boros Energy":      (9.63, 12.50, 1.30, 53.5, 8074),
+        # Re-pinned 2026-12-29: the crosswalk now reads Modern "Boros Aggro" / "Boros" as
+        # Boros Energy (card cosine 0.977 / 0.982), adding their match seats. Was
+        # (9.63, 12.50, 1.30, 53.5, 8074).
+        "Boros Energy":      (9.89, 12.39, 1.25, 53.4, 8346),
         "Jeskai Blink":      (8.27,  5.90, 0.71, 50.5, 6746),
         "Izzet Prowess":     (8.04,  7.90, 0.98, 49.3, 6125),
         "Izzet Affinity":    (7.00,  9.20, 1.31, 52.6, 5631),

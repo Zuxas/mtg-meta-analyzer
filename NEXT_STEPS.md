@@ -12,6 +12,16 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 - Unknown: which code wrote the wrong labels (candidates: scraper KNN fallback at 0.6, an old `classify_unknown_decks --apply`). Scraper fallback is now removed.
 - KNN is not trusted for writing labels until re-validated on clean labels with a nearest-neighbour distance gate.
 
+## 12/29 -- Label repair + crosswalk by card similarity (shipped; follow-ups)
+- Report: `docs/reports/2026-12-29-crosswalk-by-card-similarity.md`. Tools: `python -m scripts.audit_label_colors`, `python -m scripts.repair_labels --format X [--commit]`.
+- **Follow-ups, in value order:**
+  1. Surfaces that read `decks.archetype` without `apply_crosswalk` (archetype detail, charts, average deck) still show `Boros Aggro` beside `Boros Energy` in Modern. Find them (`grep "d.archetype"` in `analysis/` and `gui/`) and route through the crosswalk, or store the crosswalked name.
+  2. Wrong label, right colors (27 Oculus lists as `Azorius Omniscience`; `Dimir Aggro` 2,249 in Standard is a mixed bag). Needs a signature-rule or vote that may override a fitting label; measure against source labels first.
+  3. Tighten `config/archetypes/{modern,legacy,pauper}.txt` (loose matches), then add them to `RULE_FORMATS`.
+  4. Crosswalk candidates below the bar, for a human eye: Standard `Simic Rhythm` / `Simic Ouroboroid` (0.964), Modern `Creatures Toolbox` -> `Bant Nadu` (0.949), Pioneer `Dimir Aggro` -> `Dimir Ninjas` (0.967). Legacy and Pauper have no crosswalk table yet.
+  5. Put card_knn in the scrapers for decks that arrive unlabeled (replacing the removed embedding fallback), once the Index is cached.
+  6. The old `analysis/knn_classifier.py` embedding KNN is now used only by Deck Analyzer / Simulate auto-classify (`hybrid_classify`); switch those to card_knn too.
+
 ## 12/29 -- Spelling variants (186 merged; leftovers)
 - Report: `docs/reports/2026-12-29-spelling-variant-merge.md`. Leftovers: non-ASCII junk characters in labels (fix in `pre_normalize`: strip zero-width chars, replacement chars, trailing `?`/`!`/dagger), `Mono U/W/B/R/G <name>` singletons (expand the letter in `_fix_mono_prefix`), truncated `...` names.
 - After the source-label fill finishes, repeat the variant scan: newly labeled decks will add spellings.

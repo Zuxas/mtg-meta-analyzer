@@ -621,3 +621,12 @@ archetypes:
         minCopies: 3
       - name: "Godless Shrine"
         minCopies: 3
+
+  # 2026-12-29: about 590 Standard decks play this shell and none carried its name
+  # (318 stored as Izzet Cauldron, 222 unlabeled, 27 as Azorius Omniscience).
+  - name: Azorius Oculus
+    signatureCards:
+      - name: Abhorrent Oculus
+        minCopies: 3
+      - name: Helping Hand
+        minCopies: 3
