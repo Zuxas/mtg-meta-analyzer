@@ -232,6 +232,11 @@ class SegmentedControl(QFrame):
             b = QPushButton(opt)
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
+            # Never shrink a segment below its label (QPushButton can otherwise
+            # be squeezed by a crowded row and clip its text). Width = text +
+            # the QSS left/right padding (SPACE_MD each side).
+            b.setMinimumWidth(b.fontMetrics().horizontalAdvance(opt)
+                              + 2 * theme.SPACE_MD)
             self._group.addButton(b)
             self._buttons[opt] = b
             lay.addWidget(b)

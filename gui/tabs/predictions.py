@@ -1,25 +1,39 @@
 """
-Tab — Predictions
-  Table of recent predictions with status (pending / correct / wrong)
-  Generate Predictions button, Validate button, accuracy summary
+Tab - Predictions
+  Table of recent predictions with status (pending / correct / wrong),
+  Generate + Validate actions, and per-signal accuracy KPIs.
+
+Rebuilt to docs/UI_DESIGN_CONTRACT.md: analytics archetype
+(header -> filters -> KPIs -> content) with the page state contract
+(awaiting-input / loading / results / no-results / error). Behavior,
+queries and worker wiring are unchanged from the pre-revamp tab.
 """
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QTableWidget, QTableWidgetItem, QHeaderView, QComboBox,
-    QFrame, QCheckBox,
+    QCheckBox, QStackedWidget,
 )
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QFont
+from PyQt6.QtGui import QColor
 
 from gui.worker_threads import DataLoadWorker
+from gui.widgets.kit import SegmentedControl, KpiStrip
 import gui.theme as theme
 from gui.icons_util import btn_icon
+
+
+# Segmented-control label -> value passed to the analysis layer.
+_FORMATS = [("Standard", "standard"), ("Pioneer", "pioneer"),
+            ("Modern", "modern"), ("Legacy", "legacy"), ("All", "all")]
+# Accuracy cards: overall + the documented prediction types.
+_TYPE_CARDS = [("overall", "Overall"), ("top_meta", "Top Meta"),
+               ("trending_up", "Trending Up"), ("trending_down", "Trending Down")]
 
 
 class PredictionsTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._workers = []
+        self._loaded_once = False
         self._build_ui()
 
     def cleanup(self):
@@ -28,41 +42,65 @@ class PredictionsTab(QWidget):
             stop_worker(w)
         self._workers.clear()
 
+    def showEvent(self, e):
+        # Load existing predictions the first time the tab is shown, so it
+        # opens to real content (or a proper awaiting-input state) instead of
+        # a blank table.
+        super().showEvent(e)
+        if not self._loaded_once:
+            self._loaded_once = True
+            self._load()
+
     def _build_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
-        layout.setSpacing(theme.SPACE_SM)
+        layout.setContentsMargins(theme.SPACE_LG, theme.SPACE_LG,
+                                  theme.SPACE_LG, theme.SPACE_LG)
+        layout.setSpacing(theme.SPACE_MD)
 
-        # ── Controls ──────────────────────────────────────────────────
+        # -- Header: title + status + page-level refresh --------------------
+        header = QHBoxLayout()
+        title = QLabel("Predictions")
+        title.setStyleSheet(theme.h1_style())
+        header.addWidget(title)
+        header.addStretch()
+        self._status = QLabel("")
+        self._status.setStyleSheet(f"color: {theme.TEXT_DIM}; background: transparent;")
+        header.addWidget(self._status)
+        self._refresh_btn = QPushButton(btn_icon("refresh"), "Refresh")
+        self._refresh_btn.setStyleSheet(theme.btn_secondary())
+        self._refresh_btn.clicked.connect(self._load)
+        header.addWidget(self._refresh_btn)
+        layout.addLayout(header)
+
+        # -- Filters + generate/validate actions ----------------------------
         ctrl = QHBoxLayout()
         ctrl.setSpacing(theme.SPACE_SM)
 
-        ctrl.addWidget(QLabel("Format:"))
-        self._fmt = QComboBox()
-        self._fmt.addItems(["standard", "pioneer", "modern", "legacy", "all"])
-        self._fmt.setFixedWidth(120)
+        self._fmt = SegmentedControl([lbl for lbl, _ in _FORMATS], current="Standard")
+        self._fmt.valueChanged.connect(lambda _v: self._load())
         ctrl.addWidget(self._fmt)
 
-        ctrl.addWidget(QLabel("Timeframe:"))
         self._weeks = QComboBox()
         for label, weeks in theme.TIMEFRAME_OPTIONS:
             if weeks is None:
-                continue  # skip All Time — predictions need a bounded window
+                continue  # predictions need a bounded window; no All Time
             self._weeks.addItem(label, weeks)
-        # default to 4 weeks
         idx = self._weeks.findData(4)
         if idx >= 0:
             self._weeks.setCurrentIndex(idx)
-        self._weeks.setFixedWidth(110)
+        self._weeks.setFixedWidth(96)
         self._weeks.setToolTip(
-            "How many weeks of recent meta data to use when generating predictions"
+            "Weeks of recent meta data used when generating predictions"
         )
         ctrl.addWidget(self._weeks)
 
         self._pending_only = QCheckBox("Pending only")
+        self._pending_only.toggled.connect(lambda _c: self._load())
         ctrl.addWidget(self._pending_only)
 
-        self._gen_btn = QPushButton(btn_icon("analyze"), "Generate Predictions")
+        ctrl.addStretch()
+
+        self._gen_btn = QPushButton(btn_icon("analyze"), "Generate")
         self._gen_btn.setStyleSheet(theme.btn_primary())
         self._gen_btn.clicked.connect(self._generate)
         ctrl.addWidget(self._gen_btn)
@@ -71,43 +109,20 @@ class PredictionsTab(QWidget):
         self._val_btn.setStyleSheet(theme.btn_success())
         self._val_btn.clicked.connect(self._validate)
         ctrl.addWidget(self._val_btn)
-
-        self._refresh_btn = QPushButton(btn_icon("refresh"), "Refresh")
-        self._refresh_btn.setStyleSheet(theme.btn_secondary())
-        self._refresh_btn.clicked.connect(self._load)
-        ctrl.addWidget(self._refresh_btn)
-
-        self._status = QLabel("")
-        ctrl.addWidget(self._status)
-        ctrl.addStretch()
         layout.addLayout(ctrl)
 
-        # ── How this works ────────────────────────────────────────────
-        info = QFrame()
-        info.setStyleSheet(
-            f"background: {theme.PANEL}; border: 1px solid {theme.BORDER};"
-            " border-radius: 4px; padding: 4px;"
-        )
-        info_lbl = QLabel(
-            "<b>How predictions work:</b> Each week the system auto-generates forecasts "
-            "from recent meta trends. <b>top_meta</b> = expected to rank in the top archetypes; "
-            "<b>trending_up</b> = expected to gain meta share; "
-            "<b>trending_down</b> = expected to decline. "
-            "After the target week passes, click <i>Validate</i> to score them against "
-            "actual results. Accuracy is tracked per prediction type so you can see "
-            "which signals are most reliable."
-        )
-        info_lbl.setWordWrap(True)
-        info_lbl.setStyleSheet(
-            f"color: {theme.TEXT_DIM}; font-size: 11px; border: none; background: transparent;"
-        )
-        QVBoxLayout(info).addWidget(info_lbl)
-        layout.addWidget(info)
+        # -- Accuracy KPIs (which signals to trust) -------------------------
+        self._kpis = KpiStrip(_TYPE_CARDS)
+        layout.addWidget(self._kpis)
 
-        # ── Prediction table ──────────────────────────────────────────
+        # -- Content: results table / empty state (stacked) -----------------
         self._table = QTableWidget(0, 6)
         self._table.setHorizontalHeaderLabels(
             ["Archetype", "Type", "Predicted", "Target Week", "Actual", "Correct"]
+        )
+        self._table.horizontalHeaderItem(1).setToolTip(
+            "top_meta = expected top archetype  |  trending_up = gaining share  |  "
+            "trending_down = declining"
         )
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -116,28 +131,32 @@ class PredictionsTab(QWidget):
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.setAlternatingRowColors(True)
         self._table.verticalHeader().setVisible(False)
-        layout.addWidget(self._table, 1)
 
-        # ── Accuracy summary bar ──────────────────────────────────────
-        summary = QFrame()
-        summary.setFixedHeight(60)
-        summary.setStyleSheet(
-            "border: 1px solid #2d2e3f; border-radius: 4px; padding: 6px;"
+        self._empty = theme.empty_state_label(
+            "No predictions yet",
+            "Pick a format and click <b>Generate</b> to forecast the meta from "
+            "recent trends, then <b>Validate</b> after the target week to score "
+            "them.<br><br>"
+            "<b>top_meta</b> = expected top archetype &nbsp;&middot;&nbsp; "
+            "<b>trending_up</b> = gaining share &nbsp;&middot;&nbsp; "
+            "<b>trending_down</b> = declining"
         )
-        sv = QHBoxLayout(summary)
-        self._accuracy_lbl = QLabel("Accuracy: \u2014 (no validated predictions yet)")
-        self._accuracy_lbl.setFont(QFont("Arial", 11))
-        self._accuracy_lbl.setStyleSheet("border: none;")
-        sv.addWidget(self._accuracy_lbl)
-        sv.addStretch()
-        layout.addWidget(summary)
+
+        self._stack = QStackedWidget()
+        self._stack.addWidget(self._table)   # 0 = results
+        self._stack.addWidget(self._empty)   # 1 = awaiting-input / no-results
+        self._stack.setCurrentIndex(1)
+        layout.addWidget(self._stack, 1)
 
     # ------------------------------------------------------------------
     # Actions
     # ------------------------------------------------------------------
 
+    def _fmt_value(self) -> str:
+        return (self._fmt.value() or "Standard").lower()
+
     def _generate(self):
-        fmt = self._fmt.currentText()
+        fmt = self._fmt_value()
         weeks = self._weeks.currentData() or 4
         self._status.setText("Generating predictions\u2026")
         self._gen_btn.setEnabled(False)
@@ -162,7 +181,7 @@ class PredictionsTab(QWidget):
         self._workers.append(w)
 
     def _validate(self):
-        fmt = self._fmt.currentText()
+        fmt = self._fmt_value()
         self._status.setText("Validating\u2026")
         self._val_btn.setEnabled(False)
 
@@ -186,7 +205,7 @@ class PredictionsTab(QWidget):
         self._workers.append(w)
 
     def _load(self):
-        fmt     = self._fmt.currentText()
+        fmt     = self._fmt_value()
         pending = self._pending_only.isChecked()
 
         def _do():
@@ -201,7 +220,7 @@ class PredictionsTab(QWidget):
 
         w = DataLoadWorker(_do)
         w.result.connect(_show)
-        w.error.connect(lambda e: self._status.setText(f"Load error: {e}"))
+        w.error.connect(lambda e: self._status.setText(theme.friendly_error(e)))
         w.start()
         self._workers.append(w)
 
@@ -212,12 +231,9 @@ class PredictionsTab(QWidget):
     def _populate(self, predictions):
         self._table.setRowCount(0)
         if not predictions:
-            # Empty-state coaching: what this is / how to get data
-            self._status.setText(
-                "No predictions logged yet — click Generate Predictions "
-                "to forecast the meta, then Validate after the target week."
-            )
+            self._stack.setCurrentIndex(1)  # awaiting-input / no-results
             return
+        self._stack.setCurrentIndex(0)
         self._table.setRowCount(len(predictions))
         for row, p in enumerate(predictions):
             arch       = p.get("archetype", "")
@@ -247,31 +263,25 @@ class PredictionsTab(QWidget):
 
             if correct is None:
                 ci = QTableWidgetItem("pending")
-                ci.setForeground(QColor("#888888"))
+                ci.setForeground(QColor(theme.DRAW))
             elif correct:
                 ci = QTableWidgetItem("\u2713 correct")
-                ci.setForeground(QColor("#3cb44b"))
+                ci.setForeground(QColor(theme.WIN))
             else:
                 ci = QTableWidgetItem("\u2717 wrong")
-                ci.setForeground(QColor("#e6194b"))
+                ci.setForeground(QColor(theme.LOSS))
             self._table.setItem(row, 5, ci)
 
     def _show_accuracy(self, report):
-        if not report:
-            self._accuracy_lbl.setText("Accuracy: \u2014 (no validated predictions yet)")
-            return
-        overall = report.get("overall", {})
-        acc     = overall.get("accuracy")
-        total   = overall.get("total", 0)
-        correct = overall.get("correct", 0)
-
-        if acc is not None and total > 0:
-            parts = [f"Overall: {acc:.1%}  ({correct}/{total})"]
-            for k, v in report.items():
-                if k != "overall" and isinstance(v, dict) and v.get("total", 0) > 0:
-                    parts.append(
-                        f"{k}: {v.get('accuracy', 0):.1%} ({v.get('correct',0)}/{v.get('total',0)})"
-                    )
-            self._accuracy_lbl.setText("  |  ".join(parts))
-        else:
-            self._accuracy_lbl.setText("Accuracy: \u2014 (no validated predictions yet)")
+        report = report or {}
+        for key, _label in _TYPE_CARDS:
+            v = report.get(key)
+            v = v if isinstance(v, dict) else {}
+            acc = v.get("accuracy")
+            total = v.get("total", 0)
+            correct = v.get("correct", 0)
+            if acc is not None and total > 0:
+                tone = "win" if acc >= 0.6 else "loss" if acc < 0.4 else "neutral"
+                self._kpis.set(key, f"{acc:.0%}", f"{correct}/{total}", tone=tone)
+            else:
+                self._kpis.set(key, "\u2014", "no data")
