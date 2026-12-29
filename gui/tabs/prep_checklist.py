@@ -126,6 +126,21 @@ class PrepChecklistTab(QWidget):
             self._deck_combo.addItem(label)
         self._deck_combo.blockSignals(False)
 
+    def showEvent(self, event):
+        """Open on the deck the user is working on instead of an empty table:
+        the one selected in My Decks, else the first saved deck."""
+        super().showEvent(event)
+        if self._current_deck is None and self._decks and self._deck_combo.currentIndex() <= 0:
+            idx = 1
+            try:
+                from gui.state import UIState
+                from gui.state_keys import MY_DECKS_SELECTED_DECK_ID
+                want = UIState.instance().get(MY_DECKS_SELECTED_DECK_ID)
+                idx = next((i + 1 for i, d in enumerate(self._decks) if d.get("id") == want), 1)
+            except Exception:
+                pass
+            self._deck_combo.setCurrentIndex(idx)
+
     def _on_deck_changed(self, idx: int):
         if idx <= 0 or idx - 1 >= len(self._decks):
             self._current_deck = None

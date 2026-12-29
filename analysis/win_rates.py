@@ -252,6 +252,69 @@ def _fetch_appearances(conn, archetype, format_name=None, event_type=None,
                               unique_player_decks=unique_player_decks)
 
 
+def _est_record_totals(rows):
+    """(estimated wins, estimated losses) summed over appearance rows."""
+    w = l = 0
+    for r in rows:
+        a, b, _ = _estimate_record(r["placement"], r["event_type"], r["max_placement"])
+        w += a
+        l += b
+    return w, l
+
+
+def _centered(raw, field_w, field_l):
+    """An archetype's estimated win rate, re-based so the field average is 50%.
+
+    The raw estimate is the record of decks that made the published results --
+    an MTGO league list is 5-0 by definition -- so every archetype read 60-75%
+    and all of them were "Pillar" (Standard dashboard, 2026-12-29). The same
+    survivorship lifts every deck about equally, so what carries information is
+    the gap to the field's own estimate. 50% + that gap is on the scale a
+    player expects and lines up with real match win rates."""
+    total = field_w + field_l
+    if raw is None or not total:
+        return raw
+    return round(min(max(0.5 + raw - field_w / total, 0.0), 1.0), 3)
+
+
+_FIELD_ROWS_CACHE: dict = {}
+
+
+def _field_rows(format_name, event_type, since, until, include_archive):
+    """Every deck's (date, placement, event_type, max_placement) in the window --
+    the field an archetype trend is centered against. Cached for 2 minutes: a
+    chart asks for a dozen archetype trends over the same window."""
+    import time
+    key = (format_name, event_type, _dt_to_db_str(since), _dt_to_db_str(until), include_archive)
+    hit = _FIELD_ROWS_CACHE.get(key)
+    if hit and time.time() - hit[0] < 120:
+        return hit[1]
+    q = """
+        SELECT e.date, d.placement, e.event_type,
+               (SELECT MAX(d2.placement) FROM decks d2 WHERE d2.event_id = e.id) AS max_placement
+        FROM decks d JOIN events e ON e.id = d.event_id
+        WHERE 1=1
+    """
+    fc, params = format_clause(format_name, "e.format")
+    q += fc
+    if event_type:
+        q += " AND e.event_type = ?"
+        params.append(event_type)
+    if since:
+        q += f" AND {_DATE_KEY} >= ?"
+        params.append(_dt_to_db_str(since))
+    if until:
+        q += f" AND {_DATE_KEY} <= ?"
+        params.append(_dt_to_db_str(until))
+    conn = get_combined_connection(include_archive=include_archive)
+    try:
+        rows = [(_parse_date(r["date"]), r) for r in conn.execute(q, params).fetchall()]
+    finally:
+        conn.close()
+    _FIELD_ROWS_CACHE[key] = (time.time(), rows)
+    return rows
+
+
 def _aggregate_appearances(rows):
     if not rows:
         return None
@@ -486,11 +549,16 @@ def get_meta_standings(format_name="standard", event_type=None,
         arch = field_label(row["archetype"], fmt)
         arch_rows[(arch, fmt) if _all_fmts else arch].append(row)
 
+    field_w, field_l = _est_record_totals(all_rows)
     results = []
     for key, rows in arch_rows.items():
         if len(rows) < min_appearances:
             continue
         stats = _aggregate_appearances(rows)
+        stats["est_match_winpct_raw"] = stats["est_match_winpct"]
+        stats["est_match_winpct"] = _centered(stats["est_match_winpct"], field_w, field_l)
+        stats["est_note"] = ("Estimated from placements, re-based so the field average is 50% "
+                             "-- not actual match records")
         if _all_fmts:
             arch, fmt = key
             stats["archetype"] = f"{arch} ({fmt.capitalize()})"
@@ -821,6 +889,7 @@ def get_archetype_trend(archetype, format_name="standard", weeks=8,
         num_buckets  = min(span_weeks, weeks if weeks is not None else span_weeks)
         bucket_delta = timedelta(weeks=1)
 
+    field = _field_rows(format_name, event_type, since, until, include_archive)
     weekly = []
     for w in range(num_buckets):
         bucket_end   = window_end - bucket_delta * w
@@ -841,6 +910,10 @@ def get_archetype_trend(archetype, format_name="standard", weeks=8,
             continue
 
         stats = _aggregate_appearances(bucket_rows) if bucket_rows else None
+        if stats:
+            fw, fl = _est_record_totals(
+                r for d, r in field if d and bucket_start <= d < bucket_end)
+            stats["est_match_winpct"] = _centered(stats["est_match_winpct"], fw, fl)
         weekly.append({
             "week_start":            bucket_start.strftime("%Y-%m-%d"),
             "week_end":              bucket_end.strftime("%Y-%m-%d"),
