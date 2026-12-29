@@ -75,15 +75,50 @@ def _next_week_start(dt=None):
 
 
 def _get_meta_snapshot(format_name, since=None, until=None):
-    """Pull current meta standings for prediction signal generation."""
+    """Pull current meta standings for prediction signal generation.
+
+    The raw standings can split one archetype across label variants
+    (``Izzet Lessons`` / ``Izzet Lesson``) and include malformed/junk labels
+    that briefly rank high in a sparse window -- both poison the top-meta
+    pick. Collapse by canonical label and drop junk here (predictions only;
+    the shared get_meta_standings is left untouched).
+    """
     from analysis.win_rates import get_meta_standings
-    return get_meta_standings(
+    rows = get_meta_standings(
         format_name=format_name,
         min_appearances=3,
-        top=20,
+        top=60,
         since=since,
         until=until,
     )
+    return _clean_standings(rows)
+
+
+def _clean_standings(rows):
+    """Canonical-merge standings and drop junk labels; re-sort by plays."""
+    from analysis.archetypes import canonical_label, is_junk
+    merged = {}
+    for s in rows:
+        raw = s.get("archetype") or ""
+        if is_junk(raw):
+            continue
+        canon = canonical_label(raw)
+        if is_junk(canon):
+            continue
+        cur = merged.get(canon)
+        apps = s.get("appearances") or 0
+        if cur is None:
+            d = dict(s); d["archetype"] = canon
+            merged[canon] = d
+        else:
+            # sum volume; keep the dominant member's rate fields
+            if apps > (cur.get("appearances") or 0):
+                cur.update({k: s.get(k) for k in ("avg_points", "est_match_winpct", "top8_rate")})
+            cur["appearances"] = (cur.get("appearances") or 0) + apps
+            if "meta_share" in cur or "meta_share" in s:
+                cur["meta_share"] = (cur.get("meta_share") or 0) + (s.get("meta_share") or 0)
+    out = sorted(merged.values(), key=lambda d: d.get("appearances") or 0, reverse=True)
+    return out[:20]
 
 
 def _get_trend_snapshot(archetype, format_name, weeks=4):

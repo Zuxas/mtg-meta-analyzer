@@ -10,6 +10,22 @@ import sqlite3
 import pytest
 from analysis import predictions as P
 
+
+def test_clean_standings_drops_junk_and_merges_canonical():
+    rows = [
+        {"archetype": "Mono Red Aggro", "appearances": 30, "meta_share": 0.08},
+        {"archetype": "Red Deck Wins", "appearances": 12, "meta_share": 0.03},  # -> Mono Red Aggro
+        {"archetype": "", "appearances": 99, "meta_share": 0.5},                # junk, dropped
+        {"archetype": "Izzet Prowess", "appearances": 20, "meta_share": 0.05},
+    ]
+    out = P._clean_standings(rows)
+    names = [s["archetype"] for s in out]
+    assert "" not in names and all(n.strip() for n in names)       # junk dropped
+    assert names.count("Mono Red Aggro") == 1                       # merged, not split
+    mra = next(s for s in out if s["archetype"] == "Mono Red Aggro")
+    assert mra["appearances"] == 42                                 # 30 + 12 summed
+    assert out[0]["archetype"] == "Mono Red Aggro"                  # re-sorted by plays
+
 # 15 canned standings. Index 0 and 1 BOTH canonicalize to "Mono Red Aggro"
 # ("red deck wins" is an existing alias) -> tests intra-run dedup in top_meta.
 _STANDINGS = (
