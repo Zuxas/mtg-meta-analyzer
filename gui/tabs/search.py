@@ -334,6 +334,26 @@ class _DeckDetailDialog(QDialog):
 # Main Search Tab
 # ---------------------------------------------------------------------------
 
+def real_record_html(a: str, b: str, real) -> str:
+    """The line a player wants first: matches played between the two decks.
+    `real` = (win rate of a, matches, 'real' | 'mtgdecks') or None."""
+    if not real:
+        return (f'<p style="color:{theme.TEXT_DIM}">No matches between {a} and {b} on file; '
+                f'the placings below are all there is.</p>')
+    wr, n, src = real
+    from analysis.wilson import wilson_bounds
+    wins = round(wr * n)
+    lo, hi = wilson_bounds(wins, n)
+    where = ("tournament match results" if src == "real"
+             else "the MTGDecks win-rate table (paper and online pooled)")
+    color = theme.TEXT if lo <= 0.5 <= hi else (theme.WIN if wr > 0.5 else theme.LOSS)
+    return (f'<p style="font-size:18px; color:{color}; margin:0 0 2px 0;"><b>{a}</b> won {wins} of {n} '
+            f'matches against {b}: {wr:.0%}</p>'
+            f'<p style="color:{theme.TEXT_DIM}; margin:0 0 12px 0;">Likely range {lo:.0%}-{hi:.0%}'
+            + ("" if not (lo <= 0.5 <= hi) else ", which includes 50%: no clear favourite")
+            + f'. From {where}, all dates on file.</p><hr>')
+
+
 class SearchTab(QWidget):
     def __init__(self, parent=None, on_simulate=None):
         """
@@ -774,11 +794,21 @@ class SearchTab(QWidget):
             # Also fetch meta standings for context / fallback
             standings = get_meta_standings(fmt, top=60, since=since)
             wr_map = {s["archetype"].lower(): s["est_match_winpct"] for s in standings}
-            return {"h2h": h2h, "wr_map": wr_map}
+            real = None
+            try:        # matches actually played between the two, all results on file
+                from gui.tabs.prep_checklist import matchup_table, matchup_vs, matchup_src
+                table = matchup_table(fmt)
+                wr, n = matchup_vs(table, a, b)
+                if wr is not None and n:
+                    real = (wr, n, matchup_src(table, a, b))
+            except Exception:
+                pass
+            return {"h2h": h2h, "wr_map": wr_map, "real": real}
 
         def _show(data):
             self._h2h_result.setHtml(
-                _format_h2h_html(a, b, fmt, data["h2h"], data["wr_map"])
+                real_record_html(a, b, data.get("real"))
+                + _format_h2h_html(a, b, fmt, data["h2h"], data["wr_map"])
             )
 
         w = DataLoadWorker(_do)

@@ -89,7 +89,7 @@ class GauntletTab(QWidget):
         hdr = self._table.horizontalHeader()
         for c in (C_TEST, C_SHARE, C_WEIGHT, C_PCT):
             hdr.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
-        hdr.setSectionResizeMode(C_ARCH, QHeaderView.ResizeMode.Interactive)
+        hdr.setSectionResizeMode(C_ARCH, QHeaderView.ResizeMode.ResizeToContents)   # names were cut to 'Dimir ...'
         hdr.setSectionResizeMode(C_LIST, QHeaderView.ResizeMode.Stretch)
         hdr.setSectionResizeMode(C_WARN, QHeaderView.ResizeMode.Stretch)
         self._table.itemChanged.connect(self._on_item_changed)
