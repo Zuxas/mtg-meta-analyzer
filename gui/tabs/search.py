@@ -636,6 +636,28 @@ class SearchTab(QWidget):
     # Head-to-Head  (rewritten — rich HTML + My Deck vs Field)
     # ======================================================================
 
+    def _h2h_fill_names(self, fmt: str):
+        try:
+            from PyQt6.QtCore import Qt as _Qt
+            from PyQt6.QtWidgets import QCompleter
+            from analysis.win_rates import get_meta_standings
+            from datetime import datetime, timedelta
+            names = [r["archetype"] for r in get_meta_standings(        # recent window: fast, and current names
+                fmt, top=150, min_appearances=2, since=datetime.now() - timedelta(days=120))]
+        except Exception:
+            names = []
+        try:
+            for edit, example in ((self._h2h_a, names[0] if names else "Boros Energy"),
+                                  (self._h2h_b, names[1] if len(names) > 1 else "Azorius Control")):
+                edit.setPlaceholderText(f"e.g. {example}")
+                if names:
+                    comp = QCompleter(names, edit)
+                    comp.setCaseSensitivity(_Qt.CaseSensitivity.CaseInsensitive)
+                    comp.setFilterMode(_Qt.MatchFlag.MatchContains)
+                    edit.setCompleter(comp)
+        except RuntimeError:        # the tab was closed before the deferred call ran
+            pass
+
     def _build_h2h_tab(self):
         w = QWidget()
         v = QVBoxLayout(w)
@@ -678,6 +700,11 @@ class SearchTab(QWidget):
         self._h2h_fmt.addItems(["standard", "pioneer", "modern", "legacy"])
         self._h2h_fmt.setFixedWidth(110)
         row.addWidget(self._h2h_fmt)
+        # Names had to be typed exactly, with Modern examples shown for Standard:
+        # complete from the chosen format's own decks and use its top two as examples.
+        self._h2h_fmt.currentTextChanged.connect(self._h2h_fill_names)
+        from PyQt6.QtCore import QTimer                      # after startup, not during it
+        QTimer.singleShot(2500, lambda: self._h2h_fill_names(self._h2h_fmt.currentText()))
 
         self._h2h_tf = QComboBox()
         for label, _ in theme.TIMEFRAME_OPTIONS:

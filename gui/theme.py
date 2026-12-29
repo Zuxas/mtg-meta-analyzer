@@ -155,7 +155,47 @@ def color_identity(name: str) -> str:
     for kw, ci in sorted(_GUILD_COLORS.items(), key=lambda x: -len(x[0])):
         if kw in nl:
             return ci
-    return ""
+    return _colors_from_decks(name)
+
+
+_DECK_COLORS: dict = {}
+
+
+def _colors_from_decks(name: str) -> str:
+    """Colors of a deck whose name states none ("Superior Reanimator", "Four-Color
+    Control", "Amulet Titan"): read from the non-land cards of its 30 newest lists.
+    A color counts at 12%+ of the colored copies. "" when the DB has nothing."""
+    if name in _DECK_COLORS:
+        return _DECK_COLORS[name]
+    out = ""
+    try:
+        from db.database import get_connection
+        conn = get_connection()
+        try:
+            rows = conn.execute(
+                """
+                SELECT cd.color_identity AS ci, SUM(dc.quantity) AS q
+                FROM (SELECT id FROM decks WHERE archetype = ? ORDER BY id DESC LIMIT 30) d
+                JOIN deck_cards dc ON dc.deck_id = d.id AND dc.is_sideboard = 0
+                JOIN cards c ON c.id = dc.card_id
+                JOIN card_data cd ON cd.name = c.name
+                WHERE COALESCE(cd.type_line, '') NOT LIKE '%Land%'
+                GROUP BY 1
+                """, (name,)).fetchall()
+        finally:
+            conn.close()
+        tally = {ch: 0 for ch in "WUBRG"}
+        for r in rows:
+            for ch in (r["ci"] or ""):
+                if ch in tally:
+                    tally[ch] += r["q"]
+        total = sum(tally.values())
+        if total:
+            out = "".join(ch for ch in "WUBRG" if tally[ch] / total >= 0.12)
+    except Exception:
+        out = ""
+    _DECK_COLORS[name] = out
+    return out
 
 
 def make_pip_widget(identity: str):
