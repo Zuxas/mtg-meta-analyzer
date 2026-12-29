@@ -137,6 +137,38 @@ def _no_network(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_blocking_dialogs(monkeypatch):
+    """Neutralize modal dialogs so a stray exec() can't wedge the headless
+    suite. A modal QMessageBox/QDialog.exec() blocks on an event that never
+    arrives under the offscreen platform, hanging the whole run (not failing
+    it) -- the documented "modals wedge the suite" failure. A test that needs
+    a specific dialog answer mocks it itself (its own autouse fixture runs
+    after this one and wins). No currently-passing test reaches a real exec()
+    -- it would already hang -- so this only closes the wedge.
+    """
+    try:
+        from PyQt6.QtWidgets import (QMessageBox, QDialog, QInputDialog,
+                                     QFileDialog)
+    except Exception:
+        return
+    ok = QMessageBox.StandardButton.Ok
+    for _name in ("critical", "warning", "information", "question", "about",
+                  "aboutQt"):
+        monkeypatch.setattr(QMessageBox, _name,
+                            staticmethod(lambda *a, **k: ok), raising=False)
+    monkeypatch.setattr(QMessageBox, "exec", lambda self, *a, **k: int(ok),
+                        raising=False)
+    monkeypatch.setattr(QDialog, "exec", lambda self, *a, **k: 0,  # Rejected
+                        raising=False)
+    monkeypatch.setattr(QInputDialog, "getText",
+                        staticmethod(lambda *a, **k: ("", False)), raising=False)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName",
+                        staticmethod(lambda *a, **k: ("", "")), raising=False)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName",
+                        staticmethod(lambda *a, **k: ("", "")), raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _no_background_image_fetch(request, monkeypatch):
     """No thread-pool card-image downloads in tests unless marked
     @pytest.mark.image_fetch: a widget test should not leave pool jobs running
