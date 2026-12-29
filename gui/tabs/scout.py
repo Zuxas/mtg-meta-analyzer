@@ -105,8 +105,9 @@ class ScoutTab(QWidget):
             self._targets.addItem(QListWidgetItem(arch))
         self._targets.selectAll()
         self._targets.itemSelectionChanged.connect(self._persist_scout_targets)
+        self._fmt.currentTextChanged.connect(self._fill_targets)
         tb_layout.addWidget(self._targets)
-        hint = QLabel("Ctrl-click to toggle. Defaults to Tokyo Prowess priority matchups.")
+        hint = QLabel("Click to toggle. Starts as the most played decks of the last month.")
         hint.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 10px;")
         hint.setWordWrap(True)
         tb_layout.addWidget(hint)
@@ -358,12 +359,29 @@ class ScoutTab(QWidget):
     # Sticky state
     # ------------------------------------------------------------------
 
+    def _fill_targets(self, fmt: str = "") -> None:
+        """List the current field for the chosen format, all selected."""
+        try:
+            from analysis.win_rates import recent_meta_standings
+            names = [r["archetype"] for r in recent_meta_standings(
+                (fmt or self._fmt.currentText()).lower(), top=10)]
+        except Exception:
+            names = []
+        if not names:
+            return                      # keep whatever is listed
+        self._targets.blockSignals(True)
+        self._targets.clear()
+        self._targets.addItems(names)
+        self._targets.selectAll()
+        self._targets.blockSignals(False)
+
     def showEvent(self, event):
         super().showEvent(event)
         if getattr(self, "_hydrated_state", False):
             return
         self._hydrate_from_state()
         self._hydrated_state = True
+        self._fill_targets()            # after the saved format is restored
 
     def _hydrate_from_state(self) -> None:
         state = UIState.instance()
