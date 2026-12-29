@@ -745,6 +745,12 @@ class MyDecksTab(QWidget):
         # If a deck-id was pending from a hydrate-before-load showEvent,
         # apply it now that the table is populated.
         pending = getattr(self, "_pending_select_id", None)
+        if pending is not None:
+            try:        # the remembered deck, unless it is not a full list (a 48-card ladder import)
+                from gui.tabs.prep_checklist import default_deck
+                pending = (default_deck(decks) or {}).get("id", pending)
+            except Exception:
+                pass
         if pending is not None and self.select_deck_by_id(pending):
             self._pending_select_id = None
 

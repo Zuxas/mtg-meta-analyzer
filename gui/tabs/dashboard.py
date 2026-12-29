@@ -492,7 +492,9 @@ class DashboardTab(QWidget):
         self._scope.setToolTip(
             "Which events count, on every screen.\n"
             "Online = MTGO leagues, challenges and preliminaries. Paper = everything else.\n"
-            "An RC is a paper event; online lists skew toward grinders and 5-0 league results.")
+            "An RC is a paper event; online lists skew toward grinders and 5-0 league results.\n"
+            "Recent events carry no recorded type and are sorted by name, so a few online events\n"
+            "may be counted as paper. Matchup win rates are NOT split: they pool both.")
         try:
             from gui.state import UIState
             from gui.state_keys import EVENT_SCOPE
@@ -1750,6 +1752,9 @@ class DashboardTab(QWidget):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
                     it.setForeground(QColor(theme.TEXT_DIM) if n < 20 else theme.winrate_fg(val))
                     it.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+                    if wr is not None:
+                        it.setToolTip(f"Recorded: {wr:.0%} over {n} matches (paper and online pooled).\n"
+                                      f"Shown: {val:.0%}, pulled toward 50% because small samples swing.")
                     tbl.setItem(ri, 9, it)
                 tbl.setSortingEnabled(was)
             except RuntimeError:

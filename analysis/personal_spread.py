@@ -114,7 +114,8 @@ def matchup_spread(con, my_deck: str, format_name: str | None = None,
             if cond:
                 tot[key + "n" if key else "n"] += 1
                 tot[key + "w" if key else "w"] += win
-        o = by_opp.setdefault((opp or "").strip(), {"w": 0, "n": 0})
+        raw = (opp or "").strip()
+        o = by_opp.setdefault((normalize(raw) or raw) if raw else "", {"w": 0, "n": 0})
         o["w"] += win
         o["n"] += 1
 
