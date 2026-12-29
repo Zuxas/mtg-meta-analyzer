@@ -27,14 +27,22 @@ def matchup_table(fmt: str) -> dict:
     from gui.tabs.heatmap_tab import pool_real_matchups
     from db.matchup_queries import get_matchup_matrix
 
-    def _low(m):
-        return {norm_arch(a).lower(): {norm_arch(b).lower(): v for b, v in o.items()}
+    def _low(m, src):
+        return {norm_arch(a).lower(): {norm_arch(b).lower(): dict(v, src=src) for b, v in o.items()}
                 for a, o in m.items()}
-    table = _low(get_matchup_matrix(fmt))
+    table = _low(get_matchup_matrix(fmt), "mtgdecks")
     for a, o in _low(pool_real_matchups(
-            get_real_matchup_winrates(fmt, min_matches=5), norm_arch)).items():
+            get_real_matchup_winrates(fmt, min_matches=5), norm_arch), "real").items():
         table.setdefault(a, {}).update(o)
     return table
+
+
+def matchup_src(table: dict, mine: str, opp: str):
+    """'real' (tournament match results) or 'mtgdecks' (scraped table), None if no number."""
+    from analysis.archetypes import normalize as norm_arch
+    a, b = norm_arch(mine or "").lower(), norm_arch(opp or "").lower()
+    e = table.get(a, {}).get(b) or table.get(b, {}).get(a)
+    return e.get("src") if e else None
 
 
 def matchup_vs(table: dict, mine: str, opp: str) -> tuple:
@@ -153,7 +161,7 @@ class PrepChecklistTab(QWidget):
             "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high"
         ])
         self._table.horizontalHeaderItem(2).setToolTip(
-            "Your archetype against theirs: win rate (matches).\n"
+            "Your archetype against theirs: win rate (matches). \u2605 = real tournament results.\n"
             "All real results on file, and the MTGDecks table where there are none.\n"
             "Not limited to the timeframe or to paper / online.")
         self._table.horizontalHeaderItem(1).setToolTip("Share of the last 4 weeks, in the scope chosen on the Dashboard.")
@@ -266,6 +274,7 @@ class PrepChecklistTab(QWidget):
                     continue
 
                 real_wr, sample = matchup_vs(real, archetype, opp)
+                src = matchup_src(real, archetype, opp)
 
                 p = personal.get(opp_norm) or personal.get(opp) or {}
                 p_wr = p.get("wr")
@@ -277,7 +286,7 @@ class PrepChecklistTab(QWidget):
 
                 rows.append({
                     "opp": opp, "meta_share": s.get("meta_share", 0),
-                    "real_wr": real_wr, "real_sample": sample,
+                    "real_wr": real_wr, "real_sample": sample, "src": src,
                     "p_wr": p_wr, "p_n": p_n,
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                 })
@@ -377,7 +386,15 @@ class PrepChecklistTab(QWidget):
             meta_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._table.setItem(ri, 1, meta_item)
 
-            self._table.setItem(ri, 2, _wr_item(r["real_wr"], r["real_sample"]))
+            mu = _wr_item(r["real_wr"], r["real_sample"])
+            if r.get("src"):
+                real = r["src"] == "real"
+                if real:
+                    mu.setText(mu.text() + " \u2605")
+                mu.setToolTip(("Real tournament match results (paper)." if real else
+                               "MTGDecks win-rate table: paper and online pooled, its own time window.")
+                              + ("\n" + mu.toolTip() if mu.toolTip() else ""))
+            self._table.setItem(ri, 2, mu)
             self._table.setItem(ri, 3, _wr_item(r["p_wr"], r["p_n"]))
 
             plan_item = QTableWidgetItem("✓" if r["has_plan"] else "—")

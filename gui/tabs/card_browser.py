@@ -502,6 +502,49 @@ class CardBrowserTab(QWidget):
         self._meta_card_set: set | None = None
         self._build_ui()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not getattr(self, "_seeded", False):
+            self._seeded = True
+            from PyQt6.QtCore import QTimer
+            QTimer.singleShot(0, self._show_most_played)
+
+    def _show_most_played(self):
+        """Empty state: the format's most played cards instead of a blank table."""
+        try:
+            if self._table.rowCount() or self._search_input.text().strip():
+                return
+            from analysis.card_adoption import most_played_cards
+            from analysis.win_rates import get_event_scope
+            from db.database import get_connection
+            from gui.state import UIState
+            fmt = self._fmt_filter.currentText()
+            if fmt == "(any)":
+                fmt = (UIState.instance().get("global.format") or "modern").lower()
+            top = most_played_cards(fmt)
+            if not top:
+                return
+            con = get_connection()
+            cards = []
+            for name, share in top:
+                r = con.execute("SELECT mana_cost, type_line, cmc, rarity, oracle_text, power, toughness "
+                                "FROM card_data WHERE name = ?", (name,)).fetchone()
+                cards.append({"name": name, "mana_cost": (r[0] if r else "") or "",
+                              "type_line": (r[1] if r else "") or "", "cmc": (r[2] if r else 0) or 0,
+                              "rarity": (r[3] if r else "") or "", "oracle_text": (r[4] if r else "") or "",
+                              "power": r[5] if r else None, "toughness": r[6] if r else None,
+                              "set": f"{share:.0%}"})
+            self._on_results(cards)
+            self._table.horizontalHeaderItem(5).setText("In decks")
+            self._result_count.setText("")
+            scope = get_event_scope()
+            self._status.setText(
+                f"Most played cards in {fmt.capitalize()}, last 4 weeks"
+                + (f" ({scope} events)" if scope else "")
+                + ": share of decks running each, main or side. Search to replace this list.")
+        except Exception:
+            pass
+
     def cleanup(self):
         from gui.worker_utils import stop_worker
         for w in self._workers:
@@ -776,6 +819,7 @@ class CardBrowserTab(QWidget):
 
     def _on_results(self, cards: list):
         self._search_btn.setEnabled(True)
+        self._table.horizontalHeaderItem(5).setText("Set")
         self._table.setSortingEnabled(False)
         self._table.setRowCount(len(cards))
 

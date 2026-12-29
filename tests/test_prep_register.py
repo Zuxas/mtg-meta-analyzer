@@ -35,3 +35,12 @@ def test_matchup_vs_reads_either_direction():
     wr, n = matchup_vs(table, "Eldrazi Tron", "Boros Energy")
     assert abs(wr - 0.46) < 1e-9 and n == 744
     assert matchup_vs(table, "Boros Energy", "Living End") == (None, 0)
+
+
+def test_matchup_src_names_the_source():
+    from gui.tabs.prep_checklist import matchup_src
+    table = {"a": {"b": {"winrate": 0.5, "matches": 30, "src": "real"}},
+             "c": {"a": {"winrate": 0.5, "matches": 30, "src": "mtgdecks"}}}
+    assert matchup_src(table, "A", "B") == "real"
+    assert matchup_src(table, "A", "C") == "mtgdecks"      # found the other way round
+    assert matchup_src(table, "A", "Z") is None

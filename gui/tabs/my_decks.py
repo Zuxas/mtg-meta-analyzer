@@ -742,6 +742,7 @@ class MyDecksTab(QWidget):
             if self._current_deck.get("id") not in ids:
                 self._clear_detail()
 
+        self._all_decks = decks
         # If a deck-id was pending from a hydrate-before-load showEvent,
         # apply it now that the table is populated.
         pending = getattr(self, "_pending_select_id", None)
@@ -767,6 +768,11 @@ class MyDecksTab(QWidget):
         # at this point would iterate 0 rows. _on_decks_loaded consumes
         # _pending_select_id once the table has been populated.
         deck_id = UIState.instance().get(MY_DECKS_SELECTED_DECK_ID)
+        try:    # table already loaded: same rule as _on_decks_loaded, never reopen on a partial list
+            from gui.tabs.prep_checklist import default_deck
+            deck_id = (default_deck(getattr(self, "_all_decks", None) or []) or {}).get("id", deck_id)
+        except Exception:
+            pass
         if deck_id is not None:
             self._pending_select_id = deck_id
             # Try immediately in case the table is already populated
