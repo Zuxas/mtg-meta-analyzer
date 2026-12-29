@@ -10,4 +10,4 @@ def test_real_record_leads_and_says_when_unclear():
 
 
 def test_no_matches_says_so():
-    assert "No matches between A and B" in real_record_html("A", "B", None)
+    assert "No match results filed under the names A and B" in real_record_html("A", "B", None)
