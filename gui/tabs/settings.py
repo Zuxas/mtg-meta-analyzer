@@ -128,7 +128,7 @@ class SettingsTab(QWidget):
         self._update_combo = QComboBox()
         self._update_combo.addItems(["Daily", "Twice daily", "Weekly"])
         self._update_combo.setFixedWidth(160)
-        uf.addRow(QLabel("Background scrape:"), self._update_combo)
+        uf.addRow(QLabel("Check for new events:"), self._update_combo)
         outer.addWidget(update_box)
 
         # ── Storage info ──────────────────────────────────────────────
@@ -182,8 +182,9 @@ class SettingsTab(QWidget):
         ml_layout.setSpacing(6)
 
         ml_info = QLabel(
-            "Card embeddings power Similar Cards, Functional Substitutes, and "
-            "auto-archetype classification. Download once; models train in minutes."
+            "Optional. These power Similar Cards and Functional Substitutes in the Card Browser, "
+            "and naming a pasted decklist's archetype in Analyze. Download once, then train; "
+            "each takes a few minutes. The rest of the app works without them."
         )
         ml_info.setWordWrap(True)
         ml_info.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
@@ -435,7 +436,7 @@ class SettingsTab(QWidget):
                 unclass = max(0, rows - len(defined))
                 total_unclass += unclass
                 flag = " \u26a0" if unclass > 50 else ""
-                lines.append(f"{fmt.capitalize()}: {len(defined)} defined, ~{unclass} unclassified{flag}")
+                lines.append(f"{fmt.capitalize()}: {len(defined)} named decks, ~{unclass} other labels{flag}")
             conn.close()
             self._arch_status_lbl.setText("  |  ".join(lines))
             if total_unclass > 200:

@@ -186,7 +186,7 @@ class MatchupSpreadCard(QFrame):
         if ones:
             w = sum(r["wins"] for r in ones)
             row = self._row(f"{len(ones)} other decks, 1 match each", w, len(ones) - w,
-                            w / len(ones), len(ones), None, "not a matchup read -- hover for the names", italic=True)
+                            w / len(ones), len(ones), None, "not a matchup read -- hover for the names", italic=True, show_bar=False)
             row.setToolTip("\n".join(f"{r['opponent']}: {'win' if r['wins'] else 'loss'}" for r in ones))
             self._rows.insertWidget(self._rows.count() - 1, row)
         u = data["unknown"]
@@ -195,7 +195,7 @@ class MatchupSpreadCard(QFrame):
                 "Unknown opponent", u["wins"], u["losses"], u["wr"], u["n"], None,
                 "deck not identified -- not rated", italic=True))
 
-    def _row(self, name, wins, losses, wr, n, severity, note, italic=False) -> QWidget:
+    def _row(self, name, wins, losses, wr, n, severity, note, italic=False, show_bar=True) -> QWidget:
         row = QWidget()
         h = QHBoxLayout(row)
         h.setContentsMargins(0, 2, 0, 2)
@@ -206,9 +206,13 @@ class MatchupSpreadCard(QFrame):
         if italic:
             lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-style: italic;")
         h.addWidget(lbl)
-        bar = WinRateBar(wr, n)
+        from analysis.personal_spread import MIN_ADVICE_N
+        if show_bar and n >= MIN_ADVICE_N:
+            bar = WinRateBar(wr, n)
+            bar.setToolTip(f"{wins}-{losses} ({n} matches)")
+        else:       # a 0% bar from 0-3 reads as evidence: the record alone
+            bar = QWidget()
         bar.setFixedWidth(150)
-        bar.setToolTip(f"{wins}-{losses} ({n} matches)")
         h.addWidget(bar)
         h.addWidget(RecordPill(wins, losses))
         tag = _SEV_LABEL.get(severity, "")
