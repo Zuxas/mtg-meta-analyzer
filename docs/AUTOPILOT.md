@@ -61,3 +61,4 @@ except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself
 
 ## Session log (newest first; one line each, detail goes in CHANGELOG)
 - 2026-12-29: KNN recovery of empty Standard labels abandoned after spot check (half wrong at 5/5); root cause = polluted stored labels. Removed scraper KNN fallback; started MTGTop8 source-label backfill (all formats). NEXT: `--report`, then relabel from source. See NEXT_STEPS "LABEL INTEGRITY".
+- 2026-12-29: added `scripts/audit_label_colors.py` (16.6% of Standard/MTGTop8 color-named labels fail); applied the 13 pending alias renames to the live DB; backfill runner reads suspect events first.

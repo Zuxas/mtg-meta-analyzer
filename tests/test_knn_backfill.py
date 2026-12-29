@@ -67,3 +67,34 @@ def test_backfill_writes_only_confident_votes_and_only_onto_junk(monkeypatch):
     assert _label(sure) == "Arclight Phoenix"                   # stored canonical
     assert _label(unsure) == ""                                 # 4/5 is not enough
     assert _label(curated) == "Lotus Combo"                     # never replaced
+
+
+def test_fill_empty_takes_the_source_label_and_leaves_curated_rows():
+    from scripts.backfill_source_labels import fill_empty
+    c, ev = _db()
+    empty = _deck(c, ev, "s", "", {"Arclight Phoenix": 4})
+    curated = _deck(c, ev, "k", "Lotus Combo", {"Lotus Field": 4})
+    nosrc = _deck(c, ev, "n", "", {"Island": 20})
+    c.execute("UPDATE decks SET source_archetype='Izzet Phoenix' WHERE id IN (?, ?)", (empty, curated))
+    c.commit(); c.close()
+
+    assert fill_empty("pioneer") == [(empty, "Arclight Phoenix")]
+    assert _label(empty) == ""                                  # dry run
+    fill_empty("pioneer", commit=True)
+    assert _label(empty) == "Arclight Phoenix"
+    assert _label(curated) == "Lotus Combo"
+    assert _label(nosrc) == ""
+
+
+def test_color_audit_flags_a_label_naming_an_unplayed_color():
+    from scripts.audit_label_colors import label_colors, suspects
+    assert label_colors("Gruul Aggro") == "RG" and label_colors("Mono-Red Aggro") == "R"
+    assert label_colors("Amulet Titan") is None
+    c, ev = _db()
+    wrong = _deck(c, ev, "w", "Gruul Aggro", {"Opt": 4, "Shock": 4})
+    right = _deck(c, ev, "r", "Izzet Prowess", {"Opt": 4, "Shock": 4})
+    c.executemany("INSERT INTO card_data (name, colors, type_line) VALUES (?,?,?)",
+                  [("Opt", "U", "Instant"), ("Shock", "R", "Instant")])
+    c.commit(); c.close()
+    bad, checked = suspects()
+    assert [b[0] for b in bad] == [wrong] and sum(checked.values()) == 2
