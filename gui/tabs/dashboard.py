@@ -789,6 +789,16 @@ class DashboardTab(QWidget):
         tbl.itemDoubleClicked.connect(self._on_ranked_dblclick)
         tbl.itemClicked.connect(self._on_ranked_dblclick)
 
+        if title.startswith("WIN RATE"):
+            self._vs_combo = QComboBox()
+            self._vs_combo.setFixedHeight(18)
+            self._vs_combo.setMinimumWidth(170)
+            self._vs_combo.setToolTip("Which of your saved decks the 'Vs' column compares against.")
+            self._vs_combo.setStyleSheet("font-size: 10px; padding: 0 4px;")
+            self._vs_combo.setVisible(False)
+            self._vs_combo.activated.connect(self._on_vs_deck_picked)
+            hdr_row.addWidget(self._vs_combo)
+
         csv_btn = QPushButton("CSV")
         csv_btn.setFixedSize(34, 18)
         csv_btn.setToolTip("Export this panel to CSV")
@@ -1657,23 +1667,37 @@ class DashboardTab(QWidget):
             pass
         self._schedule_refresh()
 
+    def _on_vs_deck_picked(self, idx: int):
+        fmt = self._fmt.currentText().lower()
+        UIState.instance().set(f"tabs.dashboard.vs_deck.{fmt}", self._vs_combo.itemData(idx))
+        self._fill_vs_mine()
+
     def _fill_vs_mine(self):
         """'Vs mine': your saved deck of this format against each listed deck."""
         tbl, fmt = self._winrate_tbl, self._fmt.currentText().lower()
         def _do():
             from db.saved_decks import get_decks
             from gui.tabs.prep_checklist import default_deck, matchup_table
-            deck = default_deck([d for d in get_decks()
-                                 if (d.get("format") or "").lower() == fmt and d.get("archetype")])
-            return (deck, matchup_table(fmt)) if deck else (None, {})
+            mine = [d for d in get_decks()
+                    if (d.get("format") or "").lower() == fmt and d.get("archetype")]
+            want = UIState.instance().get(f"tabs.dashboard.vs_deck.{fmt}")
+            deck = next((d for d in mine if d.get("id") == want), None) or default_deck(mine)
+            return (deck, matchup_table(fmt), mine) if deck else (None, {}, [])
 
         def _done(res):
             try:
                 from gui.tabs.prep_checklist import matchup_vs, _shrunk
-                deck, table = res
+                deck, table, mine = res
                 tbl.setColumnHidden(9, deck is None)
+                self._vs_combo.setVisible(len(mine) > 1)
                 if deck is None:
                     return
+                self._vs_combo.blockSignals(True)
+                self._vs_combo.clear()
+                for d in mine:
+                    self._vs_combo.addItem("vs " + (d.get("name") or d["archetype"]), d.get("id"))
+                self._vs_combo.setCurrentIndex(max(0, self._vs_combo.findData(deck.get("id"))))
+                self._vs_combo.blockSignals(False)
                 hdr = tbl.horizontalHeaderItem(9)
                 hdr.setText("Vs " + deck["archetype"])
                 hdr.setToolTip(f"{deck.get('name')} against each deck: win rate (matches).\n"

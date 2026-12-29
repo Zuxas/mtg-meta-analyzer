@@ -80,7 +80,7 @@ class PrepChecklistTab(QWidget):
                                 theme.SPACE_MD, theme.SPACE_MD)
         lay.setSpacing(theme.SPACE_SM)
 
-        header = QLabel("Pre-Event Prep Checklist")
+        header = self._title = QLabel("Pre-Event Prep Checklist")
         header.setStyleSheet(theme.h1_style())
         lay.addWidget(header)
 
@@ -152,6 +152,11 @@ class PrepChecklistTab(QWidget):
         self._table.setHorizontalHeaderLabels([
             "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high"
         ])
+        self._table.horizontalHeaderItem(2).setToolTip(
+            "Your archetype against theirs: win rate (matches).\n"
+            "All real results on file, and the MTGDecks table where there are none.\n"
+            "Not limited to the timeframe or to paper / online.")
+        self._table.horizontalHeaderItem(1).setToolTip("Share of the last 4 weeks, in the scope chosen on the Dashboard.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for c in range(1, 7):
@@ -203,6 +208,16 @@ class PrepChecklistTab(QWidget):
         """Open on the deck the user is working on instead of an empty table:
         the one selected in My Decks, else the first saved deck."""
         super().showEvent(event)
+        try:
+            from analysis.win_rates import get_event_scope
+            scope = get_event_scope()
+            self._title.setText("Pre-Event Prep Checklist" + (f"  \u00b7  {scope} events only" if scope else ""))
+            if scope != getattr(self, "_scope_seen", scope) and self._current_deck:
+                self._reg_fmt = None                 # field changed: recompute both tables
+                self._refresh_checklist()
+            self._scope_seen = scope
+        except Exception:
+            pass
         if self._current_deck is None and self._decks and self._deck_combo.currentIndex() <= 0:
             d = default_deck(self._decks)
             self._auto_pick = True          # until the user chooses a deck themselves
@@ -429,6 +444,26 @@ class PrepChecklistTab(QWidget):
         self._plan_view.setHtml(html + their_list)
 
 
+def _varies_html(fmt: str, opp: str) -> str:
+    """One list is one pilot's choices: name the slots that differ between lists
+    (cards in 15-80% of them), from the same average-deck data as Tech Choices."""
+    try:
+        from analysis.deck_analysis import get_average_deck
+        avg = get_average_deck(opp, format_name=fmt, min_inclusion=0.15) or {}
+    except Exception:
+        return ""
+    def flex(key):
+        cards = [c for c in avg.get(key) or [] if 0.15 <= (c.get("inclusion_rate") or 0) <= 0.80]
+        cards.sort(key=lambda c: -c["inclusion_rate"])
+        return ", ".join(f"{c['name']} {c['inclusion_rate']:.0%}" for c in cards[:8])
+    main, side = flex("mainboard"), flex("sideboard")
+    if not (main or side):
+        return ""
+    dim = theme.TEXT_DIM
+    return (f"<p style='color:{dim}'><b>Varies between lists</b> (share of all {opp} lists on file "
+            f"that run it)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
+
+
 def _opp_list_html(fmt: str, opp: str) -> str:
     """A recent list of the opposing deck, to write the plan against."""
     try:
@@ -451,7 +486,8 @@ def _opp_list_html(fmt: str, opp: str) -> str:
             f"{d.get('event') or 'an event'} ({d.get('event_date') or 'undated'})</p>"
             f"<table cellspacing='0' cellpadding='0'><tr>"
             f"<td valign='top' style='padding-right:28px'><b>Main</b><br>{rows(d['main'])}</td>"
-            f"<td valign='top'><b>Sideboard</b><br>{rows(d['side']) or '&mdash;'}</td></tr></table>")
+            f"<td valign='top'><b>Sideboard</b><br>{rows(d['side']) or '&mdash;'}</td></tr></table>"
+            + _varies_html(fmt, opp))
 
 
 def _plan_complete(plan: dict) -> bool:
