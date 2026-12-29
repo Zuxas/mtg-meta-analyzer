@@ -798,6 +798,18 @@ class SimulateTab(QWidget):
         if not ok:
             self._results.setPlainText(msg)
             self._status.setText("mtg-sim not configured")
+        else:
+            # Awaiting-input state: don't open to a blank void.
+            self._results.setPlainText(
+                "Pick an archetype and press Run for a goldfish simulation "
+                "(kill-turn distribution, win-by-turn milestones, mulligan rate).\n\n"
+                "Pick an opponent in the 'vs' dropdown for a head-to-head match, "
+                "or press Field for an expected win rate against the current "
+                "meta-weighted field.\n\n"
+                "You can also paste your own decklist above (or load one from "
+                "My Decks) to sim your exact 75."
+            )
+            self._status.setText("Ready - pick a deck and Run.")
         layout.addWidget(self._results, 1)
 
         # Sync the Goldfish-option enabled state with the default archetype.
