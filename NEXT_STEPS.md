@@ -12,6 +12,10 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 - Unknown: which code wrote the wrong labels (candidates: scraper KNN fallback at 0.6, an old `classify_unknown_decks --apply`). Scraper fallback is now removed.
 - KNN is not trusted for writing labels until re-validated on clean labels with a nearest-neighbour distance gate.
 
+## 12/29 -- Spelling variants (186 merged; leftovers)
+- Report: `docs/reports/2026-12-29-spelling-variant-merge.md`. Leftovers: non-ASCII junk characters in labels (fix in `pre_normalize`: strip zero-width chars, replacement chars, trailing `?`/`!`/dagger), `Mono U/W/B/R/G <name>` singletons (expand the letter in `_fix_mono_prefix`), truncated `...` names.
+- After the source-label fill finishes, repeat the variant scan: newly labeled decks will add spellings.
+
 ## 12/28 -- matchup estimator defaults to observed pairings
 - `get_real_matchup_winrates` now defaults `sources="observed"` (excludes inferred `bracket_finals`); `"inferred"`/`"combined"` opt in. Closes the integrity gap where championship-finals -- and some fabricated Swiss-only "finals" -- biased the general-field matchup numbers; the ~16 callers (incl. deck_ev, rcq_equity) inherit the honest default. Follow-ups: source-filter `ratings.py` Glicko (reads `FROM matches` directly); a Dashboard "championship view" toggle for the inferred slice; positive elimination-bracket validation before inferring a final. PR open for review; reviewed with Tom.
 ## 12/28 — #95 Pioneer consolidation (phase 1 shipped; phase 2 open)
