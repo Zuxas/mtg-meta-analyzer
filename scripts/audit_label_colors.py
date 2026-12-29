@@ -1,7 +1,7 @@
-"""Count stored archetype labels that name a color the deck does not play.
+"""Count stored archetype labels whose colors do not fit the deck.
 
 A deck labeled "Gruul Aggro" with no green card in the mainboard is mislabeled
-whatever the source said. This needs no network and no source label, so it is
+whatever the source said; so is "Mono White Aggro" on a red-white deck. This needs no network and no source label, so it is
 the quick health check for label quality:
 
     python -m scripts.audit_label_colors [--events-out suspects.json]
@@ -9,9 +9,11 @@ the quick health check for label quality:
 First run, 2026-12-29: Standard/MTGTop8 16.6% of color-named labels failed
 (5,273 of 31,762); Pauper/MTGTop8 10.6%; Pioneer/mtgdecks 11.7%.
 
-ponytail: "plays a color" = 2+ non-land mainboard cards of it. Artifact decks
-with a color name (Izzet Affinity) can fail honestly; read the per-label list
-before treating a row as wrong.
+The rule lives in `analysis.card_knn.plays`: 2+ non-land mainboard cards of each
+named color (by color identity, so devoid cards count), and for a "Mono X" label
+fewer than 8 cards of other colors. Artifact decks named for two colors (Izzet Affinity) can fail
+honestly; read the per-label list before treating a row as wrong. The
+percentages above predate the identity/off-color changes.
 """
 import argparse
 import json
@@ -19,34 +21,17 @@ from collections import Counter, defaultdict
 
 from db.database import get_connection
 
-_GUILDS = {
-    "azorius": "WU", "dimir": "UB", "rakdos": "BR", "gruul": "RG", "selesnya": "GW",
-    "orzhov": "WB", "izzet": "UR", "golgari": "BG", "boros": "RW", "simic": "GU",
-    "esper": "WUB", "grixis": "UBR", "jund": "BRG", "naya": "RGW", "bant": "GWU",
-    "abzan": "WBG", "jeskai": "URW", "sultai": "BGU", "mardu": "RWB", "temur": "GUR",
-    "mono white": "W", "mono blue": "U", "mono black": "B", "mono red": "R", "mono green": "G",
-}
-
-
-def label_colors(label):
-    low = (label or "").lower().replace("-", " ")
-    return next((v for k, v in _GUILDS.items() if low.startswith(k)), None)
-
-
-def plays(counter, label):
-    """True/False: the deck plays every color the label names. None: label names none."""
-    need = label_colors(label)
-    return None if not need else all(counter[ch] >= 2 for ch in need)
+from analysis.card_knn import label_colors, plays  # noqa: F401  (one definition of "fits")
 
 
 def suspects():
     """([(deck_id, event_id, format, source, label)], checked, played) for labels
-    naming an unplayed color. ``played`` maps deck_id -> Counter of color -> cards."""
+    naming an unplayed color. ``played`` maps deck_id -> Counter of color identity -> copies."""
     with get_connection() as conn:
         rows = conn.execute(
             """
             SELECT d.id, d.archetype, lower(e.format) AS fmt, e.source, e.id AS eid,
-                   dc.quantity AS q, COALESCE(cd.colors, '') AS colors,
+                   dc.quantity AS q, COALESCE(cd.color_identity, '') AS colors,
                    COALESCE(cd.type_line, '') AS tl
             FROM decks d JOIN events e ON e.id = d.event_id
             JOIN deck_cards dc ON dc.deck_id = d.id AND dc.is_sideboard = 0
@@ -59,17 +44,16 @@ def suspects():
     meta = {}
     for r in rows:
         meta[r["id"]] = (r["eid"], r["fmt"], r["source"], r["archetype"])
-        if "Land" not in r["tl"]:
-            for ch in r["colors"]:
-                if ch in "WUBRG":
-                    played[r["id"]][ch] += r["q"]
+        ident = "".join(ch for ch in r["colors"] if ch in "WUBRG")
+        if ident and "Land" not in r["tl"]:
+            played[r["id"]][ident] += r["q"]
     out, checked = [], Counter()
     for deck_id, (eid, fmt, source, label) in meta.items():
-        need = label_colors(label)
-        if not need or deck_id not in played:
+        fits = plays(played[deck_id], label) if deck_id in played else None
+        if fits is None:
             continue
         checked[(fmt, source)] += 1
-        if any(played[deck_id][ch] < 2 for ch in need):
+        if not fits:
             out.append((deck_id, eid, fmt, source, label))
     return out, checked, played
 

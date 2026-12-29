@@ -1,4 +1,4 @@
-"""KNN trains on canonical labels, and the unlabeled-deck backfill only writes
+﻿"""KNN trains on canonical labels, and the unlabeled-deck backfill only writes
 unanimous votes and never replaces a curated label."""
 import numpy as np
 
@@ -93,7 +93,7 @@ def test_color_audit_flags_a_label_naming_an_unplayed_color():
     c, ev = _db()
     wrong = _deck(c, ev, "w", "Gruul Aggro", {"Opt": 4, "Shock": 4})
     right = _deck(c, ev, "r", "Izzet Prowess", {"Opt": 4, "Shock": 4})
-    c.executemany("INSERT INTO card_data (name, colors, type_line) VALUES (?,?,?)",
+    c.executemany("INSERT INTO card_data (name, color_identity, type_line) VALUES (?,?,?)",
                   [("Opt", "U", "Instant"), ("Shock", "R", "Instant")])
     c.commit(); c.close()
     bad, checked, _ = suspects()
@@ -106,7 +106,7 @@ def test_fix_color_conflicts_moves_only_wrong_color_labels_with_a_fitting_source
     wrong = _deck(c, ev, "w", "Gruul Aggro", {"Opt": 4, "Shock": 4})        # source fits -> moves
     specific = _deck(c, ev, "s", "Izzet Looting", {"Opt": 4, "Shock": 4})   # both fit -> stays
     nofit = _deck(c, ev, "n", "Gruul Aggro", {"Opt": 4, "Shock": 4})        # source also wrong -> stays
-    c.executemany("INSERT INTO card_data (name, colors, type_line) VALUES (?,?,?)",
+    c.executemany("INSERT INTO card_data (name, color_identity, type_line) VALUES (?,?,?)",
                   [("Opt", "U", "Instant"), ("Shock", "R", "Instant")])
     c.execute("UPDATE decks SET source_archetype='Izzet Aggro' WHERE id IN (?, ?)", (wrong, specific))
     c.execute("UPDATE decks SET source_archetype='Selesnya Aggro' WHERE id=?", (nofit,))
