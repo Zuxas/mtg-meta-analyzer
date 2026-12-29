@@ -371,9 +371,13 @@ ALIASES = {
     "grull aggro":             "Gruul Aggro",
     "red deck wins":           "Mono Red Aggro",
 
-    # --- Pioneer: Greasefang (Abzan is canonical) ---
-    "esper greasefang":        "Abzan Greasefang",
-    "orzhov greasefang":       "Abzan Greasefang",
+    # --- Pioneer: Greasefang color variants ---
+    # Esper/Orzhov are NOT folded into Abzan: Tom's phase-2 review + a mainboard
+    # color-identity scan of the 1086 "Greasefang Parhelion" decks showed the
+    # majority are Orzhov (561) vs Abzan (473), with real Esper (32) / Mardu (5)
+    # builds. Keep the color variants distinct (matchup precision); color is
+    # resolved from the decklist, not forced by alias. See
+    # docs/reports/2026-12-28-pioneer-greasefang-variants.md.
 
     # --- Pioneer: Sacrifice (Jund is canonical) ---
     "rakdos sacrifice":        "Jund Sacrifice",
