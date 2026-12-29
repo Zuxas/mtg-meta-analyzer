@@ -73,6 +73,21 @@ def _load_panel_data(format_name: str, since_dt, top: int,
         unique_player_decks=unique_player_decks,
     )
 
+    # Paper-only over 2 weeks is ~60 Standard decks: nothing clears the 15-appearance
+    # floor and the win-rate panel was empty. Give it the last 8 weeks instead and
+    # say so (wr_fallback); the popularity panel keeps the chosen window.
+    wr_standings, wr_fallback = None, False
+    if since_dt and not any(s["appearances"] >= 15 for s in standings):
+        from datetime import timedelta
+        wide = datetime.now() - timedelta(weeks=8)
+        if wide < since_dt:
+            wr_standings = get_meta_standings(
+                format_name=format_name, top=top, min_appearances=2, since=wide,
+                dedup_cross_source=dedup_cross_source,
+                unique_player_decks=unique_player_decks,
+            )
+            wr_fallback = any(s["appearances"] >= 15 for s in wr_standings)
+
     # Raw (unfiltered) standings — fetched only when a filter is on so we can
     # show before/after impact without an extra query on every load.
     raw_standings = None
@@ -126,6 +141,10 @@ def _load_panel_data(format_name: str, since_dt, top: int,
         if since_dt:
             q += f" AND ({_date_key}) >= ?"
             params.append(since_dt.strftime("%Y-%m-%d"))
+        from analysis.win_rates import _event_clause
+        _ec, _ep = _event_clause(None)
+        q += _ec
+        params += _ep
         q += f" ORDER BY ({_date_key}) DESC, d.placement ASC LIMIT 15"
         recent = [dict(r) for r in conn.execute(q, params).fetchall()]
     finally:
@@ -197,7 +216,8 @@ def _load_panel_data(format_name: str, since_dt, top: int,
             "recent": recent, "real_wrs": real_wrs,
             "raw_standings": raw_standings, "ratings": ratings_map,
             "freshness": freshness, "recency": recency, "inputs": inputs, "conversions": conversions,
-            "personal": personal}
+            "personal": personal,
+            "wr_standings": wr_standings if wr_fallback else None}
 
 
 # ---------------------------------------------------------------------------
@@ -1212,8 +1232,18 @@ class DashboardTab(QWidget):
         score_standings(self._standings, real_wrs, conversions=data.get("conversions"))
 
         prior_map = {s["archetype"]: s for s in data.get("prior_standings", [])}
-        self._populate_winrate(self._standings, prior_map, real_wrs,
-                               data.get("ratings", {}))
+        wide = data.get("wr_standings")
+        if wide:
+            # Too few decks in the chosen window for any win rate: show 8 weeks, labelled.
+            score_standings(wide, real_wrs, conversions=data.get("conversions"))
+            self._winrate_hdr.setText(
+                self._winrate_hdr.text().replace(tf_label.upper(), "LAST 8 WEEKS (TOO FEW IN " + tf_label.upper() + ")"))
+            self._populate_winrate(wide, None, real_wrs, data.get("ratings", {}))
+            self._winrate_tbl.setColumnHidden(3, True)     # no prior period: every row read "NEW"
+        else:
+            self._winrate_tbl.setColumnHidden(3, False)
+            self._populate_winrate(self._standings, prior_map, real_wrs,
+                                   data.get("ratings", {}))
         self._populate_popularity(self._standings, prior_map)
         self._populate_recent(data["recent"])
 

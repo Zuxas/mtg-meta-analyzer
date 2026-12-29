@@ -26,7 +26,7 @@ def _archive_attached(conn):
     return any(r[1] == "archive" for r in conn.execute("PRAGMA database_list").fetchall())
 
 
-def _fetch_archetype_decks(conn, archetype, format_name=None, include_archive=False):
+def _fetch_archetype_decks(conn, archetype, format_name=None, include_archive=False, since=None):
     """
     Return deck rows for an archetype as dicts, each tagged with the database it
     came from in a ``db`` key ('active' / 'archive'). Matching is exact and
@@ -50,6 +50,9 @@ def _fetch_archetype_decks(conn, archetype, format_name=None, include_archive=Fa
             WHERE lower(d.archetype) = lower(?)
         """
         fc, fp = format_clause(format_name, "e.format")
+        if since:        # ISO date string; e.date is stored in two shapes
+            fc += f" AND {SQL_NORM_DATE.format(col='e.date')} >= ?"
+            fp = fp + [since]
         return q + fc, [archetype] + fp
 
     active_q, active_params = _query("")
@@ -95,7 +98,7 @@ def _fetch_deck_cards(conn, deck_keys, include_archive=False):
 # ---------------------------------------------------------------------------
 
 def get_average_deck(archetype, format_name=None, min_inclusion=0.25,
-                     include_archive=False):
+                     include_archive=False, since=None):
     """
     Calculate the statistical average decklist for an archetype.
 
@@ -119,7 +122,7 @@ def get_average_deck(archetype, format_name=None, min_inclusion=0.25,
     conn = get_combined_connection(include_archive=include_archive)
 
     try:
-        deck_rows = _fetch_archetype_decks(conn, archetype, format_name, include_archive)
+        deck_rows = _fetch_archetype_decks(conn, archetype, format_name, include_archive, since)
         if not deck_rows:
             return None
 
