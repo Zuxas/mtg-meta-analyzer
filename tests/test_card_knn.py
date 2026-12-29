@@ -146,3 +146,14 @@ def test_signature_rule_is_rejected_when_its_name_does_not_fit_the_colors():
                   [("Abhorrent Oculus", "G"), ("Helping Hand", "G")])      # pretend both are green
     c.commit(); c.close()
     assert classify_by_cards(deck, "standard") is None
+
+
+def test_a_pasted_list_is_classified_by_card_overlap():
+    from analysis import card_knn
+    from analysis.knn_classifier import hybrid_classify
+    c, ev = _db()
+    c.commit(); c.close()
+    card_knn._INDEXES.clear()
+    assert hybrid_classify(dict(PROWESS), "standard") == "Izzet Prowess"
+    assert card_knn.classify_cards({"Opt": 4, "Llanowar Elves": 4, "Craterhoof": 2, "Shock": 4}, "standard") is None
+    card_knn._INDEXES.clear()

@@ -243,27 +243,25 @@ def hybrid_classify(
     format_name: str,
     min_confidence: float = 0.6,
 ) -> str | None:
-    """Classify using signature cards first, then KNN fallback.
+    """Archetype name for a pasted list, or None if no confident match.
 
-    Returns archetype name or None if no confident match.
+    Since 2026-12-29: card-overlap vote first (`analysis.card_knn`), signature
+    rules as the fallback. The embedding KNN that used to be the fallback is no
+    longer consulted -- it was about half wrong on decks without a near-copy.
+    `min_confidence` is kept for callers and unused.
     """
-    # Layer 1: try signature-card classification
+    try:
+        from analysis.card_knn import classify_cards
+        hit = classify_cards(card_list, format_name)
+        if hit:
+            return hit[0]
+    except Exception as e:
+        _warn_once(f"card_knn: {type(e).__name__}: {e}")
     try:
         from analysis.archetype_classifier import classify_by_cards
-        result = classify_by_cards(card_list, format_name)
-        if result:
-            return result
+        return classify_by_cards(card_list, format_name) or None
     except Exception:
-        pass
-
-    # Layer 2: KNN on deck embedding
-    knn_result = classify_deck(card_list, format_name)
-    if knn_result:
-        archetype, confidence = knn_result
-        if confidence >= min_confidence:
-            return archetype
-
-    return None
+        return None
 
 
 # 5/5 neighbours agreeing. Held-out Standard accuracy by threshold (2026-12-29,
