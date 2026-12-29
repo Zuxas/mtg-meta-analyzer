@@ -24,6 +24,16 @@ _SEV_LABEL = {"critical": "CRITICAL", "warning": "BELOW META", "low": "LOSING",
               "strong": "STRONG", "ok": "", None: ""}
 
 
+def fold_singles(rows: list) -> tuple:
+    """(rows to list, the 1-match opponents to fold into one line). A single match
+    against a deck says nothing; 40 such rows buried the ones with a record.
+    Folds only when there are 4 or more of them."""
+    ones = [r for r in rows if r["n"] == 1 and not r["severity"]]
+    if len(ones) < 4:
+        return rows, []
+    return [r for r in rows if r not in ones], ones
+
+
 def _pct(v):
     return "--" if v is None else f"{v * 100:.0f}%"
 
@@ -169,9 +179,16 @@ class MatchupSpreadCard(QFrame):
         bits.append(f"advice from {MIN_ADVICE_N}+ games")
         self._status.setText(" · ".join(bits))
 
-        for r in data["rows"]:
+        shown, ones = fold_singles(data["rows"])
+        for r in shown:
             self._rows.insertWidget(self._rows.count() - 1, self._row(
                 r["opponent"], r["wins"], r["losses"], r["wr"], r["n"], r["severity"], r["note"]))
+        if ones:
+            w = sum(r["wins"] for r in ones)
+            row = self._row(f"{len(ones)} other decks, 1 match each", w, len(ones) - w,
+                            w / len(ones), len(ones), None, "hover for the names", italic=True)
+            row.setToolTip("\n".join(f"{r['opponent']}: {'win' if r['wins'] else 'loss'}" for r in ones))
+            self._rows.insertWidget(self._rows.count() - 1, row)
         u = data["unknown"]
         if u:
             self._rows.insertWidget(self._rows.count() - 1, self._row(

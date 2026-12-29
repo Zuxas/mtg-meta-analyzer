@@ -843,7 +843,7 @@ class CardBrowserTab(QWidget):
             self._table.setItem(row, 3, cmc_item)
 
             rarity_item = QTableWidgetItem(rarity.capitalize())
-            rcolor = _RARITY_COLORS.get(rarity, theme.TEXT_FG)
+            rcolor = _RARITY_COLORS.get(rarity, theme.TEXT)
             rarity_item.setForeground(QColor(rcolor))
             self._table.setItem(row, 4, rarity_item)
 
