@@ -87,6 +87,7 @@ def fill(fmt=None, limit=None, first=()):
 def report(fmt=None, top=40):
     """Stored label vs canonical(source label). No network, no writes."""
     from analysis.archetypes import canonical_label, is_junk
+    from analysis.label_crosswalk import apply_crosswalk
 
     with get_connection() as conn:
         rows = conn.execute(
@@ -101,7 +102,7 @@ def report(fmt=None, top=40):
     same = empty = 0
     diff = Counter()
     for r in rows:
-        want = canonical_label(r["source_archetype"])
+        want = apply_crosswalk(canonical_label(r["source_archetype"]), r["fmt"])   # as upsert stores it
         if is_junk(r["archetype"]):
             empty += 1
         elif r["archetype"] == want:

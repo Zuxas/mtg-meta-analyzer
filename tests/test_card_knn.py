@@ -134,3 +134,15 @@ def test_crosswalk_plan_renames_only_decks_that_resemble_the_target(monkeypatch)
     other = _deck(c, ev, "o", "Spells", ELVES)             # an old meaning of the name
     c.commit(); c.close()
     assert {(i, new) for i, _, new, _, _ in RL.crosswalk_plan("standard")} == {(same, "Izzet Prowess")}
+
+
+def test_signature_rule_is_rejected_when_its_name_does_not_fit_the_colors():
+    from analysis.archetype_classifier import classify_by_cards
+    deck = {"Abhorrent Oculus": 4, "Helping Hand": 4}
+    init_db()
+    assert classify_by_cards(deck, "standard") == "Azorius Oculus"        # no color data: no check
+    c = get_connection()
+    c.executemany("INSERT INTO card_data (name, color_identity, type_line) VALUES (?,?,'Creature')",
+                  [("Abhorrent Oculus", "G"), ("Helping Hand", "G")])      # pretend both are green
+    c.commit(); c.close()
+    assert classify_by_cards(deck, "standard") is None

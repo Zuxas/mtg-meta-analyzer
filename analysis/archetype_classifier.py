@@ -158,6 +158,35 @@ def classify_by_cards(card_list: dict, format_name: str) -> str | None:
             best_name = arch["name"]
 
     # Require at least 60% of positive signature cards to match
-    if best_score >= 0.6:
+    if best_score >= 0.6 and _fits_colors(card_list, best_name):
         return best_name
     return None
+
+
+def _fits_colors(card_list: dict, name: str) -> bool:
+    """False when `name` names colors this list does not play.
+
+    A 60% signature match is loose: a black-green deck holding three of five
+    black "Dimir Aggro" signature cards matched Dimir Aggro. Measured 2026-12-29
+    on clean Standard decks, the rules proposed a color-wrong name 4,000+ times
+    (Golgari Aggro -> Dimir Aggro 498, Mono Red Aggro -> Gruul Aggro 619); this
+    file's matches were a main source of the color-wrong stored labels. No card
+    color data (a fresh DB) means no check, not a rejection."""
+    try:
+        from collections import Counter
+
+        from analysis.card_knn import plays
+        from db.database import get_connection
+        names = list(card_list)
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT name, COALESCE(color_identity, '') AS ci, COALESCE(type_line, '') AS tl "
+                f"FROM card_data WHERE name IN ({','.join('?' * len(names))})", names).fetchall()
+        colors = Counter()
+        for r in rows:
+            ident = "".join(ch for ch in r["ci"] if ch in "WUBRG")
+            if ident and "Land" not in r["tl"]:
+                colors[ident] += card_list[r["name"]]
+        return not colors or plays(colors, name) is not False
+    except Exception:
+        return True
