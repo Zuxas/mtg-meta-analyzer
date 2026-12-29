@@ -347,7 +347,17 @@ class EventWidget(QWidget):
         try:
             from db.saved_decks import get_decks
             from gui.tabs.prep_checklist import default_deck
-            deck = default_deck(get_decks())
+            decks = get_decks()
+            deck = default_deck(decks)
+            # Same deck the Prep Checklist settles on: best vs the field in that format.
+            from analysis.deck_ev import compute_deck_ev
+            best = (0.0, deck)
+            for d in decks:
+                if deck and (d.get("format") or "").lower() == (deck.get("format") or "").lower():
+                    r = compute_deck_ev(d["id"], format_name=d["format"].lower())
+                    if not r.get("error") and r["observed_share"] >= 0.50 and r["field_weighted_wr"] > best[0]:
+                        best = (r["field_weighted_wr"], d)
+            deck = best[1]
         except Exception:
             deck = None
         if deck and (deck.get("archetype") or "").strip():
@@ -827,7 +837,7 @@ class EventWidget(QWidget):
             # Say where the number comes from (#74): real head-to-head
             # matches, or the strength-ratio estimate (marked with ~).
             real = m.get("wr_source") == "real"
-            g1_item = _item(f"{g1_wr*100:.0f}%" if real else f"~{g1_wr*100:.0f}%", g1_color)
+            g1_item = _item(f"{g1_wr*100:.0f}% ({m.get('wr_n') or 0})" if real else f"~{g1_wr*100:.0f}%", g1_color)
             g1_item.setToolTip(
                 f"From {m.get('wr_n', 0)} real matches between these decks, shrunk toward 50%."
                 if real else

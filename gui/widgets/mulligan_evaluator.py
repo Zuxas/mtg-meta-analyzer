@@ -283,7 +283,7 @@ class MulliganEvaluator(QWidget):
         self._hand_tbl.verticalHeader().setVisible(False)
         self._hand_tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._hand_tbl.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-        self._hand_tbl.setFixedHeight(225)
+        self._hand_tbl.setFixedHeight(256)   # 7 rows + header; 225 hid the seventh card
         self._hand_tbl.setStyleSheet(
             f"QTableWidget {{ background: {theme.PANEL}; font-size: 12px; }}"
             f"QTableWidget::item {{ padding: 3px 6px; }}"

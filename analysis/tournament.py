@@ -285,15 +285,21 @@ def standing_analysis(wins: int, losses: int, draws: int, players: int) -> dict:
                 })
     alive.sort(key=lambda x: (-x["points"], x["record"]))
 
+    # "Safe to draw" = drawing this round and every round after it still reaches
+    # the cut. Before 2026-12-29 it meant only "a draw does not eliminate you",
+    # so 0-0-0 in round 1 read SAFE TO DRAW and two such players were told
+    # "ID is correct".
+    safe = can_make and remaining > 0 and d_pts + d_rem >= thr
+
     # Status
     if not can_make:
         status, sc = "ELIMINATED", "#e6194b"
     elif cur_pts >= thr and remaining == 0:
         status, sc = "LOCKED IN", "#3cb44b"
-    elif d_ok and draws == 0 and remaining > 0:
+    elif safe:
         status, sc = "SAFE TO DRAW", "#3cb44b"
     elif d_ok and remaining > 0:
-        status, sc = "CAN DRAW", "#3cb44b"
+        status, sc = "DRAW KEEPS YOU ALIVE", "#f0c040"
     else:
         status, sc = "MUST WIN", "#f58231"
 
@@ -307,7 +313,7 @@ def standing_analysis(wins: int, losses: int, draws: int, players: int) -> dict:
         "top_cut":      struct["top_cut"],
         "rounds":       rounds,
         "eliminated":   not can_make,
-        "safe_to_draw": d_ok,
+        "safe_to_draw": safe,
         "must_win":     not d_ok and can_make,
         "status":       status,
         "status_color": sc,
