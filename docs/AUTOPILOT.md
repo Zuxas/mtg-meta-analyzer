@@ -67,3 +67,4 @@ except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself
 - 2026-12-29: measured stored-vs-source disagreements; policy = source wins only on empty or wrong-color labels (`--fill-empty`, `--fix-colors`). Fill runs about 3 s/event, about 18 h total; check `C:\mtg-shots\_srcfill.log`.
 - 2026-12-29: merged 186 spelling-variant labels (cosine-gated, 1,029 decks; Izzet Lesson -> Izzet Lessons was 530 Standard decks). Method: letters-only key + card-vector cosine >= 0.80.
 - 2026-12-29: built `analysis/card_knn.py` + `scripts/repair_labels.py`; relabeled 7,914 unlabeled/color-wrong decks; crosswalk +68 pairs by card cosine (Modern Boros Energy 4,187 -> 7,956); removed 27 color-folding aliases. Color-wrong Standard labels 16.9% -> 3.3%.
+- 2026-12-29: `decks.archetype` now stores crosswalk names (26,887 rows rewritten, similarity-guarded; upsert applies it at write). Standings identical before/after. Fixed 2 tests broken by the spelling PR.

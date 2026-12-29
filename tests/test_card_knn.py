@@ -106,3 +106,31 @@ def test_recolored_swaps_only_the_color_word():
     assert recolored("Izzet Murktide", {"U": 20, "R": 14}) is None       # already right
     assert recolored("Amulet Titan", {"G": 30}) is None                   # names no color
     assert recolored("Dimir Control", {"W": 5, "U": 9, "B": 9, "R": 5}) is None   # four colors: no name
+
+
+def test_upsert_stores_the_format_crosswalk_name_and_keeps_the_raw_one():
+    from db.database import upsert_deck
+    init_db()
+    c = get_connection()
+    mod = c.execute("INSERT INTO events (source_id, source, name, date, format) "
+                    "VALUES ('m1','test','M','2026-10-01','modern')").lastrowid
+    leg = c.execute("INSERT INTO events (source_id, source, name, date, format) "
+                    "VALUES ('l1','test','L','2026-10-01','legacy')").lastrowid
+    c.commit(); c.close()
+    a = upsert_deck(mod, "d1", "p", "Boros Aggro", 1, "u")
+    b = upsert_deck(leg, "d1", "p", "Boros Aggro", 1, "u")          # no Legacy table: unchanged
+    c = get_connection()
+    rows = dict((r[0], (r[1], r[2])) for r in c.execute("SELECT id, archetype, source_archetype FROM decks"))
+    c.close()
+    assert rows[a] == ("Boros Energy", "Boros Aggro") and rows[b] == ("Boros Aggro", "Boros Aggro")
+
+
+def test_crosswalk_plan_renames_only_decks_that_resemble_the_target(monkeypatch):
+    from analysis import label_crosswalk as X
+    from scripts import repair_labels as RL
+    monkeypatch.setitem(X.CROSSWALK, "standard", {"Spells": "Izzet Prowess"})
+    c, ev = _db()
+    same = _deck(c, ev, "s", "Spells", PROWESS)
+    other = _deck(c, ev, "o", "Spells", ELVES)             # an old meaning of the name
+    c.commit(); c.close()
+    assert {(i, new) for i, _, new, _, _ in RL.crosswalk_plan("standard")} == {(same, "Izzet Prowess")}

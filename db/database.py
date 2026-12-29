@@ -270,11 +270,19 @@ def upsert_deck(event_id, source_id, player, archetype, placement, url, slot_key
     # slot now holds a different deck -- take the incoming label instead of
     # inheriting the old occupant's. Stable-ID sources (mtgtop8's d=123 etc.)
     # always keep the curated label, whatever metadata changed.
+    # Since 2026-12-29 the stored label is also the format's crosswalk name
+    # (MTGTop8's Modern "Boros Aggro" is stored as "Boros Energy"), so every
+    # surface that reads decks.archetype shows one name per deck; before, only
+    # the three functions that applied the crosswalk at read time did. The raw
+    # name is still in source_archetype.
     from analysis.archetypes import canonical_label
+    from analysis.label_crosswalk import apply_crosswalk
     raw = archetype
     archetype = canonical_label(archetype)
     with get_connection() as conn:
         register_label_functions(conn)
+        fmt = conn.execute("SELECT format FROM events WHERE id=?", (event_id,)).fetchone()
+        archetype = apply_crosswalk(archetype, fmt["format"] if fmt else None)
         conn.execute("""
             INSERT INTO decks (event_id, source_id, player, archetype, placement, url,
                                source_archetype)

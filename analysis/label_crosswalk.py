@@ -22,8 +22,11 @@ from db.helpers import SQL_NORM_DATE
 
 # Per-format: the same deck under the name each source gives it. Keys are
 # labels AFTER canonical_label(). Applied only where the two vocabularies meet
-# (field shares from `decks`, results from `matches`); stored labels are never
-# rewritten. Per-format on purpose: "Instant Reanimator" is another deck in
+# (field shares from `decks`, results from `matches`). Until 2026-12-29 stored
+# labels were never rewritten; since then `decks.archetype` holds the crosswalk
+# name too (written by upsert_deck, and once for history by
+# `scripts/repair_labels.py --crosswalk`), so every surface shows one name per
+# deck. `matches` rows are still renamed only at read time. Per-format on purpose: "Instant Reanimator" is another deck in
 # Legacy and "Urzatron" another in Pauper. Owner-approved 2026-11-30, all rows
 # of docs/reports/2026-11-30-label-crosswalk.md.
 CROSSWALK = {
