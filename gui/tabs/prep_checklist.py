@@ -96,7 +96,7 @@ class PrepChecklistTab(QWidget):
         self._reg.horizontalHeaderItem(1).setToolTip(
             "Each matchup's win rate weighted by that deck's share of the last 14 days.\n"
             "A matchup with no results counts as 50%, so read it with the next column:\n"
-            "under 30% of the field with data shows 'not enough data' instead of a number.")
+            "under half of the field with data shows 'not enough data' instead of a number.")
         rh = self._reg.horizontalHeader()
         rh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         rh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
@@ -282,7 +282,7 @@ class PrepChecklistTab(QWidget):
         self._workers.append(w)
 
     def _on_register(self, rows: list):
-        ok = lambda r: r["observed_share"] >= 0.30
+        ok = lambda r: r["observed_share"] >= 0.50
         rows = sorted(rows, key=lambda t: (not ok(t[2]), -t[2]["field_weighted_wr"]))
         self._reg.setVisible(len(rows) > 1)          # one deck: nothing to choose between
         self._reg.setRowCount(len(rows))
@@ -386,15 +386,42 @@ class PrepChecklistTab(QWidget):
              if norm_arch(p.get("opponent_archetype") or "").lower() == opp_norm),
             None,
         )
+        their_list = _opp_list_html(deck.get("format") or "", opp)
         if not match:
             self._plan_view.setHtml(
                 f"<h3 style='color:{theme.WARN}'>No sideboard plan for {opp}</h3>"
                 f"<p style='color:{theme.TEXT_DIM}'>Add one in the My Decks tab "
                 f"(select this deck → SB plans section).</p>"
+                + their_list
             )
             return
         html = _format_plan_html(match, opp)
-        self._plan_view.setHtml(html)
+        self._plan_view.setHtml(html + their_list)
+
+
+def _opp_list_html(fmt: str, opp: str) -> str:
+    """A recent list of the opposing deck, to write the plan against."""
+    try:
+        from datetime import date, timedelta
+        from db.database import get_connection
+        from analysis.gauntlet import representative_deck
+        today = date.today()
+        with get_connection() as con:
+            d, _warn = representative_deck(con, fmt, opp, today - timedelta(days=28), today,
+                                           today, allow_stale=True)
+    except Exception:
+        d = None
+    dim = theme.TEXT_DIM
+    if not d:
+        return f"<p style='color:{dim}'>No decklist for {opp} in the database.</p>"
+    rows = lambda cards: "<br>".join(f"{q} {n}" for q, n in cards)
+    place = f"#{d['placement']} " if d.get("placement") else ""
+    return (f"<hr><h4 style='color:{theme.ACCENT}'>What {opp} is playing</h4>"
+            f"<p style='color:{dim}'>{d.get('player') or 'unknown'}, {place}at "
+            f"{d.get('event') or 'an event'} ({d.get('event_date') or 'undated'})</p>"
+            f"<table cellspacing='0' cellpadding='0'><tr>"
+            f"<td valign='top' style='padding-right:28px'><b>Main</b><br>{rows(d['main'])}</td>"
+            f"<td valign='top'><b>Sideboard</b><br>{rows(d['side']) or '&mdash;'}</td></tr></table>")
 
 
 def _priority(r: dict) -> float:

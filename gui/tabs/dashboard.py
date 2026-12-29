@@ -1418,6 +1418,7 @@ class DashboardTab(QWidget):
             override=_BELOW_THRESHOLD_TEXT if standings else None,
         )
         tbl.setRowCount(len(ranked))
+        any_sig = False
         for ri, s in enumerate(ranked):
             ident = _color_identity(s["archetype"])
             tbl.setCellWidget(ri, 0, theme.make_pip_widget(ident))
@@ -1562,6 +1563,7 @@ class DashboardTab(QWidget):
             # range still includes 50% the claim is not supported: say only what
             # the share says ("Trap" sat beside 46% +/-7 on 2026-12-29).
             unsure = pct - half <= 50 <= pct + half
+            any_sig = any_sig or not unsure
             if unsure and status in ("Pillar", "Trap", "Underplayed"):
                 status = "Established" if status != "Underplayed" else "Fringe"
                 status_color = theme.TEXT_DIM
@@ -1614,7 +1616,9 @@ class DashboardTab(QWidget):
         tbl.setColumnHidden(4, not any((ratings or {}).get(s["archetype"]) for s in ranked))
         tbl.resizeRowsToContents()
         tbl.setSortingEnabled(True)
-        tbl.sortByColumn(2, Qt.SortOrder.DescendingOrder)
+        # When no win rate is separable from 50%, a win-rate ranking is an ordering
+        # of noise: list by prep priority (mostly field share) instead.
+        tbl.sortByColumn(2 if any_sig else 5, Qt.SortOrder.DescendingOrder)
 
     def _populate_popularity(self, standings: list, prior_map: dict = None):
         tbl = self._pop_tbl

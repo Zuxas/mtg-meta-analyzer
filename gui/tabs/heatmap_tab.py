@@ -1150,7 +1150,9 @@ class HeatmapTab(QWidget):
         def _n(a):
             return sum((mu.get("matches") or 0) for mu in matrix.get(a, {}).values())
         if any(_n(a) for a in ordered if a in matrix):
-            ordered = [a for a in ordered if a not in matrix or _n(a) >= 20 or not _n(a)]
+            best = lambda a: max((mu.get("matches") or 0) for mu in matrix[a].values()) if matrix.get(a) else 0
+            ordered = [a for a in ordered if a not in matrix or not _n(a)
+                       or (_n(a) >= 20 and best(a) >= 20)]
         ordered = [a for a in ordered if a in matrix]
         while True:
             keep = set(ordered)
