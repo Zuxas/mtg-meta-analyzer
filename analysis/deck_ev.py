@@ -244,6 +244,10 @@ def _default_field_shares(format_name: str = "standard", *, con=None) -> tuple[d
     since = (datetime.now() - timedelta(days=14)).strftime("%Y-%m-%d")
     norm_date = SQL_NORM_DATE.format(col="e.date")   # ISO for both stored shapes
 
+    # Same Paper / Online scope as every other screen (alias clauses take no params).
+    from analysis.win_rates import _event_clause, get_event_scope
+    scope = _event_clause(None)[0] if get_event_scope() else ""
+
     own = con is None
     if own:
         con = sqlite3.connect(str(Path(CENTRAL_DB_PATH)))
@@ -251,14 +255,14 @@ def _default_field_shares(format_name: str = "standard", *, con=None) -> tuple[d
         total = con.execute(f"""
             SELECT COUNT(*) FROM decks d JOIN events e ON e.id=d.event_id
             WHERE lower(e.format) = ?
-              AND {norm_date} >= '{since}'
+              AND {norm_date} >= '{since}'{scope}
         """, (format_name.lower(),)).fetchone()[0]
         if total > 0:
             rows = con.execute(f"""
                 SELECT d.archetype, COUNT(*) as n
                 FROM decks d JOIN events e ON e.id=d.event_id
                 WHERE lower(e.format) = ?
-                  AND {norm_date} >= '{since}'
+                  AND {norm_date} >= '{since}'{scope}
                 GROUP BY d.archetype
             """, (format_name.lower(),)).fetchall()
             # Pool a deck's stored names before the floor, so two names of
