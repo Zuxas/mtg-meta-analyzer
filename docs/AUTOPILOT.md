@@ -39,8 +39,7 @@ gh pr merge <n> --merge --delete-branch                        # check mergeable
 git -C LIVE pull --ff-only origin main
 ```
 
-Full suite: `python -m pytest -q` (about 4.5 min). Baseline 2026-12-29: all green
-except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself works).
+Full suite: `python -m pytest -q` (about 4.5 min). Expected: 0 failed (1,860+ passed, 2 skipped) as of 2026-12-29.
 
 ## Rules that bite
 
@@ -70,3 +69,4 @@ except 3 in `tests/test_pre_push_scan.py` (environment-specific; the hook itself
 - 2026-12-29: `decks.archetype` now stores crosswalk names (26,887 rows rewritten, similarity-guarded; upsert applies it at write). Standings identical before/after. Fixed 2 tests broken by the spelling PR.
 - 2026-12-29: root cause of color-wrong labels = `classify_by_cards` 60% signature match (color guard added). 357 Oculus decks named. Third repair pass. Standard/MTGTop8 color-wrong 2.8%.
 - 2026-12-29: Deck Analyzer/Simulate auto-classify switched to card_knn (`hybrid_classify`); 5 s first call per format.
+- 2026-12-29: pre-push-scan tests fixed (CRLF on stdin in the test, not the hook).
