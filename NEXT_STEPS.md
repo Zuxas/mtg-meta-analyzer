@@ -2,6 +2,29 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## TODAY IN PLAIN WORDS (12/29) -- usability passes 1-19
+
+What a player now sees, screen by screen:
+- Dashboard: win rates carry a +/- and are coloured only when they clearly differ from 50%; a "Vs <my deck>" column with a deck picker; a Paper / Online / All switch that the whole app follows; "Your record" says format and window; thin windows fall back to 8 weeks and say so.
+- Prep Checklist: "which of my decks" comparison with a rough range and the worst common matchup; practice order by field share, adjusted win rate, missing plan and own matches; the opposing list with its flex slots; matchup numbers are real results unless marked "(MTGDecks)".
+- Event Optimizer / Gauntlet / Scout: open filled in from the current field instead of blank; Gauntlet names are no longer cut off.
+- Breaker Math: says what it assumes (points threshold, no tiebreakers); "safe to draw" only when a draw really locks the cut.
+- Matchup Data: follows the chosen timeframe; drops rows without enough matches; says it is not split by paper/online.
+- Head-to-Head: leads with matches actually played between the two decks and their likely range; placings are labelled as placings, not a win rate.
+- Card Browser: search results render (the table had never shown more than one row); opens on the cards in the most recent lists.
+- Deck Search: opens on the format's latest lists.
+- My Decks: opens on a full 60-card list; flags illegal sizes and Arena imports filed under a format Arena does not have.
+- Match Log: the header counts all listed matches (was one deck's 99 of 534); opponent names in standard spelling; the matchup spread folds one-off opponents and shows only the record under 5 matches; untagged matches can be attached a whole event-day at a time.
+- Settings: plainer wording.
+
+Needs the owner (nothing below was changed):
+1. Scraper: events scraped since mid-2026 have no event type (4,949 events), so paper/online is guessed from the event name. Fix the scraper + backfill from names, with a database backup and a dry run? (hot zone)
+2. Arena import: matches and auto-created decks take their format from whichever screen started the sync, not from the Arena event. Fix it to read the event name + re-tag the 72 Arena rows, with backup and dry run? (hot zone)
+3. Standard label candidates to confirm or reject: `docs/reports/2026-12-29-standard-label-gap.md`.
+4. The saved deck "Dimir Midrange (auto-imported 2026-12-25)" is a Standard list filed as Modern: change its format in My Decks.
+5. 92 Arena matches have no deck: Match Log > Resolve... > "Attach all N from this event".
+6. Scraper stores some player names with broken accents; Scout shows no player handles (the handle list is empty).
+
 ## 12/29 -- LABEL INTEGRITY (top priority; in progress)
 - Finding: stored `archetype` labels are partly wrong (classifier-written, contradict MTGTop8) and ~3,500 decks are empty although the source names them. Report: `docs/reports/2026-12-29-knn-empty-archetype-recovery.md`.
 - **Running:** `scripts/backfill_source_labels.py` fills `decks.source_archetype` from MTGTop8 event pages, all formats (log `C:\mtg-shots\_srcfill.log`, resumable via `data/source_label_backfill.done`; restart with `C:\mtg-shots\_run_backfill.cmd`). Backup `mtg_meta.db.bak-20261229-051421`.
