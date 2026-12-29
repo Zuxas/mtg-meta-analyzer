@@ -72,6 +72,29 @@ class PrepChecklistTab(QWidget):
         ctrl.addWidget(self._summary_lbl)
         lay.addLayout(ctrl)
 
+        # "What should I register?" -- every saved deck of this format against
+        # the field of the last 14 days, best first. Click a row to prep that deck.
+        self._reg = QTableWidget(0, 4)
+        self._reg.setHorizontalHeaderLabels(
+            ["Your decks vs this field", "Win rate vs field", "Field with data", "Worst common matchup"])
+        self._reg.horizontalHeaderItem(1).setToolTip(
+            "Each matchup's win rate weighted by that deck's share of the last 14 days.\n"
+            "A matchup with no results counts as 50%, so read it with the next column:\n"
+            "under 30% of the field with data shows 'not enough data' instead of a number.")
+        rh = self._reg.horizontalHeader()
+        rh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        rh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        for c in (1, 2):
+            rh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+        self._reg.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self._reg.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self._reg.verticalHeader().setVisible(False)
+        self._reg.setMaximumHeight(176)
+        self._reg.cellClicked.connect(self._on_register_clicked)
+        self._reg.setVisible(False)
+        self._reg_fmt = None
+        lay.addWidget(self._reg)
+
         # Splitter: matchup table on left, SB plan detail on right
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
@@ -216,11 +239,68 @@ class PrepChecklistTab(QWidget):
                 })
             return rows
 
+        self._load_register(fmt)
         w = DataLoadWorker(_do)
         w.result.connect(self._on_data)
         w.finished.connect(w.deleteLater)
         w.start()
         self._workers.append(w)
+
+    def _load_register(self, fmt: str):
+        if self._reg_fmt == fmt:
+            return
+        self._reg_fmt = fmt
+        ids = [(d.get("id"), d.get("name") or "(unnamed)") for d in self._decks
+               if (d.get("format") or "").lower() == fmt.lower() and d.get("id")]
+
+        def _do():
+            from analysis.deck_ev import compute_deck_ev
+            out = []
+            for did, name in ids:
+                try:
+                    r = compute_deck_ev(did, format_name=fmt)
+                except Exception:
+                    continue
+                if not r.get("error"):
+                    out.append((did, name, r))
+            return out
+
+        w = DataLoadWorker(_do)
+        w.result.connect(self._on_register)
+        w.finished.connect(w.deleteLater)
+        w.start()
+        self._workers.append(w)
+
+    def _on_register(self, rows: list):
+        ok = lambda r: r["observed_share"] >= 0.30
+        rows = sorted(rows, key=lambda t: (not ok(t[2]), -t[2]["field_weighted_wr"]))
+        self._reg.setVisible(len(rows) > 1)          # one deck: nothing to choose between
+        self._reg.setRowCount(len(rows))
+        for ri, (did, name, r) in enumerate(rows):
+            n = QTableWidgetItem(name)
+            n.setData(Qt.ItemDataRole.UserRole, did)
+            wr = r["field_weighted_wr"]
+            if ok(r):
+                e = QTableWidgetItem(f"{wr:.0%}")
+                e.setForeground(theme.winrate_fg(wr))
+            else:
+                e = QTableWidgetItem("not enough data")
+                e.setForeground(QColor(theme.TEXT_OFF))
+            cov = QTableWidgetItem(f"{r['observed_share']:.0%}")
+            bad = max((x for x in r.get("worst") or []), key=lambda x: x["share"], default=None)
+            worst = QTableWidgetItem(
+                f"{bad['opponent']}  {bad['post_board_wr']:.0%}  ({bad['share']:.0%} of field)"
+                if bad else "\u2014")
+            for c, it in enumerate((n, e, cov, worst)):
+                if c in (1, 2):
+                    it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self._reg.setItem(ri, c, it)
+
+    def _on_register_clicked(self, row: int, _col: int):
+        did = self._reg.item(row, 0).data(Qt.ItemDataRole.UserRole)
+        idx = next((i + 1 for i, d in enumerate(self._decks) if d.get("id") == did), 0)
+        if idx:
+            self._deck_combo.setCurrentIndex(idx)
 
     def _on_data(self, rows: list):
         self._table.setRowCount(len(rows))
