@@ -3,8 +3,8 @@ from gui.tabs.prep_checklist import _priority, _why
 from gui.tabs.dashboard import _half_width
 
 
-def _row(share, wr=None, plan=False, mine=0):
-    return {"meta_share": share, "real_wr": wr, "has_plan": plan, "p_n": mine}
+def _row(share, wr=None, plan=False, mine=0, n=200):
+    return {"meta_share": share, "real_wr": wr, "real_sample": n, "has_plan": plan, "p_n": mine}
 
 
 def test_common_bad_unplanned_matchup_comes_first():
@@ -20,3 +20,9 @@ def test_range_narrows_with_matches_and_is_wide_open_without():
     assert _half_width(0, 0) == 50.0
     assert 9 < _half_width(50, 100) < 10.5
     assert _half_width(500, 1000) < 3.2
+
+
+def test_seven_matches_do_not_set_the_order():
+    thin, solid = _row(0.044, 0.14, n=7), _row(0.09, 0.52)
+    assert _priority(solid) > _priority(thin)
+    assert "bad matchup" not in _why(thin)

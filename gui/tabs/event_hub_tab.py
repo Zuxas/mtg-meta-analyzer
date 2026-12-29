@@ -301,6 +301,12 @@ class SearchView(QWidget):
         self._zip.setFixedWidth(80)
         self._zip.setStyleSheet(_input_style())
         self._zip.returnPressed.connect(self._search)
+        try:                                     # the screen was blank until a zip was retyped
+            from gui.state import UIState
+            from gui.state_keys import EVENT_HUB_ZIP
+            self._zip.setText(UIState.instance().get(EVENT_HUB_ZIP, "") or "")
+        except Exception:
+            pass
         row.addWidget(self._zip)
 
         row.addWidget(_lbl("Radius", True))
@@ -375,6 +381,13 @@ class SearchView(QWidget):
 
     def _search(self):
         zipcode = self._zip.text().strip()
+        if zipcode:
+            try:
+                from gui.state import UIState
+                from gui.state_keys import EVENT_HUB_ZIP
+                UIState.instance().set(EVENT_HUB_ZIP, zipcode)
+            except Exception:
+                pass
         if not zipcode:
             self._set_status("Enter a zipcode.", True)
             return

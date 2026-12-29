@@ -335,6 +335,26 @@ class EventWidget(QWidget):
         self._players.setRange(lo, hi)
         self._players.setValue(preset["default_players"])
 
+    def showEvent(self, event):
+        """First open: load the user's deck, take the field from the meta and
+        analyze, instead of an empty form that needs four steps."""
+        super().showEvent(event)
+        if getattr(self, "_opened", False):
+            return
+        self._opened = True
+        if self._my_arch.currentText().strip() or self._field_input.toPlainText().strip():
+            return
+        try:
+            from db.saved_decks import get_decks
+            from gui.tabs.prep_checklist import default_deck
+            deck = default_deck(get_decks())
+        except Exception:
+            deck = None
+        if deck and (deck.get("archetype") or "").strip():
+            self.load_deck(deck)
+            self._autorun = True
+            self._auto_populate_field()
+
     def _on_fmt_changed(self, fmt):
         self._populate_arch_combo(fmt)
         self._refresh_deck_combo()
@@ -356,6 +376,9 @@ class EventWidget(QWidget):
             for d in decks:
                 label = f"{d['name']} ({sum(d.get('mainboard', {}).values())} cards)"
                 self._deck_combo.addItem(label)
+            want = (getattr(self, "_loaded_deck", None) or {}).get("id")
+            self._deck_combo.setCurrentIndex(
+                next((i + 1 for i, d in enumerate(decks) if d.get("id") == want), 0))
             self._deck_combo.blockSignals(False)
 
         w = DataLoadWorker(_do)
@@ -411,9 +434,10 @@ class EventWidget(QWidget):
         @_skip_if_widgets_deleted
         def _done(archs):
             self._my_arch.blockSignals(True)
+            now = self._my_arch.currentText()      # may have been set while this loaded
             self._my_arch.clear()
             self._my_arch.addItems(archs or [])
-            self._my_arch.setCurrentText(current)
+            self._my_arch.setCurrentText(now or current)
             self._my_arch.blockSignals(False)
 
         w = DataLoadWorker(_do)
@@ -468,6 +492,10 @@ class EventWidget(QWidget):
             self._meta_btn.setToolTip(f"Data from {tf_label} meta share for {fmt.capitalize()}")
             self._analyze_btn.setEnabled(True)
             self._progress.setVisible(False)
+            if getattr(self, "_autorun", False):
+                self._autorun = False
+                if text.strip():
+                    self._run()
 
         w = DataLoadWorker(_auto)
         w.result.connect(_done)

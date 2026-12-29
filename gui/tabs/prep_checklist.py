@@ -19,6 +19,21 @@ import gui.theme as theme
 from gui.worker_threads import DataLoadWorker
 
 
+def default_deck(decks: list):
+    """The deck a prep screen should open on: the one selected in My Decks,
+    unless that is not a full list (a 48-card ladder import was the default on
+    2026-12-29); then the first saved deck with 60+ main."""
+    full = lambda d: sum((d.get("mainboard") or {}).values()) >= 60
+    try:
+        from gui.state import UIState
+        from gui.state_keys import MY_DECKS_SELECTED_DECK_ID
+        want = UIState.instance().get(MY_DECKS_SELECTED_DECK_ID)
+    except Exception:
+        want = None
+    picked = next((d for d in decks if d.get("id") == want and full(d)), None)
+    return picked or next((d for d in decks if full(d)), None) or (decks[0] if decks else None)
+
+
 class PrepChecklistTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -56,6 +71,7 @@ class PrepChecklistTab(QWidget):
         self._deck_combo = QComboBox()
         self._deck_combo.setMinimumWidth(260)
         self._deck_combo.currentIndexChanged.connect(self._on_deck_changed)
+        self._deck_combo.activated.connect(lambda _i: setattr(self, "_auto_pick", False))
         ctrl.addWidget(self._deck_combo)
 
         from gui.icons_util import btn_icon
@@ -154,15 +170,9 @@ class PrepChecklistTab(QWidget):
         the one selected in My Decks, else the first saved deck."""
         super().showEvent(event)
         if self._current_deck is None and self._decks and self._deck_combo.currentIndex() <= 0:
-            idx = 1
-            try:
-                from gui.state import UIState
-                from gui.state_keys import MY_DECKS_SELECTED_DECK_ID
-                want = UIState.instance().get(MY_DECKS_SELECTED_DECK_ID)
-                idx = next((i + 1 for i, d in enumerate(self._decks) if d.get("id") == want), 1)
-            except Exception:
-                pass
-            self._deck_combo.setCurrentIndex(idx)
+            d = default_deck(self._decks)
+            self._auto_pick = True          # until the user chooses a deck themselves
+            self._deck_combo.setCurrentIndex(self._decks.index(d) + 1 if d else 1)
 
     def _on_deck_changed(self, idx: int):
         if idx <= 0 or idx - 1 >= len(self._decks):
@@ -295,8 +305,16 @@ class PrepChecklistTab(QWidget):
                 if c in (1, 2):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._reg.setItem(ri, c, it)
+        # Open on the deck that does best against this field, once.
+        if rows and getattr(self, "_auto_pick", False) and ok(rows[0][2]):
+            self._auto_pick = False
+            self._select_register_row(0)
 
     def _on_register_clicked(self, row: int, _col: int):
+        self._auto_pick = False
+        self._select_register_row(row)
+
+    def _select_register_row(self, row: int):
         did = self._reg.item(row, 0).data(Qt.ItemDataRole.UserRole)
         idx = next((i + 1 for i, d in enumerate(self._decks) if d.get("id") == did), 0)
         if idx:
@@ -382,14 +400,14 @@ class PrepChecklistTab(QWidget):
 def _priority(r: dict) -> float:
     """How much an hour against this deck is worth: field share, scaled up when
     the matchup is bad, there is no sideboard plan, or you have barely played it."""
-    wr = r["real_wr"] if r["real_wr"] is not None else 0.5
+    wr = r["real_wr"] if r["real_wr"] is not None and (r.get("real_sample") or 0) >= 20 else 0.5
     return (r["meta_share"] * (1.5 - wr) * (1.0 if r["has_plan"] else 1.5)
             * (1.3 if (r["p_n"] or 0) < 5 else 1.0))
 
 
 def _why(r: dict) -> str:
     bits = [f"{r['meta_share']:.0%} of field"]
-    if r["real_wr"] is not None and r["real_wr"] < 0.47:
+    if r["real_wr"] is not None and r["real_wr"] < 0.47 and (r.get("real_sample") or 0) >= 20:
         bits.append("bad matchup")
     if not r["has_plan"]:
         bits.append("no plan")

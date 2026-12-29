@@ -1302,6 +1302,10 @@ class HeatmapTab(QWidget):
                         # N always shown (GR-8) -- a 0-match cell is exactly
                         # the "no confidence" case the low-N tint is flagging.
                         tooltip += f"\nMatches logged: {matches:,}"
+                        if matches:
+                            from analysis.wilson import wilson_bounds
+                            lo, hi = wilson_bounds(round(wr * matches), matches)
+                            tooltip += f"\n95% range: {lo:.0%} to {hi:.0%}"
                         if matches < theme.LOW_N_THRESHOLD:
                             tooltip += "  (low sample size \u2014 cell shown faded)"
                         cell_note = notes.get((arch_a, arch_b), "")
