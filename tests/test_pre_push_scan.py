@@ -33,9 +33,12 @@ def commit(repo, name, text, msg):
 
 def push(repo, local, remote):
     env = dict(os.environ, PRE_PUSH_LOCAL_FILE=str(repo / "none"), PRE_PUSH_QUIET="1")
-    r = subprocess.run(["bash", str(HOOK)], cwd=repo, env=env, capture_output=True, text=True,
-                       input=f"refs/heads/x {local} refs/heads/x {remote}\n")
-    return r.returncode, r.stdout
+    # Bytes, not text: on Windows text mode writes "\r\n", the hook then reads the remote
+    # sha as "<sha>\r", the rev range is invalid, git log fails quietly and nothing is
+    # scanned -- three of these tests failed for that reason alone until 2026-12-29.
+    r = subprocess.run(["bash", str(HOOK)], cwd=repo, env=env, capture_output=True,
+                       input=f"refs/heads/x {local} refs/heads/x {remote}\n".encode())
+    return r.returncode, r.stdout.decode("utf-8", "replace")
 
 
 @pytest.fixture
