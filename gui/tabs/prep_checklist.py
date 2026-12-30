@@ -92,14 +92,14 @@ class PrepChecklistTab(QWidget):
         header.setStyleSheet(theme.h1_style())
         lay.addWidget(header)
 
-        desc = QLabel(
-            "Pick a saved deck — the table shows the top meta archetypes "
-            "for its format, most worth practising first: common, no sideboard plan, few of "
-            "your own matches, and a bad matchup when the results are recent enough to say so "
-            "(after a ban the old matchup numbers stay as history and do not rank). Readiness: green = SB plan + "
-            "favorable matchup, amber = plan but tough matchup, red = "
-            "no plan for a meta-relevant archetype."
-        )
+        desc = QLabel("Pick a saved deck: the table lists the decks most worth practising against, "
+                      "most urgent first (hover for how the order and the Ready column work).")
+        desc.setToolTip(
+            "Order: common in the field, no sideboard plan, few of your own matches, and a bad matchup\n"
+            "when the results are recent enough to say so (after a ban the old matchup numbers stay as\n"
+            "history and do not rank).\n"
+            "Ready: green = sideboard plan and a favorable matchup; amber = plan but a tough matchup;\n"
+            "red = no plan against a deck that is 5% of the field or more.")
         desc.setWordWrap(True)
         desc.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         lay.addWidget(desc)
@@ -456,6 +456,9 @@ class PrepChecklistTab(QWidget):
         rows = sorted(rows, key=lambda t: (not ok(t[2]), -t[2]["field_weighted_wr"]))
         self._reg.setVisible(len(rows) > 1)          # one deck: nothing to choose between
         self._reg.setRowCount(len(rows))
+        # three decks do not need 176 px: fit the table to its rows (cap unchanged)
+        self._reg.setMaximumHeight(min(176, self._reg.horizontalHeader().height() + 6
+                                       + max(len(rows), 1) * self._reg.verticalHeader().defaultSectionSize()))
         # A ranking built on pre-ban matches is history: say so in the header and
         # take the colour off (ChatGPT check 8: do not rank decks on it).
         from analysis.tournament import mostly_pre_ban
@@ -739,7 +742,9 @@ def _varies_html(fmt: str, opp: str, short: bool = False) -> str:
             from analysis.tournament import newest_ban
             ban = newest_ban(fmt)
             if ban and ban[0] > since:
-                since, window = ban[0], f"since the {ban[0]} ban"
+                # the day AFTER, like the builds block: events dated on the ban day are pre-ban lists
+                since = (date.fromisoformat(ban[0]) + timedelta(days=1)).isoformat()
+                window = f"since the {ban[0]} ban"
         except Exception:
             pass
         avg = get_average_deck(opp, format_name=fmt, min_inclusion=0.15, since=since) or {}
