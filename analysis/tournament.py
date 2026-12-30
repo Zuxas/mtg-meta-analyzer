@@ -358,6 +358,11 @@ def id_recommendation(
 # ---------------------------------------------------------------------------
 
 REAL_PRIOR = 20   # pseudo-matches at 50% that real matchup results are shrunk toward
+# Fewest matches between two decks for their results to be shown or used at all. One
+# floor for the Prep Checklist and the Event Optimizer: with the optimizer at the
+# query's default of 20, a pair with 7 matches was "29% (7: too few)" on one screen
+# and "51%, estimate" on the other (2026-12-30).
+REAL_MIN_MATCHES = 5
 
 
 def _elo_matchup(my_str: float, op_str: float) -> float:
@@ -979,12 +984,13 @@ def rcq_equity(
                 out[(_key(b), _key(a))] = (r["losses"], r["wins"])
         return out
 
-    real = _pairs(get_real_matchup_winrates(format_name, since=since))
+    real = _pairs(get_real_matchup_winrates(format_name, since=since, min_matches=REAL_MIN_MATCHES))
     # A short window can hold no matches at all (Modern, last 8 weeks, 2026-12-29:
     # none), which sent every pairing to the strength estimate while the Prep
     # Checklist showed real results for the same deck. Real results from all dates
     # come before a guess; the row says which it was.
-    real_all = _pairs(get_real_matchup_winrates(format_name)) if since is not None else {}
+    real_all = (_pairs(get_real_matchup_winrates(format_name, min_matches=REAL_MIN_MATCHES))
+                if since is not None else {})
 
     # How many of the matches behind each number were played since the newest
     # ban: 11 of 12 Modern numbers came from all dates a month after a ban.

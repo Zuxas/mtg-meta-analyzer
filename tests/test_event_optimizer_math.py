@@ -72,3 +72,14 @@ def test_all_dates_results_come_before_the_estimate():
     assert by["Scissors"]["wr_source"] == "real_all" and by["Scissors"]["wr_n"] == 100
     assert 0.62 < by["Scissors"]["matchup_wr"] < 0.70
     assert by["Unknown Brew"]["wr_source"] == "estimate"
+
+
+def test_a_thin_pair_is_real_results_not_an_estimate():
+    """Seven matches between two decks: the Prep Checklist shows them ("too few"); the
+    optimizer used the query's default floor of 20 and called the pair an estimate."""
+    _seed_matches([("Rock", "Scissors", 2, 5), ("Rock", "Paper", 30, 30), ("Scissors", "Paper", 30, 30)])
+    out = T.rcq_equity("Rock", {"Scissors": 10}, "modern")
+    m = out["matchups"][0]
+    assert m["wr_source"] == "real" and m["wr_n"] == 7
+    assert m["matchup_wr"] == round((2 + T.REAL_PRIOR / 2) / (7 + T.REAL_PRIOR), 3)     # 0.444, not 2/7
+    assert T.REAL_MIN_MATCHES == 5

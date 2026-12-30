@@ -24,6 +24,7 @@ def matchup_table(fmt: str) -> dict:
     real results where there are any, the scraped MTGDecks table elsewhere."""
     from analysis.archetypes import normalize as norm_arch
     from analysis.win_rates import get_real_matchup_winrates
+    from analysis.tournament import REAL_MIN_MATCHES
     from gui.tabs.heatmap_tab import pool_real_matchups
     from db.matchup_queries import get_matchup_matrix
 
@@ -32,7 +33,7 @@ def matchup_table(fmt: str) -> dict:
                 for a, o in m.items()}
     table = _low(get_matchup_matrix(fmt), "mtgdecks")
     for a, o in _low(pool_real_matchups(
-            get_real_matchup_winrates(fmt, min_matches=5), norm_arch), "real").items():
+            get_real_matchup_winrates(fmt, min_matches=REAL_MIN_MATCHES), norm_arch), "real").items():
         table.setdefault(a, {}).update(o)
     return table
 
