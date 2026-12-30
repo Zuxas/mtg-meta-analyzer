@@ -563,12 +563,27 @@ def sample_shape_text(s: dict) -> tuple:
     return short, long
 
 
+def recent_floor(format_name: str, max_age_days: int = 90, now=None):
+    """(start, words) of the window "the current field" is read over: the day after
+    the format's newest ban when that ban is `max_age_days` old or less ("since the
+    2026-11-30 ban"), else the last 28 days ("in the last 28 days") -- the rule
+    ban_venue_shares uses. Standard's newest ban (2026-08-10) is months old: a field
+    "since the ban" there is four months of lists, not the current one (it put
+    Azorius Momo at x2 where the last weeks have it at x6)."""
+    from datetime import datetime, timedelta
+    now = now or datetime.now()
+    ban = newest_ban(format_name)
+    if ban:
+        start = datetime.strptime(ban[0], "%Y-%m-%d") + timedelta(days=1)
+        if 0 <= (now - start).days <= max_age_days:
+            return start, f"since the {ban[0]} ban"
+    return now - timedelta(days=28), "in the last 28 days"
+
+
 def paper_sample_shape(format_name: str) -> dict:
     """sample_shape() of the paper decklists since the format's newest ban."""
-    from analysis.win_rates import _field_rows, _ban_floor
-    floor = _ban_floor(format_name)
-    if not floor:
-        return {}
+    from analysis.win_rates import _field_rows
+    floor, _words = recent_floor(format_name)
     ev = {}
     for _d, r in _field_rows(format_name, "paper", floor, None, False):
         n, mp = ev.get(r["event_id"], (0, 0))
@@ -591,13 +606,13 @@ def event_spread(pairs) -> dict:
 def paper_event_spread(format_name: str) -> dict:
     """event_spread() of the paper decklists since the format's newest ban, deck
     names normalised the way the standings show them; {} with no ban on file."""
-    from analysis.win_rates import _field_rows, _ban_floor
+    from analysis.win_rates import _field_rows
     from analysis.archetypes import normalize
-    floor = _ban_floor(format_name)
-    if not floor:
-        return {}
-    return event_spread((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
-                        for _d, r in _field_rows(format_name, "paper", floor, None, False))
+    floor, _words = recent_floor(format_name)
+    sp = event_spread((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
+                      for _d, r in _field_rows(format_name, "paper", floor, None, False))
+    sp["window"] = _words
+    return sp
 
 
 def field_by_event_size(pairs, cut: int = 8, top: int = 3, min_lists: int = 100,
@@ -654,31 +669,30 @@ def larger_event_standings(format_name: str) -> dict:
     """larger_event_rows() of the paper decklists since the format's newest ban;
     {} with no ban on file or too few lists. An explicit choice in the Event
     Optimizer -- never the default field."""
-    from analysis.win_rates import _field_rows, _ban_floor
+    from analysis.win_rates import _field_rows
     from analysis.archetypes import normalize
-    floor = _ban_floor(format_name)
-    if not floor:
-        return {}
-    return larger_event_rows((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
-                             for _d, r in _field_rows(format_name, "paper", floor, None, False))
+    floor, _words = recent_floor(format_name)
+    out = larger_event_rows((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
+                            for _d, r in _field_rows(format_name, "paper", floor, None, False))
+    if out:
+        out["window"] = _words
+    return out
 
 
 def event_size_text(format_name: str) -> str:
     """One line on how the larger paper events since the ban differ from the
     smaller ones (field_by_event_size); "" with no ban on file or nothing to say."""
-    from analysis.win_rates import _field_rows, _ban_floor
+    from analysis.win_rates import _field_rows
     from analysis.archetypes import normalize
-    floor = _ban_floor(format_name)
-    if not floor:
-        return ""
+    floor, _words = recent_floor(format_name)
     f = field_by_event_size((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
                             for _d, r in _field_rows(format_name, "paper", floor, None, False))
     if not f:
         return ""
     # Named for what is measured (posted lists), not "larger events": attendance is not
     # on file, and 8 posted lists can also mean fuller reporting (ChatGPT check 16).
-    return (f"Paper events with {f['cut']}+ posted lists ({f['big_events']} events, {f['big_lists']} lists) "
-            "against the rest: "
+    return (f"Paper events with {f['cut']}+ posted lists {_words} ({f['big_events']} events, "
+            f"{f['big_lists']} lists) against the rest: "
             + ", ".join(f"{d} {b:.1f}% vs {s:.1f}%" for d, b, s in f["diffs"])
             + ". Posted lists stand in for event size (attendance is not on file); an RC is a large event.")
 
@@ -686,7 +700,7 @@ def event_size_text(format_name: str) -> str:
 def spread_text(name: str, sp: dict) -> str:
     """"In 28 of 73 paper events since the ban." -- "" without data for the deck."""
     n = (sp or {}).get("by_deck", {}).get((name or "").strip().lower())
-    return f"In {n} of {sp['events']} paper events since the ban." if n else ""
+    return f"In {n} of {sp['events']} paper events {sp.get('window') or 'since the ban'}." if n else ""
 
 
 def lead_with_paper(scope, v: dict, min_lists: int = 300) -> bool:

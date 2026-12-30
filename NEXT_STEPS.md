@@ -105,6 +105,28 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 101 (shipped):** `recent_floor` (28 days when the ban is old) for the paper-event
+helpers; `pooled_vs_paper_note` on the Event Optimizer. Scratch: C:\mtg-shots\
+_eo_field.py <formats> (clicks "Use Meta Distribution" off-screen and prints status +
+field), _eo_large.py, _eo_probe.py.
+Standard findings recorded, not fixed:
+(a) Standard matchup numbers: "Not graded: 640 of 2,475 matches are since the 2026-08-10
+    ban" -- true, and the reason is that match results stop about two months ago
+    (owner question 2). The note does not say WHY; add "match results on file stop
+    around <date of the newest match>" using the newest match date for the format
+    (read-only query through an existing helper) so a player does not think the ban
+    is recent.
+(b) "Jund Sacrifice" x7 in the Standard field: confirm it is a real decklist label
+    (python C:\mtg-shots\_std_look.py standard lists top decks) and not an alias gap.
+(c) Step 2 and 3 of the read-through (`_std_look.py standard`; Prep Checklist with the
+    Standard Izzet Prowess deck selected) were NOT run this pass.
+(d) With the Dashboard switch on Paper the Standard field would be ~196 lists over 28
+    days: check it does not fall to the match-seats fallback for the 2-week timeframe
+    (under 100 lists) -- if it does, SEATS_NOTE shows, but the better answer is the
+    28-day paper field.
+Next, in order: (1) items (c), (a), (d); (2) the "RC prep summary" export (see "Pass
+99", idea d); (3) full suite.
+
 **Pass 100 (shipped):** deck box / `_loaded_deck` kept in step; page says where its
 numbers come from. The owner's two follow-ups on the prep package are done. The
 "RC prep summary" export planned for pass 100 moves to pass 101 (plan below, under

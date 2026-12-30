@@ -228,8 +228,8 @@ class EventWidget(QWidget):
         self._large_btn = QPushButton("Events with 8+ posted lists")
         self._large_btn.setStyleSheet(theme.btn_secondary())
         self._large_btn.setToolTip(
-            "Fill the field from paper events since the newest ban that posted 8 or more\n"
-            "lists. That stands in for larger events (attendance is not on file; it can\n"
+            "Fill the field from recent paper events (since the newest ban, or the last\n"
+            "28 days when that ban is old) that posted 8 or more lists. That stands in for larger events (attendance is not on file; it can\n"
             "also mean fuller reporting). An RC is a large event; the usual field is\n"
             "mostly store-level ones. Needs 100+ such lists.")
         self._large_btn.clicked.connect(self._populate_large_field)
@@ -581,6 +581,12 @@ class EventWidget(QWidget):
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
                 "few). Shares are of decks that placed: posted lists are top finishers. "
                 "The Dashboard switch changes the field." if paper else "")
+            if not paper and venue and not get_event_scope():
+                # all events pooled, because there are too few paper lists to lead with:
+                # say how paper differs, so an online-heavy deck is not prepared for blindly
+                note = pooled_vs_paper_note(standings, venue)
+                if note:
+                    self._field_note = note
             if large:       # the player's explicit choice, never the default
                 from analysis.tournament import larger_event_standings
                 big = larger_event_standings(fmt)
@@ -588,9 +594,9 @@ class EventWidget(QWidget):
                     standings = big["rows"][:12]
                     self._cover_pending = min(1.0, sum(x["meta_share"] for x in standings)) or 1.0
                     self._field_note = (
-                        f"Field loaded: the {big['events']} paper events since the ban with "
-                        f"{big['cut']}+ posted lists, {big['lists']} lists -- your choice, not the default. "
-                        "A small sample: treat the counts as rough.")
+                        f"Field loaded: the {big['events']} paper events {big.get('window') or 'since the ban'} with "
+                        f"{big['cut']}+ posted lists, {big['lists']} lists -- your choice, not the default."
+                        + (" A small sample: treat the counts as rough." if big["lists"] < 400 else ""))
                     return field_lines(standings, player_ct)
                 self._field_note = ("Events with 8+ posted lists: under 100 such lists since "
                                     "the ban, so the usual field was loaded instead. " + self._field_note)
@@ -1267,6 +1273,25 @@ class EventWidget(QWidget):
 # ---------------------------------------------------------------------------
 # Prep package HTML generator
 # ---------------------------------------------------------------------------
+
+def pooled_vs_paper_note(standings, venue: dict, min_diff: float = 3.0, top: int = 3) -> str:
+    """For a field filled from ALL events: the decks whose paper share differs from
+    the share used by `min_diff`+ points ("Azorius Momo 3.6% paper vs 11.3% here").
+    "" when nothing differs that much. `venue` = ban_venue_shares()."""
+    paper = (venue or {}).get("paper") or {}
+    diffs = []
+    for s in standings or []:
+        here = (s.get("meta_share") or 0) * 100
+        p = paper.get((s.get("archetype") or "").strip().lower(), 0.0) * 100
+        if abs(here - p) >= min_diff:
+            diffs.append((abs(here - p), f"{s['archetype']} {p:.1f}% paper vs {here:.1f}% here"))
+    if not diffs:
+        return ""
+    diffs.sort(key=lambda d: -d[0])
+    return ("Field loaded from all events (paper + online): too few paper lists to lead with "
+            f"({venue.get('paper_lists', 0):,}). Paper differs: " + ", ".join(t for _d, t in diffs[:top])
+            + ". An RC or RCQ is paper; the Dashboard switch (Paper) uses paper lists only.")
+
 
 def deck_matches(deck, archetype: str, fmt: str) -> bool:
     """True when the saved deck loaded in the optimizer is the archetype and format
