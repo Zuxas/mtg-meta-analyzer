@@ -87,6 +87,14 @@ connect scouting, sideboarding, practice results and deck revisions in one loop.
 Where I disagree: nothing wrong was claimed about the builds; "Arena is not Modern
 testing" is already how the register reads ("Arena only").
 
+**Pass 73 (shipped):** `_varies_html` counts from the day after the ban (agrees with the
+builds block); register table fits its rows; intro shortened with a tooltip. Pass 72
+SEEN. NOT yet seen: this pass (24_ crop 200 170 2560 520). The owner's 6 AM fill job
+(a python process started 06:00 local) keeps adding events / decks for hours: events
+and decks counts move during captures on such mornings -- compare match_log,
+saved_decks, predictions, match_log_games, puzzle_attempts only.
+Next: ChatGPT check 14 (see the scheduled prompt / below when recorded).
+
 **Pass 72 (shipped):** Prep Checklist: empty "Your WR" / "SB plan" columns hidden when
 the line above says so; shorter headings under the builds block. Pass 71 Gauntlet SEEN.
 NOT yet seen: this pass (24_ 200 440 2560 760 with Dimir Midrange: no Your WR / SB plan
