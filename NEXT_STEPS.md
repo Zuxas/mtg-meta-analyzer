@@ -105,6 +105,16 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 81 (shipped):** seats audit: only Pioneer paper falls back (scratch:
+C:\mtg-shots\_seats_look.py prints lists / SEATS per format and slice); Prep Checklist
+says so (`SEATS_NOTE`). Known and left: the seats rows carry raw melee labels ("Izzet",
+"Boros", "Mono Green") -- normalising them is archetype / CROSSWALK work (off limits in
+bulk). Event Optimizer's auto field under Paper scope on Pioneer is the same fallback
+with no note: add SEATS_NOTE to its field status line next.
+Next, in order: (1) that Event Optimizer note; (2) Pauper through `_std_look.py pauper`
+(1,077 paper lists: paper-first should hold; check builds); (3) a capture-and-read of
+Dashboard 39_ / Charts 40_ (Modern 8 weeks) -- not read since pass 46.
+
 **Pass 80 (shipped):** `ban_venue_shares` refuses the matches-table fallback
 (`from_matches`). Pioneer / Legacy checked with `python C:\mtg-shots\_std_look.py
 <format>` (prints ban, venue, field line, builds, gauntlet; each step guarded). Pass 79
