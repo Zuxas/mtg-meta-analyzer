@@ -59,6 +59,25 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 45 (shipped):** Dashboard POPULAR "none since ban"; ban marker label inside the plot;
+pass-44 chart fix seen on screen (Dashboard and Charts tab). Capture now 40 screens
+(39_X_CHARTS_modern_8w is the new last one).
+NOT yet seen in the app window: "none since ban" cell, the moved marker label (38_ and 39_).
+Next, in order: (1) capture; read 38_X_DASH_modern_8w (Broodscale Combo row in POPULAR must
+read "none since ban"; marker label vertical inside the plot) and 39_X_CHARTS_modern_8w.
+(2) FLAKY CRASH: tests/test_gauntlet.py::test_tab_is_before_hypotheses_in_tournament_prep,
+access violation ~1 in 4 after other Qt tests, also on main before pass 45. The test builds
+TournamentPrepTab, calls cleanup(), deleteLater(), processEvents(). Suspects, in order:
+`worker_utils.stop_worker` calls QThread.terminate() after 2 s (killing a thread inside
+sqlite is undefined behaviour -- the same call runs at app exit); Gauntlet's cleanup uses
+cancel_worker (parks the thread, widget deleted under it); EventOptimizer's
+QTimer.singleShot(300, ...) firing on a deleted tab. Reproduce with
+`python -X faulthandler -m pytest -v -k "chart or dashboard or prep or share or field"`
+run 6 times; fix the cause, not the test. If terminate() is the cause it is an app-exit
+crash risk too. (3) WIN RATE panel on a straddling window: same "none since ban" treatment
+for the Change cell (it has prior_map too) -- only if (1) looks right. (4) Charts tab has a
+tall empty band above the title (legend sits outside the axes): look at 39_.
+
 **Pass 44 (shipped):** Dashboard chart event markers on the date axis (the chart collapsed
 on any window containing a ban, since pass 36 added the dates); Prep Checklist "Your WR"
 since-ban tooltip; chip "pre-ban window" seen on screen. LESSON: adding data that switches on

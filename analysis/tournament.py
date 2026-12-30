@@ -427,10 +427,18 @@ def share_shift(now_rows, before_rows) -> dict:
     return out
 
 
+def gone_decks(now_rows, before_rows) -> list:
+    """Lower-case names of decks with lists in `before_rows` and none in `now_rows`."""
+    now = {str(r.get("archetype") or "").strip().lower() for r in now_rows or []}
+    return sorted({str(r.get("archetype") or "").strip().lower()
+                   for r in before_rows or []} - now - {""})
+
+
 def ban_share_shift(format_name: str, days_before: int = 28, max_age_days: int = 90) -> dict:
     """How the field moved across the format's newest ban: share_shift() of the
     decklists since the ban against the `days_before` days before it, plus
-    "_meta": {"date", "name", "lists_now", "lists_before"}. {} when the format has
+    "_meta": {"date", "name", "lists_now", "lists_before", "gone"} ("gone" = decks
+    with lists before the ban and none since). {} when the format has
     no ban on file, the ban is older than `max_age_days`, or either side is empty."""
     ban = newest_ban(format_name)
     if not ban:
@@ -447,7 +455,7 @@ def ban_share_shift(format_name: str, days_before: int = 28, max_age_days: int =
     if not now or not before:
         return {}
     out = share_shift(now, before)
-    out["_meta"] = {"date": ban[0], "name": ban[1],
+    out["_meta"] = {"date": ban[0], "name": ban[1], "gone": gone_decks(now, before),
                     "lists_now": sum(r.get("appearances") or 0 for r in now),
                     "lists_before": sum(r.get("appearances") or 0 for r in before)}
     return out

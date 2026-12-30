@@ -101,10 +101,10 @@ def _draw_event_markers(ax, x_labels: list[str], sorted_keys: list[str],
         ax.axvline(x=x, color=color, linestyle="--",
                    linewidth=1, alpha=0.6, zorder=1)
         ax.annotate(ev.get("short", ""),
-                    xy=(x, 1.0),
+                    xy=(x, 0.99),       # inside the plot: above it, it ran through the title
                     xycoords=("data", "axes fraction"),
-                    rotation=45, fontsize=8, fontweight="bold", color=color,
-                    ha="left", va="bottom", clip_on=False, alpha=0.85)
+                    rotation=90, fontsize=8, fontweight="bold", color=color,
+                    ha="right", va="top", clip_on=False, alpha=0.85)
 
 
 def fetch_chart_data(format_name, top, weeks, since, until, standings=None,

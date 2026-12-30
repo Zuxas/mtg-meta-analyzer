@@ -122,6 +122,19 @@ def _load_panel_data(format_name: str, since_dt, top: int,
             unique_player_decks=unique_player_decks,
         )
 
+    # Decks the newest ban removed, when the window reaches back past it (the
+    # POPULAR panel still lists them from the pre-ban weeks).
+    ban_gone, ban_date = [], ""
+    try:
+        from analysis.tournament import newest_ban, ban_share_shift
+        from analysis.win_rates import is_all_formats
+        ban = None if is_all_formats(format_name) else newest_ban(format_name)
+        if ban and (since_dt is None or since_dt.strftime("%Y-%m-%d") < ban[0]):
+            ban_date = ban[0]
+            ban_gone = (ban_share_shift(format_name).get("_meta") or {}).get("gone", [])
+    except Exception:
+        pass
+
     conn = get_combined_connection()
     try:
         # Normalize dates to ISO for correct ordering (MTGTop8=DD/MM/YY, MTGDecks=ISO)
@@ -216,7 +229,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
             "recent": recent, "real_wrs": real_wrs,
             "raw_standings": raw_standings, "ratings": ratings_map,
             "freshness": freshness, "recency": recency, "inputs": inputs, "conversions": conversions,
-            "personal": personal,
+            "personal": personal, "ban_gone": ban_gone, "ban_date": ban_date,
             "wr_standings": wr_standings if wr_fallback else None}
 
 
@@ -1258,7 +1271,8 @@ class DashboardTab(QWidget):
             self._winrate_tbl.setColumnHidden(3, False)
             self._populate_winrate(self._standings, prior_map, real_wrs,
                                    data.get("ratings", {}))
-        self._populate_popularity(self._standings, prior_map)
+        self._populate_popularity(self._standings, prior_map,
+                                  set(data.get("ban_gone") or ()), data.get("ban_date") or "")
         self._populate_recent(data["recent"])
 
         # Summary bar
@@ -1794,7 +1808,8 @@ class DashboardTab(QWidget):
         self._vs_timer.timeout.connect(_now)
         self._vs_timer.start(60)
 
-    def _populate_popularity(self, standings: list, prior_map: dict = None):
+    def _populate_popularity(self, standings: list, prior_map: dict = None,
+                             ban_gone=(), ban_date: str = ""):
         tbl = self._pop_tbl
         tbl.setSortingEnabled(False)
         top_n = int(self._top_n.currentText())
@@ -1863,6 +1878,13 @@ class DashboardTab(QWidget):
             chg_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             if chg_text == "NEW":
                 chg_item.setToolTip(new_tip)
+            if s["archetype"].strip().lower() in ban_gone:
+                chg_item.setText("none since ban")
+                chg_item.setForeground(QColor(theme.TEXT_DIM))
+                chg_item.setToolTip(
+                    f"No {s['archetype']} lists since the {ban_date} ban: every list counted "
+                    "here is from before it.\nPick a timeframe that starts after the ban "
+                    "for the current field.")
             if bg:
                 chg_item.setBackground(bg)
             tbl.setItem(ri, 4, chg_item)
