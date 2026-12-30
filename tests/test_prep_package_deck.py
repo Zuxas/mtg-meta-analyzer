@@ -42,3 +42,13 @@ def test_page_says_when_numbers_are_not_from_the_chosen_window():
     html = _build_prep_html(pkg)
     assert "1 of 1 matchup numbers use results from all dates on file" in html
     assert "all dates on file" not in _build_prep_html(_pkg(None))
+
+
+def test_pooled_vs_paper_note_names_decks_that_differ():
+    from gui.tabs.event_optimizer import pooled_vs_paper_note
+    st = [{"archetype": "Azorius Momo", "meta_share": 0.113}, {"archetype": "Dimir Midrange", "meta_share": 0.09}]
+    venue = {"paper": {"azorius momo": 0.036, "dimir midrange": 0.10}, "paper_lists": 196}
+    note = pooled_vs_paper_note(st, venue)
+    assert "Azorius Momo 3.6% paper vs 11.3% here" in note and "Dimir Midrange" not in note
+    assert "(196)" in note
+    assert pooled_vs_paper_note(st[1:], venue) == ""
