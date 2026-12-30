@@ -1,6 +1,6 @@
 # CLAUDE.md — MTG Meta Analyzer
 
-Last updated: 2026-11-30. **Session history lives in `docs/CHANGELOG.md`** (newest first), not here: this file holds the current state only, so it stays small enough to load every session (#66). Add a dated entry there for each change; edit this file only when the current state it describes changes.
+Last updated: 2026-12-30. **Session history lives in `docs/CHANGELOG.md`** (newest first), not here: this file holds the current state only, so it stays small enough to load every session (#66). Add a dated entry there for each change; edit this file only when the current state it describes changes.
 
 > **Cross-project context:** This project is part of a local multi-repo
 > ecosystem alongside mtg-sim and My-Website. Sibling clones at
@@ -125,6 +125,9 @@ Standard is primary. Pioneer, Modern, Legacy, and Pauper actively scraped.
 - Match JSON: `Competitors[i].Team.Players[0].DisplayName`, `Competitors[i].Decklists[0].DecklistName`, `Competitors[i].GameWins`
 - Swagger API (`/swagger/ui/index`) requires staff auth — not usable
 
+### Paper vs online
+`analysis/win_rates.py::_ONLINE_SQL`: an event is online when `event_type` starts with `mtgo`, or `event_type` is empty and the event name contains "MTGO" / "Magic Online" (most recent events have no `event_type`). `set_event_scope("paper" | "online" | None)` is one process-wide switch set by the Dashboard's All events / Paper / Online control; every query that names no `event_type` follows it.
+
 ### Archetype Normalization (`analysis/archetypes.py`)
 Three-layer system: (1) `pre_normalize()` for spacing/WUBRG codes, (2) 250+ ALIASES, (3) optional fuzzy match.
 Card-based dedup: `find_card_based_duplicates()` finds similar-named archetypes with ≥67% card overlap.
@@ -143,6 +146,9 @@ Card-based dedup: `find_card_based_duplicates()` finds similar-named archetypes 
 | `analysis/card_text.py` | Shared oracle-text predicates — `is_damage_removal` (used by blunders / chapin / deck_roles / archetype_detail, and via that by slot_analysis) |
 | `analysis/sideboard_guides.py` | Guide parsing (regex IN/OUT), post-board WR model, flip detection |
 | `analysis/tournament.py` | Event equity, standings, ID recommendation, EVENT_PRESETS, x-loss cutoff. Since 2026-11-30 (#74): `rcq_equity` uses real head-to-head results first (`get_real_matchup_winrates`, shrunk toward 50% by `REAL_PRIOR = 20` pseudo-matches; each row carries `wr_source` `real`/`estimate` + `wr_n`, exact canonical-name lookup) and falls back to the strength ratio only with no matches; `cut_threshold(rounds, players, top_cut)` derives the record from the player count for 9+ rounds (8 and fewer unchanged). `tests/test_event_optimizer_math.py` |
+| `analysis/tournament.py` (ban + venue helpers) | `newest_ban` / `ban_evidence` / `mostly_pre_ban` / `ban_evidence_text`: how many of a deck's matches are since the format's newest ban (see "After a ban" in section 9). `ban_venue_shares` / `lead_with_paper` / `field_line`: paper vs online share of posted lists since the ban; prep screens lead with PAPER when the app is on "All events" and there are 300+ paper lists. `event_spread` / `paper_event_spread`: how many separate events a deck's lists come from. `sample_shape`: lists per event, depth of placings. `ban_share_shift` / `ban_week_shift`: share before vs since the ban, and the last 7 days. `matchup_verdict` / `matchup_edge`: Favored / Unfavored only when the 95% range clears 50% |
+| `analysis/variants.py` | Builds of one archetype from registered lists, no clustering library: `list_distance` (maindeck card replacements), `group_variants` (most central real list + every list within 5 cards, repeat; a build needs 5 lists and 10% of the sample; max 3), `distinguishing_cards`, `archetype_lists`, `complete`. A build is always a list someone registered, never an average |
+| `analysis/gauntlet.py` | The testing gauntlet: field shares over a window, one test list per archetype, weights, snapshot file (schema `mtg-meta-analyzer/gauntlet@1`, read by mtg-sim's `gauntlet_snapshot.py`). `central_deck` = the list at the centre of the archetype's main build (paper build first) with `paper_cover` [paper lists within 5 cards, paper lists] and `paper_alt` (the paper list adding the most uncovered paper lists, with `together`); `representative_deck` (newest list) is the fallback under 5 lists alike |
 | `analysis/meta_scoring.py` | Prep priority (0-100), status labels (Pillar/Trap/Underplayed/**Established**/Fringe — `_ESTABLISHED` is the high-share/ordinary-WR cell added 2026-09-22; the word is a one-line rename) |
 | `analysis/ratings.py` | Glicko-2 power ratings, weekly periods, 260k+ matches, 120s TTL cache |
 | `analysis/equilibrium.py` | Nash LP solver, replicator dynamics, RPS cycle detection, Monte Carlo sim |
@@ -217,7 +223,9 @@ Card-based dedup: `find_card_based_duplicates()` finds similar-named archetypes 
 - **Match History sub-tab (2026-05-14):** Per-deck match log filtered by `my_deck_id`. Summary header shows overall W-L + WR%, plus per-category breakdown (Ranked Bo3 / Ranked Bo1 / Unranked / Limited / Other) sourced from the raw MTGA event_name. Filter dropdown narrows to one category. Matchup aggregation table sums W-L per opponent archetype. Recent-matches list (top 50, newest first) with date / event / opponent / archetype / result / play-draw. **Click a recent-matches row** → right pane (horizontal splitter) shows per-game W/L + class (close/blowout/normal) + turn count + mull-to + life endpoints, followed by the SB plan (G1→G2 / G2→G3 with +N CardName in / -N CardName out from `match_log_sb_plans` table). A **`▶ Watch` split button** (`QToolButton`) on the detail panel: primary action opens the full-depth viewer (`gui/widgets/replay_viewer_window.py::ReplayViewerWindow`, M2 — 2026-05-24); the dropdown also offers **Watch (Classic)** (the legacy `gui/widgets/replay_transcript_dialog.py` text dump). Last-used mode persists in `tabs.match_history.replay_viewer_mode` and becomes the primary click. The full viewer (a non-modal QMainWindow with `WA_DeleteOnClose` + reopen guard) shows a left timeline tree (Game→Turn→Phase→Step→Event), a lazy `QAbstractTableModel` event table with kind-filter chips + substring search, right detail tabs (Event Details / Stack / read-only Notes) + card preview, Jump-To-key-events menu, and nav buttons — all driven off the M1 `events[]` data layer (`analysis/replay_events.build_event_stream`). All display logic is Qt-free in `gui/replay_view_model.py` (timeline tree, event summaries, kind groups, navigation, jump-to, detail/stack rows — fully unit-tested). The bottom board panel (M3, `gui/widgets/replay_board_panel.py::ReplayBoardPanel`, fed by `analysis.replay_events.replay_board_at`) renders a two-row board — life/mana + Hand/Lib/GY/Exile counts + battlefield card thumbnails — synced to the cursor, with a current-card highlight, a Show-Board-Changes toggle, and hover-to-full-image (`card_tooltip.install_card_hover`). Tap/counters/auras/combat are deferred (not in the M1 `events[]`/`board_diff` data contract). Speed/Animate are M5 placeholders. **M4 review annotation:** the right-pane **Notes** tab is editable and persists to `match_log.replay_notes` (`db.match_log.get_replay_notes`/`save_replay_notes`; saved on the Save button + on window close); a top-bar **★ Mark** toggle flags the current event (marks persist + appear as a section in the Jump-To menu); an **Export review** button writes a Markdown summary (notes + marked events) via `gui.replay_view_model.replay_markdown`. Both viewers cache to `data/match_replays/<arena_match_id>.json`. Lives at `gui/widgets/deck_match_history.py`.
 - **Deck Analyzer:** Arena/URL paste → Blunder + Chapin + Legality + auto-classify (KNN) + baseline comparison vs average deck
 - **Card Browser:** Scryfall query syntax, Similar Cards + Functional Substitutes
-- **Tournament Prep:** 6 sub-tabs — Prep Checklist / Event Optimizer / Event Hub / Scout / Breaker Math / Hypotheses.
+- **Prep Checklist (Tournament Prep, first sub-tab; `gui/tabs/prep_checklist.py`):** three parts. (1) Deck table ("Your decks vs this field"): after a ban it is a preparedness table, not a ranking -- status word (`deck_status`: prepared / partly prepared / unprepared, tested / untested), plan coverage (`plan_coverage`, share of the WHOLE field; "of published paper lists" when the paper field is shown), your matches since the ban with where they were played (`env_note`: "Arena only") and the top three untested field decks (`tested_coverage` / `top_untested`; paper and MTGO only), then the old benchmark, dim. (2) Opponent table: the paper top 12 when `lead_with_paper`, Meta % as "9.3% paper, 27 events (11.2 all)", Since ban, Matchup WR (dim when mostly pre-ban), Ready; columns that are empty in every row are hidden when the line above the table says so. (3) Plan pane: sideboard overview, or for a picked opponent the plan + `builds_html` (builds of that deck since the ban, paper first, "paper lists not settled" warning, plan-vs-builds note) + sideboard cards across lists + flex slots.
+- **Gauntlet (Tournament Prep sub-tab; `gui/tabs/gauntlet.py`):** builds on a worker; each row's list note reads "centre of the build: N of M lists within 5 cards; covers X of P paper lists"; Warnings names a second paper list to test when cover is under half.
+- **Tournament Prep:** 7 sub-tabs: Gauntlet (above) sits before Hypotheses, which must stay last for Basic/Pro. In order, without Gauntlet — Prep Checklist / Event Optimizer / Event Hub / Scout / Breaker Math / Hypotheses.
 - **Scout sub-tab:** Pre-event pilot intel. Surfaces top-N finishers playing target archetypes (defaults to Tokyo Prowess priority matchups) in last K days. "Repeat offenders" table ranks pilots by top-cut count; "All finishes" table lists every result. Right-click context menu opens decklist URL or `@handle` on x.com (handles from `data/player_handles.json`). Double-click finisher row opens deck URL.
 - **Match Log (refreshed 2026-05-13):** Each row links to a specific saved-deck variant (mainboard+sideboard hash). Right-side **Variant Timeline** panel renders the deck's history when you filter to one deck: per-variant match count, WR, Wilson-significance flag (validated / promising / noisy), +/- card-swap delta from the previous variant. "↻ Sync Untapped" button kicks off `scrapers.untapped_match_log_writer.run()` ad-hoc; same writer runs in the M/W/F pipeline. Orphan banner + "Resolve..." dialog walks historical rows where `my_deck_id IS NULL`.
 - **Puzzles tab (Phase 2)**: MTGA-style "find-the-line" practice with
@@ -386,7 +394,9 @@ analysis/deck_analysis.py       Average deck + comparison
 analysis/predictions.py         Self-validation predictions
 analysis/blunders.py            Deck scoring / blunder detection
 analysis/chapin.py              Chapin Principles evaluation
-analysis/tournament.py          Event equity, ID recommendation, presets
+analysis/tournament.py          Event equity, ID recommendation, presets, ban / venue helpers
+analysis/variants.py            Builds of an archetype (maindeck distance)
+analysis/gauntlet.py            Testing gauntlet: field, test lists, snapshot
 analysis/sideboard_guides.py    Guide parsing, post-board WR model
 analysis/meta_scoring.py        Prep priority + trap detection
 analysis/ratings.py             Glicko-2 power ratings
@@ -427,7 +437,11 @@ gui/tabs/deck_analyzer.py       Deck Analyzer
 gui/tabs/my_decks.py            My Decks CRUD
 gui/tabs/match_log.py           Match Log (personal results)
 gui/tabs/search.py              Card Browser / Deck Search / H2H
-gui/tabs/tournament_prep.py     Tournament Prep wrapper (composes 6 sub-tabs)
+gui/tabs/tournament_prep.py     Tournament Prep wrapper (composes 7 sub-tabs)
+gui/tabs/prep_checklist.py      Prep Checklist sub-tab (deck table / opponent table / plan pane)
+gui/tabs/gauntlet.py            Gauntlet sub-tab
+gui/tabs/ladder_meta.py         Meta > Ladder sub-tab
+gui/main_thread_gc.py           Cyclic GC on the GUI thread only (see section 9)
 gui/tabs/event_optimizer.py     Event Optimizer sub-tab
 gui/tabs/breaker_math.py        Breaker Math sub-tab
 gui/tabs/scout.py               Scout sub-tab -- pilot intel + handle linkout
@@ -502,6 +516,15 @@ alphabet hung the whole suite (a hang, not a failure — indistinguishable from 
 Fixed with an autouse fixture no-op'ing `gui.crash_handler.QMessageBox.critical`. **Rule:** any
 test that calls a GUI code path directly must neutralise modals, and cross-file interaction
 checks should include alphabetical neighbours, not just topically related files.
+
+### After a ban
+Dates of bans / releases live in `format_events.json` at the repo root (`newest_ban`). When under half of a deck's recorded matches are since the format's newest ban (`mostly_pre_ban(ban_evidence(...))`), every screen shows its matchup numbers as HISTORY: worded "historical", uncoloured, and never used to rank or auto-pick a deck (Event Optimizer, Prep Checklist, EV vs Field, My Deck vs Field). "Since the ban" counts start the day AFTER the ban date (`analysis.win_rates._ban_floor`): events dated on the ban day were played with pre-ban lists.
+
+### Garbage collection and Qt
+`gui/main_thread_gc.py` disables automatic cyclic GC and runs it from a QTimer on the GUI thread (installed in `MainWindow.__init__`; `tests/conftest.py` does the same per test). A collection that starts inside a worker thread can destroy Qt objects off the GUI thread: an access violation with no traceback. Never call `gc.collect()` / `gc.enable()` from a worker.
+
+### Arena import
+`scrapers/mtga_log_parser.py::save_matches_to_db` skips Brawl events (`is_brawl`): no match row, no auto-created deck.
 
 ### Worker lifecycle
 All workers: `finished → deleteLater()`. All tabs expose `cleanup()`. `_cancel_worker()` uses `blockSignals(True)` with `RuntimeError` guard.

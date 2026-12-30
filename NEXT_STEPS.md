@@ -105,6 +105,19 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 77 (shipped):** full suite green (1938 passed, 2 skipped, 203 s); CLAUDE.md
+current-state sections updated for passes 44-76. Full-suite recipe: C:\mtg-shots\_full.cmd
+via Start-Process, poll C:\mtg-shots\_full.done, then read the log tail.
+Next: STANDARD. Everything since pass 36 was checked on Modern (ban 3 weeks old). The
+newest Standard ban is 2026-08-10 (4+ months): `ban_venue_shares` returns {} after 90
+days, so paper-first, builds "since the ban", event spread and the register's stale mode
+may all be off or reading oddly for a Standard deck. Probe: `python
+C:\mtg-shots\_prep_probe.py <part of a Standard deck name>` (saved Standard decks: Boros
+Convoke, Golgari Midrange, UW Momo, Esper Pixie, Bant Rhythm, Izzet Looting, Dimir Aggro,
+Izzet Prowess), `python C:\mtg-shots\_eo_probe.py standard "Izzet Prowess"`,
+`python C:\mtg-shots\_builds_look.py` needs a format argument added first (it is
+hard-wired to modern).
+
 **Pass 76 (shipped):** plan-vs-builds note in the plan pane. Pass 75 SEEN (two-line rows
 unclipped). Checks 13 and 14 done except the owner-gated items. NOT yet seen in the app
 window: the note (needs a deck WITH a plan and a two-build opponent selected -- the
