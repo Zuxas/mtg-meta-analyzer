@@ -107,7 +107,7 @@ when OMW% and GW% are both perfectly tied.
 &nbsp;• Playing fast matters — a 2-0 win is worth more GW% than a 2-1 grind<br>
 &nbsp;• If you're already eliminated and your opponent is fighting for top 8, conceding
   quickly is a common sportsmanship gesture — it doesn't affect your standing<br>
-&nbsp;• An unintentional draw (ID) costs you 2 points vs a win, and reduces your OMW%
+&nbsp;• An unintentional draw costs you 2 points vs a win, and reduces your OMW%
   since your opponent gets 1 point instead of 0 or 3 — plan carefully in later rounds<br>
 &nbsp;• A 3-1-1 finish at 10 pts can sometimes miss if opponent records are weak;
   a 3-2 with strong opponents can sometimes squeak through on OMW%

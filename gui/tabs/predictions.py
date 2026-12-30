@@ -131,6 +131,18 @@ class PredictionsTab(QWidget):
         # -- Accuracy KPIs (which signals to trust) -------------------------
         self._kpis = KpiStrip(_TYPE_CARDS)
         layout.addWidget(self._kpis)
+        # Shown only when every scored week is old: those were predicted and scored
+        # while deck names in the database were unreliable (checked 2026-12-29: 14 of
+        # the 24 scored "stays top 5" calls name a deck with no lists at all in the
+        # target week), so the percentages say little about the method.
+        self._old_note = QLabel(
+            "These scores come from a few old weeks. Many of the misses are deck names that were "
+            "later renamed or dropped, so read the percentages as untested, not as a track record. "
+            "New weeks are scored once they end.")
+        self._old_note.setWordWrap(True)
+        self._old_note.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
+        self._old_note.setVisible(False)
+        layout.addWidget(self._old_note)
 
         # -- Content: results table / empty state (stacked) -----------------
         self._table = QTableWidget(0, 6)
@@ -295,6 +307,7 @@ class PredictionsTab(QWidget):
 
     def _show_accuracy(self, report):
         report = accuracy_cards(report)
+        self._old_note.setVisible(bool(report["_old"] and report["overall"]["total"]))
         for key, _label in _TYPE_CARDS:
             v = report[key]
             if v["total"] > 0:
