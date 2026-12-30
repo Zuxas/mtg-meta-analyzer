@@ -59,6 +59,26 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 56 (shipped):** plan pane shows "Is the sideboard earning its slots?" before an
+opponent is picked (`sideboard_use`). Check 11 items 2 and 3 done. Pass 55 seen on screen.
+NOT yet seen in the app window: the new pane -- the capture selects row 0 of the opponent
+table for 24_, which replaces it; and its default deck (Dimir Midrange) has no plans. To
+see it: C:\mtg-shots\_prep_probe.py Esper (prints PANE and saves _prep_probe.png), or
+change the capture to grab the Prep Checklist once BEFORE selecting a row.
+Open design point: once a row is picked there is no way back to the deck-wide view except
+changing deck. Cheap fix: clicking the already-selected row again, or a small "Sideboard
+overview" link/button above the pane, clears the selection and shows it.
+Next, in order: (1) capture, with one more shot of the Prep Checklist before the row is
+selected (walk(): for label "PREP CHECKLIST" grab "..._before" first, then select and grab
+as now -- the log then ends "DONE 41/41"; update the shot numbers in this note: later shots
+shift by one). (2) The way back to the overview (above). (3) Check 11 item 1 -- shape of
+the paper sample (events, median lists per event, share from the three largest events,
+placement range) on the "Field: PAPER events ..." line tooltip; reuse a per-event query if
+one exists (look for event_id in analysis/win_rates.py get_meta_standings /
+`_fetch_appearances`); new SQL only via `_event_clause("paper")`. (4) Check 11 item 5 --
+own results by deck version / pre-post ban / environment: look at what the Match Log tab
+and db/match_log.py already break down before building. (5) Check 11 item 4 (variants).
+
 **Pass 55 (shipped):** saved-decks table = preparedness comparison on mostly pre-ban
 evidence (`plan_coverage`, ordered by field covered then own post-ban matches); Event
 Optimizer bullets reworded (`history_recs`). Check 11 item 2 done. Pass 54's paper field

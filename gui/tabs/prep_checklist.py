@@ -264,6 +264,8 @@ class PrepChecklistTab(QWidget):
         fmt = deck.get("format") or "modern"
         archetype = deck.get("archetype") or ""
         deck_id = deck.get("id")
+        sideboard = dict(deck.get("sideboard") or {})      # read here, not in the loader
+        deck_name = deck.get("name") or ""
 
         def _do():
             from analysis.win_rates import recent_meta_standings, get_real_matchup_winrates
@@ -351,6 +353,14 @@ class PrepChecklistTab(QWidget):
                     "scope": scope, "paper_first": paper_first,
                     "all_share": pooled_share(opp, venue) if paper_first else None,
                 })
+            try:        # deck-wide: which sideboard cards the plans actually use
+                use = sideboard_use(sideboard, plans, [(r["opp"], r["meta_share"]) for r in rows],
+                                    archetype, lambda s: norm_arch(s or "").lower())
+                html = sideboard_use_html(use, deck_name)
+            except Exception:
+                html = ""
+            for r in rows:
+                r["sb_use_html"] = html
             return sorted(rows, key=_priority, reverse=True)
 
         self._load_register(fmt)
@@ -508,6 +518,9 @@ class PrepChecklistTab(QWidget):
 
     def _on_data(self, rows: list):
         self._table.setRowCount(len(rows))
+        self._sb_use_html = rows[0].get("sb_use_html", "") if rows else ""
+        if self._sb_use_html and self._table.currentRow() < 0:
+            self._plan_view.setHtml(self._sb_use_html)
         common = common_reasons(rows)
         ready_count = 0
         gap_count = 0
@@ -725,6 +738,57 @@ def _opp_list_html(fmt: str, opp: str) -> str:
             f"<td valign='top' style='padding-right:28px'><b>Main</b><br>{rows(d['main'])}</td>"
             f"<td valign='top'><b>Sideboard</b><br>{rows(d['side']) or '&mdash;'}</td></tr></table>"
             + _varies_html(fmt, opp))
+
+
+def sideboard_use(sideboard, plans, field, my_archetype: str = "", norm=None) -> dict:
+    """Is each sideboard card earning its slot against the field shown?
+    {"cards": [(name, copies, decks it comes in against, share 0-1 of the field)],
+     most used first; "unused": cards no complete plan brings in; "no_plan":
+     [(archetype, share)] opposing decks without a complete plan, biggest first}.
+    `sideboard` = {card: copies}; `field` = [(archetype, share)]; the mirror is left
+    out and shares are of the remaining field. A card counts once per opposing deck
+    whichever of play / draw brings it in."""
+    norm = norm or (lambda s: (s or "").strip().lower())
+    mine = norm(my_archetype)
+    rows = [(a, norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
+    tot = sum(sh for _, _, sh in rows) or 1.0
+    by_opp = {norm(p.get("opponent_archetype")): p for p in plans or [] if _plan_complete(p)}
+    used = {}
+    no_plan = []
+    for name, key, sh in rows:
+        p = by_opp.get(key)
+        if not p:
+            no_plan.append((name, sh / tot))
+            continue
+        for card in {_parse_card(e)[0] for k in ("play_in", "draw_in") for e in (p.get(k) or [])}:
+            n, s = used.get(card.lower(), (0, 0.0))
+            used[card.lower()] = (n + 1, s + sh / tot)
+    cards = sorted(((c, q, *used.get(c.lower(), (0, 0.0))) for c, q in (sideboard or {}).items()),
+                   key=lambda t: (-t[3], t[0]))
+    return {"cards": [t for t in cards if t[2]], "unused": [t[0] for t in cards if not t[2]],
+            "no_plan": sorted(no_plan, key=lambda t: -t[1])}
+
+
+def sideboard_use_html(use: dict, deck_name: str = "") -> str:
+    """The plan pane's content before an opponent is picked; "" with nothing to say."""
+    if not use or not (use["cards"] or use["unused"]):
+        return ""
+    dim = theme.TEXT_DIM
+    out = [f"<h4 style='color:{theme.ACCENT}'>Is the sideboard earning its slots?</h4>",
+           f"<p style='color:{dim}'>{deck_name}: each sideboard card and how much of the field shown "
+           "on the left your complete plans bring it in against.</p>"]
+    if use["cards"]:
+        out.append("<p>" + "<br>".join(
+            f"{c} x{q}: in against {n} deck{'s' if n != 1 else ''}, {sh:.0%} of the field"
+            for c, q, n, sh in use["cards"]) + "</p>")
+    if use["unused"]:
+        out.append(f"<p style='color:{theme.WARN}'>No complete plan brings in: "
+                   + ", ".join(use["unused"]) + "</p>")
+    if use["no_plan"]:
+        out.append(f"<p style='color:{dim}'>No complete plan yet against: "
+                   + ", ".join(f"{a} {sh:.0%}" for a, sh in use["no_plan"]) + "</p>")
+    out.append(f"<p style='color:{dim}'>Pick a row on the left for that opponent's plan and current lists.</p>")
+    return "".join(out)
 
 
 def plan_coverage(field, plans, my_archetype: str = "", norm=None) -> tuple:
