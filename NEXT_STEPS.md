@@ -105,6 +105,24 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 103 (shipped):** crash fix (see CHANGELOG). LESSONS, binding for later passes:
+1. After changing a GUI method, RUN it against the live data for BOTH layouts / formats
+   it serves (Modern = recent-ban layout, Standard = old-ban layout) before shipping.
+   Pass 98 probed only a deck with no broken plan and shipped a crash for the other case.
+2. An off-screen probe that exits with -1073740791 (0xC0000409) and prints nothing is a
+   Python exception inside a Qt slot. Install `qInstallMessageHandler(lambda t, c, m:
+   print("QT:", m, flush=True))` to see the traceback (C:\mtg-shots\_crash1.py).
+3. Never reuse a short local name in a long method without grepping it (`bad`).
+4. Every new cell / branch in `_on_register`, `_on_data` and similar slots gets a test
+   that calls the slot with synthetic rows (pattern: tests/test_prep_register_broken_plan.py).
+Scratch: C:\mtg-shots\_std_prep.py <deck name part> selects a deck in the Prep
+Checklist combo off-screen and prints the labels, deck table and opponent rows.
+Still to do from pass 103's plan: read the Standard Prep Checklist output for sense
+(the probe now runs); the "RC prep summary" export (see "Pass 99", idea d).
+Next, in order: (1) slot tests for `_on_data` (opponent table) and the non-history deck
+table layout with synthetic rows -- these slots have no tests; (2) the Standard Prep
+Checklist read; (3) the summary export.
+
 **Pass 102 (shipped):** scope-aware Event Optimizer status; `newest_match_date`.
 CORRECTION for anything written before this: Standard match results do NOT stop two
 months ago (newest match 2026-12-26). They are thin recently and mostly pre-August.

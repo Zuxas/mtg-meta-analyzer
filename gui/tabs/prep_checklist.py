@@ -548,14 +548,15 @@ class PrepChecklistTab(QWidget):
                 plans = QTableWidgetItem(
                     deck_status(r.get("plans_cov"), r.get("tested")) + "  \u00b7  "
                     + coverage_text(r.get("plans_cov") or (0, 0, 0.0), paper=bool(r.get("paper_field"))))
-                bad = r.get("plan_issues") or []
+                # NOT `bad`: that name is the worst-matchup row used a few lines down
+                # (shadowing it dropped "worst: ..." and crashed the tab when a plan was broken)
                 rb_short, rb_tip = robustness_text(r.get("robust") or {})
-                if bad:
-                    plans.setText(plans.text() + f"\n{len(bad)} plan{'s' if len(bad) != 1 else ''} "
+                if bad_plans:
+                    plans.setText(plans.text() + f"\n{len(bad_plans)} plan{'s' if len(bad_plans) != 1 else ''} "
                                   "cannot be done with this 75 (hover)")
                     plans.setForeground(QColor(theme.WARN))
                     rb_tip = ("Plans that do not fit the saved 75:\n"
-                              + "\n".join(f"  vs {o}: " + "; ".join(i) for o, i in bad)
+                              + "\n".join(f"  vs {o}: " + "; ".join(i) for o, i in bad_plans)
                               + ("\n\n" + rb_tip if rb_tip else ""))
                 if rb_short and (r.get("plans_cov") or (0, 0, 0.0))[0]:   # no plans: 0% everywhere says nothing
                     plans.setText(plans.text() + "\n" + rb_short)
