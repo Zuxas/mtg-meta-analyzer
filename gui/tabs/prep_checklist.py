@@ -283,6 +283,10 @@ class PrepChecklistTab(QWidget):
             except Exception:
                 shift = {}
             personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
+            # the player's own record since the ban: the part of it that is the current format
+            ban_date = (shift.get("_meta") or {}).get("date")
+            personal_since = (get_matchup_stats(archetype, format_name=fmt, since=ban_date)
+                              if archetype and ban_date else {})
             plans = get_sb_plans(deck_id) if deck_id else []
             plans_by_opp = {norm_arch((p.get("opponent_archetype") or "")).lower(): p
                              for p in plans}
@@ -301,6 +305,7 @@ class PrepChecklistTab(QWidget):
                 p = personal.get(opp_norm) or personal.get(opp) or {}
                 p_wr = p.get("wr")
                 p_n = p.get("total", 0)
+                ps = personal_since.get(opp_norm) or personal_since.get(opp) or {}
 
                 plan = plans_by_opp.get(opp_norm)
                 # "4 in, none out" (an auto-suggested draft) is not a plan you can register with.
@@ -311,6 +316,7 @@ class PrepChecklistTab(QWidget):
                     "ban_shift": shift.get(opp.strip().lower()), "ban_meta": shift.get("_meta"),
                     "real_wr": real_wr, "real_sample": sample, "src": src,
                     "p_wr": p_wr, "p_n": p_n,
+                    "p_since": ((ps.get("wins", 0), ps.get("losses", 0)) if ban_date else None),
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                 })
             return sorted(rows, key=_priority, reverse=True)
@@ -460,7 +466,16 @@ class PrepChecklistTab(QWidget):
                                "MTGDecks win-rate table: paper and online pooled, its own time window.")
                               + ("\n" + mu.toolTip() if mu.toolTip() else ""))
             self._table.setItem(ri, 2, mu)
-            self._table.setItem(ri, 3, _wr_item(r["p_wr"], r["p_n"]))
+            own = _wr_item(r["p_wr"], r["p_n"])
+            if r.get("p_since") is not None and r["p_n"]:
+                ws, ls = r["p_since"]
+                bd = (r.get("ban_meta") or {}).get("date", "the ban")
+                own.setToolTip((own.toolTip() + "\n" if own.toolTip() else "")
+                               + (f"Since the {bd} ban: {ws}-{ls}." if ws + ls else
+                                  f"All of these matches are from before the {bd} ban."))
+                if not ws + ls:
+                    own.setForeground(QColor(theme.TEXT_DIM))
+            self._table.setItem(ri, 3, own)
 
             plan_item = QTableWidgetItem("✓" if r["has_plan"] else "—")
             plan_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
