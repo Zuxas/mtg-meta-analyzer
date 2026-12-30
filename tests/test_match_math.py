@@ -175,8 +175,8 @@ def test_ev_widget_shows_required_q_for_unfavourable_rows(monkeypatch):
     w = DeckEvWidget()
     w._render(_fake_result())
     headers = [w._tbl.horizontalHeaderItem(i).text() for i in range(w._tbl.columnCount())]
-    assert "Post-board to break even" in headers
-    col = headers.index("Post-board to break even")
+    assert "Post-board need" in headers
+    col = headers.index("Post-board need")
     by_name = {w._tbl.item(r, 0).text(): w._tbl.item(r, col) for r in range(w._tbl.rowCount())}
     assert by_name["Boros Energy"].text() == "55.3%"
     assert "post-board games" in by_name["Boros Energy"].toolTip()

@@ -174,7 +174,7 @@ def test_solve_tab_survives_a_feed_error_in_a_slot(tmp_path, monkeypatch):
     tab._target_spin.setValue(3)                                # slot -> _load_next_puzzle -> feed raises
     assert "database is locked" in tab._question_lbl.text()
     assert tab._current_puzzle is None and not tab._reveal_btn.isEnabled()
-    assert "Session:" in tab._stats_lbl.text()                  # header degrades to the session part
+    assert "All time:" in tab._stats_lbl.text()                 # header degrades to the all-time part
 
 
 def test_keep_going_override_is_cleared_by_a_category_change(tmp_path, monkeypatch):

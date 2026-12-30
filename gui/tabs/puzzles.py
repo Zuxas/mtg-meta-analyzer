@@ -422,7 +422,7 @@ class PuzzlesTab(QWidget):
         wr_pct = stats["wr_overall"] * 100
         self._stats_lbl.setText(
             " \u00b7 ".join(parts)
-            + f" <span style='color:{theme.TEXT_DIM};'>| Session:</span> "
+            + f" <span style='color:{theme.TEXT_DIM};'>| All time:</span> "
             f"<b style='color:#80c890;'>{stats['n_solved']} \u2713</b> \u00b7 "
             f"<b style='color:#d88060;'>{stats['n_missed']} \u2717</b> \u00b7 "
             f"{wr_pct:.0f}%"
