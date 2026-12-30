@@ -750,8 +750,78 @@ def side_card_lines(cards, top: int = 10) -> list:
             for c in cards[:top]]
 
 
+def builds_html(opp: str, lists, window: str, radius: float = 5) -> str:
+    """The builds of an opposing deck (analysis.variants), each with the list at its
+    centre -- a deck someone registered, never an average. "" when the lists do not
+    form even one build (too few), so the caller falls back to one recent list."""
+    from analysis.variants import group_variants, distinguishing_cards
+    out = group_variants(lists, radius=radius)
+    vs = out["variants"]
+    if not vs:
+        return ""
+    dim = theme.TEXT_DIM
+    rows = lambda cards: "<br>".join(f"{q} {n}" for q, n in cards)
+
+    def deck_table(c):
+        main = sorted(((n, card) for card, n in c["main"].items()), key=lambda t: (-t[0], t[1]))
+        place = f"#{c['placement']} " if c.get("placement") else ""
+        return (f"<p style='color:{dim}'>{c.get('player') or 'unknown'}, {place}at "
+                f"{c.get('event') or 'an event'} ({c.get('event_date') or 'undated'})</p>"
+                f"<table cellspacing='0' cellpadding='0'><tr>"
+                f"<td valign='top' style='padding-right:28px'><b>Main</b><br>{rows(main)}</td>"
+                f"<td valign='top'><b>Sideboard</b><br>{rows(c.get('side') or []) or '&mdash;'}</td></tr></table>")
+
+    def counts(v):
+        on = sum(1 for m in v["members"] if m.get("online"))
+        return f"{len(v['members'])} lists; paper {len(v['members']) - on} / online {on}"
+
+    parts = [f"<hr><h4 style='color:{theme.ACCENT}'>Builds of {opp} {window} ({out['total']} lists)</h4>"]
+    if len(vs) == 1:
+        parts.append(f"<p><b>One build: {vs[0]['share']:.0%} of the {out['total']} lists</b> are within "
+                     f"{radius:g} maindeck cards of this list ({counts(vs[0])}).</p>" + deck_table(vs[0]["center"]))
+    else:
+        for i, v in enumerate(vs):
+            others = [m for w in vs if w is not v for m in w["members"]]
+            dc = distinguishing_cards(v["members"], others)
+            tell = ("; ".join(f"{card} {a:.1f} (other builds {b:.1f})" for card, a, b in dc)
+                    or "no card differs by a full copy on average")
+            parts.append(f"<p><b>Build {'ABC'[i]}: {v['share']:.0%} of lists</b> ({counts(v)})<br>"
+                         f"<span style='color:{dim}'>Average maindeck copies that set it apart: {tell}</span></p>"
+                         + deck_table(v["center"]))
+    if out["outside"] >= 0.005:
+        parts.append(f"<p style='color:{dim}'>{out['outside']:.0%} of lists fit "
+                     f"{'neither' if len(vs) == 2 else 'none of these' if len(vs) > 2 else 'outside it'}"
+                     f": more than {radius:g} maindeck cards from "
+                     f"{'the list above' if len(vs) == 1 else 'every list above'}. "
+                     "Each list shown is one somebody registered, not an average.</p>")
+    return "".join(parts)
+
+
+def _builds_for(fmt: str, opp: str) -> str:
+    """builds_html() from the database: lists since the newest ban, else 8 weeks."""
+    try:
+        from datetime import date, timedelta
+        from db.database import get_connection
+        from analysis.variants import archetype_lists
+        since, window = date.today() - timedelta(weeks=8), "from the last 8 weeks"
+        from analysis.tournament import newest_ban
+        ban = newest_ban(fmt)
+        if ban and ban[0] > since.isoformat():
+            since = date.fromisoformat(ban[0]) + timedelta(days=1)
+            window = f"since the {ban[0]} ban"
+        with get_connection() as con:
+            lists = archetype_lists(con, fmt, opp, since)
+        return builds_html(opp, lists, window)
+    except Exception:
+        return ""
+
+
 def _opp_list_html(fmt: str, opp: str) -> str:
-    """A recent list of the opposing deck, to write the plan against."""
+    """The builds of the opposing deck, or one recent list when there are too few
+    lists to group, to write the plan against."""
+    built = _builds_for(fmt, opp)
+    if built:
+        return built + _varies_html(fmt, opp)
     try:
         from datetime import date, timedelta
         from db.database import get_connection

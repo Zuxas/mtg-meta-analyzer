@@ -1,0 +1,60 @@
+"""Builds of an archetype grouped by maindeck card replacements (analysis/variants.py)."""
+from analysis.variants import list_distance, group_variants, distinguishing_cards
+
+CORE = {"Guide of Souls": 4, "Ocelot Pride": 4, "Ajani": 4, "Lightning Bolt": 4, "Plains": 8}
+
+
+def _deck(i, **swap):
+    main = dict(CORE)
+    main.update(swap)
+    return {"id": i, "main": {c: n for c, n in main.items() if n}}
+
+
+def test_distance_is_the_number_of_card_replacements():
+    a, b = _deck(1, **{"Blood Moon": 4}), _deck(2, **{"Ranger-Captain": 3, "Blood Moon": 1})
+    assert list_distance(a["main"], a["main"]) == 0
+    assert list_distance(a["main"], b["main"]) == 3          # 3 Blood Moon became 3 Ranger-Captain
+    assert list_distance({}, {"X": 4}) == 2
+
+
+def test_two_builds_and_noise():
+    moon = [_deck(i, **{"Blood Moon": 4, "Pyromancer": 2 + i % 2}) for i in range(8)]
+    ranger = [_deck(100 + i, **{"Ranger-Captain": 4, "Thraben Charm": 8, "Plains": 0 + i % 2}) for i in range(6)]
+    odd = [_deck(200, **{"Emrakul": 20, "Plains": 0}), _deck(201, **{"Storm Crow": 22, "Ajani": 0})]
+    out = group_variants(moon + ranger + odd)
+    assert out["total"] == 16 and [len(v["members"]) for v in out["variants"]] == [8, 6]
+    assert {m["id"] for m in out["variants"][0]["members"]} == set(range(8))
+    assert out["variants"][0]["center"] in moon               # a list someone registered
+    assert abs(out["outside"] - 2 / 16) < 1e-9
+    top = distinguishing_cards(out["variants"][0]["members"], ranger + odd)
+    assert any(c == "Blood Moon" and a == 4 and b == 0 for c, a, b in top)
+    assert all(abs(a - b) >= 1 for _, a, b in top)
+
+
+def test_one_build_and_too_few_lists():
+    same = [_deck(i, **{"Blood Moon": 3 + i % 2}) for i in range(10)]
+    out = group_variants(same)
+    assert len(out["variants"]) == 1 and out["variants"][0]["share"] == 1.0 and out["outside"] == 0.0
+    few = group_variants([_deck(1), _deck(2)])
+    assert few["variants"] == [] and few["outside"] == 1.0 and few["total"] == 2
+    assert group_variants([]) == {"variants": [], "total": 0, "outside": 0.0}
+
+
+def test_builds_html_names_each_build_and_what_is_left_out():
+    from gui.tabs.prep_checklist import builds_html
+    def full(i, online, **swap):
+        d = _deck(i, **swap)
+        d.update(player=f"P{i}", placement=1, event="Some Event", event_date="2026-12-10",
+                 online=online, side=[[2, "Wear / Tear"]])
+        return d
+    a = [full(i, i % 2 == 0, **{"Mind Stone": 4, "Chalice": 3}) for i in range(8)]
+    b = [full(100 + i, True, **{"Talisman": 4, "Mycospawn": 4, "Boulder": 3, "Plains": 2}) for i in range(6)]
+    odd = [full(200, False, **{"Emrakul": 20, "Plains": 0})]
+    html = builds_html("Eldrazi Tron", a + b + odd, "since the 2026-11-30 ban")
+    assert "Builds of Eldrazi Tron since the 2026-11-30 ban (15 lists)" in html
+    assert "Build A: 53% of lists" in html and "paper 4 / online 4" in html
+    assert "Build B: 40% of lists" in html and "Mind Stone" in html and "Talisman" in html
+    assert "7% of lists fit neither" in html and "Wear / Tear" in html
+    one = builds_html("Boros Energy", a + odd, "since the 2026-11-30 ban")
+    assert "One build: 89% of the 9 lists" in one and "Build B" not in one
+    assert builds_html("Rare Deck", a[:3], "since the 2026-11-30 ban") == ""      # too few lists
