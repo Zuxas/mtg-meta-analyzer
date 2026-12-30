@@ -407,7 +407,41 @@ def newest_ban(format_name: str):
     if not rows:
         return None
     e = max(rows, key=lambda x: x["date"])
-    return e["date"], e.get("name", "")
+    name = e.get("name", "")
+    return e["date"], name[5:] if name.startswith("B&R: ") else name
+
+
+def ban_evidence_text(my_archetype: str, format_name: str) -> str:
+    """One line for any screen that shows all-dates matchup numbers for a deck:
+    how many of its recorded tournament matches were played since the format's
+    newest ban. "" when the format has no ban on file or the deck no matches.
+    (Scraped MTGDecks numbers carry no dates and are not counted.)"""
+    ban = newest_ban(format_name)
+    if not ban or not my_archetype:
+        return ""
+    from datetime import datetime
+    from analysis.win_rates import get_real_matchup_winrates
+    mine = my_archetype.strip().lower()
+
+    def _n(table):
+        return sum(r.get("total", r["wins"] + r["losses"])
+                   for a, row in (table or {}).items() for b, r in row.items()
+                   if mine in (str(a).strip().lower(), str(b).strip().lower()))
+    try:
+        total = _n(get_real_matchup_winrates(format_name))
+        since = _n(get_real_matchup_winrates(
+            format_name, since=datetime.strptime(ban[0], "%Y-%m-%d"),
+            min_matches=1, min_arch_appearances=1))
+    except Exception:
+        return ""
+    if not total:
+        return ""
+    since = min(since, total)
+    tail = (": the matchup numbers here are mostly the format as it was before the ban."
+            if since < total / 2 else ".")
+    return (f"Newest {format_name.capitalize()} ban: {ban[0]} ({ban[1]}). "
+            f"{since:,} of {my_archetype}'s {total:,} recorded tournament matches "
+            f"were played since then{tail}")
 
 
 def matchup_edge(wr: float, n: int) -> str:

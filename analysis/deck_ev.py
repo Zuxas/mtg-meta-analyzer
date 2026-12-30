@@ -217,6 +217,7 @@ def compute_deck_ev(
     return {
         "deck_name":            deck.get("name", ""),
         "deck_archetype":       deck_archetype,
+        "ban_note":             _ban_note(deck_archetype, format_name),
         "field_total_share":    total_share,
         "field_weighted_wr":    weighted_wr,
         "rows":                 rows_out,
@@ -282,3 +283,12 @@ def _default_field_shares(format_name: str = "standard", *, con=None) -> tuple[d
     finally:
         if own:
             con.close()
+
+
+def _ban_note(deck_archetype, format_name) -> str:
+    """Best-effort: never let the note break the estimate."""
+    try:
+        from analysis.tournament import ban_evidence_text
+        return ban_evidence_text(deck_archetype, format_name)
+    except Exception:
+        return ""

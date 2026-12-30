@@ -152,6 +152,12 @@ class PrepChecklistTab(QWidget):
         self._reg.setVisible(False)
         self._reg_fmt = None
         lay.addWidget(self._reg)
+        self._ban_lbl = QLabel("")
+        self._ban_lbl.setStyleSheet(f"color: {theme.WARN}; font-size: 11px;")
+        self._ban_lbl.setWordWrap(True)
+        self._ban_lbl.setVisible(False)
+        self._ban_text = ""
+        lay.addWidget(self._ban_lbl)
 
         # Splitter: matchup table on left, SB plan detail on right
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -256,6 +262,11 @@ class PrepChecklistTab(QWidget):
             from db.saved_decks import get_sb_plans
 
             standings = recent_meta_standings(fmt, top=12)
+            try:        # read on this worker thread; shown when the table is filled
+                from analysis.tournament import ban_evidence_text
+                self._ban_text = ban_evidence_text(archetype, fmt)
+            except Exception:
+                self._ban_text = ""
             # Real results first, the scraped MTGDecks table where there are none.
             # The lookup below is lower-case; the raw tables are not, so before
             # 2026-12-29 this column never found a single number.
@@ -427,6 +438,8 @@ class PrepChecklistTab(QWidget):
             elif ready == "GAP":
                 gap_count += 1
 
+        self._ban_lbl.setText(getattr(self, "_ban_text", ""))
+        self._ban_lbl.setVisible(bool(getattr(self, "_ban_text", "")))
         self._summary_lbl.setText(
             f"{ready_count} ready · {gap_count} gaps · {len(rows)} archetypes"
         )

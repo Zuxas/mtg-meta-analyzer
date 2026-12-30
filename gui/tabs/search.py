@@ -890,7 +890,7 @@ class SearchTab(QWidget):
         # Matchup table
         self._vsf_table = QTableWidget(0, 7)
         self._vsf_table.setHorizontalHeaderLabels(
-            ["Opponent Archetype", "Placed Higher", "Reads As", "Confidence", "Shared Events",
+            ["Opponent Archetype", "Placed Higher", "Verdict", "Confidence", "Shared Events",
              "Match WR", "Matches"]
         )
         hh = self._vsf_table.horizontalHeader()
@@ -902,7 +902,13 @@ class SearchTab(QWidget):
         hh.moveSection(6, 2)
         # "Reads As" (Favored / Unfavored from placings) contradicted the match win rate
         # beside it on a third of the rows (Amulet Titan: 58% of 161 matches, "Unfavored").
-        self._vsf_table.setColumnHidden(2, True)
+        # Since 2026-12-29 the column carries a verdict from MATCHES played
+        # (matchup_verdict) and sits right after Matches.
+        hh.moveSection(hh.visualIndex(2), 3)
+        self._vsf_table.horizontalHeaderItem(2).setToolTip(
+            "From matches played: Favored / Unfavored when the range around the match\n"
+            "win rate clears 50%; Close when it is established as near even; Unclear\n"
+            "when the range is wide; No data with no matches.")
         self._vsf_table.horizontalHeaderItem(5).setToolTip(
             "Your archetype's win rate in matches actually played against this deck\n"
             "(tournament results, or the MTGDecks table where there are none). All dates on file.")
@@ -1054,10 +1060,12 @@ class SearchTab(QWidget):
                     wr_item.setForeground(QColor(wr_color))
                 self._vsf_table.setItem(r, 1, wr_item)
 
-                fav_text = "Favored" if wr >= 0.52 else ("Unfavored" if wr <= 0.48 else "Even")
+                from analysis.tournament import matchup_verdict
+                _mn = int(m.get("match_n") or 0)
+                fav_text = matchup_verdict(m.get("match_wr") or 0.5, _mn if m.get("match_wr") is not None else 0)
                 fav_item = QTableWidgetItem(fav_text)
-                if wr_color:
-                    fav_item.setForeground(QColor(wr_color))
+                fav_item.setForeground(QColor(
+                    {"Favored": theme.WIN, "Unfavored": theme.LOSS, "Close": theme.TEXT}.get(fav_text, theme.TEXT_DIM)))
                 self._vsf_table.setItem(r, 2, fav_item)
 
                 conf_colors = {"high": theme.WIN, "medium": theme.HILITE, "low": theme.WARN, "none": theme.TEXT_DIM}
@@ -1095,8 +1103,7 @@ class SearchTab(QWidget):
                  for m in matchups if m.get("match_wr") is not None]
             self._vsf_status.setText(
                 f"{count} opponents, by matches played: {v.count('Favored')} favored, "
-                f"{v.count('Unfavored')} unfavored, {v.count('Close')} close, "
-                f"{count - v.count('Favored') - v.count('Unfavored') - v.count('Close')} unclear or no matches"
+                f"{v.count('Unfavored')} unfavored, {v.count('Close')} close"
                 "   |   Placed Higher = share of shared events where your archetype finished higher (placings)"
             )
 
