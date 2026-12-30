@@ -221,6 +221,8 @@ class DeckEvWidget(QWidget):
             # "Amulet Titan: 58% over 161 matches, 4.5% of the field"
             n = row.get("sample_n") or 0
             basis = f"over {n} matches" if n else "no matches: an estimate"
+            if stale:                 # history, not a result: no green / red
+                color = theme.TEXT
             lbl = QLabel(
                 f"<b>{row['opponent']}</b>: "
                 f"<span style='color:{color};'>{row['post_board_wr']*100:.0f}%</span> "
