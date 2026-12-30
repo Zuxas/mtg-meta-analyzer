@@ -402,6 +402,11 @@ def test_ev_widget_calls_pre_ban_numbers_history(monkeypatch):
     assert w._head_lbl.text().startswith("Historical benchmark vs this field:")
     assert "not a current forecast" in w._head_lbl.text()
     assert w._best_box.title() == "Historically favorable matchups"
+    from gui import theme
+    from PyQt6.QtGui import QColor
+    plain = QColor(theme.TEXT).name()
+    assert all(w._tbl.item(r, c).foreground().color().name() == plain
+               for r in range(w._tbl.rowCount()) for c in (2, 3))      # pre / post board: no red or green
     w._render({**_fake_result(), "ban_note": "Newest Modern ban: 2026-11-30 (X). 900 of D's 1,000 recorded "
                "tournament matches were played since then."})
     assert w._head_lbl.text().startswith("Expected win rate vs this field:")

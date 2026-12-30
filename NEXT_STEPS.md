@@ -59,6 +59,17 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 65 (shipped):** My Deck vs Field "Confidence" -> "Placings sample"; EV vs Field
+per-matchup WR cells uncoloured when stale. Pass 64's three changes SEEN on screen.
+Analyze and Test Hand read: fine. NOT yet seen: this pass's two (21_ crop 200 190 2560
+520; 14_ crop 990 480 2560 1000).
+Next, in order: (1) EV vs Field boxes still colour "58%" green / "33%" red under
+"Historically favorable" -- drop the colour when stale; (2) Dashboard 00_ and Charts 02_:
+not read for ~20 passes, read both; (3) Meta > Matchup Data 03_ and Predictions 06_:
+check for pre-ban numbers presented as current; (4) Gauntlet two-builds-as-two-rows only
+if the saved schema can take it; (5) Prep Checklist builds grouping off the UI thread
+only if it becomes visible.
+
 **Arena import skips Brawl (shipped, owner's yes 2026-12-30):** `is_brawl` in
 `scrapers/mtga_log_parser.py`. That open question is CLOSED -- drop it from the closing
 reports. Still open for the owner: Arena format fix + re-tag of 72 rows; scraper
