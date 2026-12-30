@@ -105,6 +105,16 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 94 (shipped):** preparation robustness (check 16 item 2 BUILT). Scratch probe:
+C:\mtg-shots\_robust_look.py prints the deck table's plans cell and tooltip.
+Not yet seen in the app window (the cell is now up to two lines: check row height on 24_).
+Check 16 status: item 1 rename built, default = owner question 7; item 2 built.
+Next, in order: (1) ONE capture: 24_ (row heights with the new second line; the
+"8+ posted lists" wording), 26_ (renamed button), 30_; fix layout issues; (2) add the
+robustness helper to CLAUDE.md's Prep Checklist note (one sentence); (3) look for the
+next real gap by reading 14_ EV vs Field and 12_/13_ My Decks screens, not read since
+pass 73.
+
 **Pass 93 (shipped):** renames after check 16; Gauntlet "Paper only" confirmed off-screen
 (scratch: C:\mtg-shots\_gaunt_paper.py).
 
