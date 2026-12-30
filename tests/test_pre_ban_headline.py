@@ -13,3 +13,11 @@ def test_no_headline_when_post_ban_results_are_at_least_half_or_there_is_no_ban(
     assert pre_ban_headline(BAN, 900, 1000) == ""
     assert pre_ban_headline(None, 7, 7612) == ""
     assert pre_ban_headline(BAN, 0, 0) == ""
+
+
+def test_field_lines_are_head_counts_out_of_the_players():
+    from gui.tabs.event_optimizer import field_lines
+    rows = [{"archetype": "Boros Energy", "appearances": 50}, {"archetype": "Domain Zoo", "appearances": 30},
+            {"archetype": "Rare Deck", "appearances": 1}]
+    assert field_lines(rows, 32) == "Boros Energy x20\nDomain Zoo x12\nRare Deck x1"
+    assert field_lines([], 32) == "" and field_lines(None, 32) == ""
