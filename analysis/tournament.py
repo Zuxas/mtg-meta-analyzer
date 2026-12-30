@@ -600,6 +600,55 @@ def paper_event_spread(format_name: str) -> dict:
                         for _d, r in _field_rows(format_name, "paper", floor, None, False))
 
 
+def field_by_event_size(pairs, cut: int = 8, top: int = 3, min_lists: int = 100,
+                        min_diff: float = 2.0, among: int = 12) -> dict:
+    """`pairs` = (event id, deck name) per decklist. Events with `cut` or more posted
+    lists (a top 8 or deeper: the larger events) against the rest. Returns
+    {"big_events", "big_lists", "small_lists", "diffs": [(deck, big %, small %)]}:
+    the decks among the `among` most played whose share differs by `min_diff`+
+    points between the two, biggest gap first, at most `top`. {} when either side
+    has under `min_lists` lists or nothing differs. An RC is a large event; the
+    pooled paper share is mostly small ones."""
+    per = {}
+    for ev, name in pairs or []:
+        if name:
+            per.setdefault(ev, []).append(name)
+    big = [a for v in per.values() if len(v) >= cut for a in v]
+    small = [a for v in per.values() if len(v) < cut for a in v]
+    if len(big) < min_lists or len(small) < min_lists:
+        return {}
+    from collections import Counter
+    cb, cs = Counter(big), Counter(small)
+    diffs = []
+    for deck, _n in Counter(big + small).most_common(among):
+        b, s = 100.0 * cb[deck] / len(big), 100.0 * cs[deck] / len(small)
+        if abs(b - s) >= min_diff:
+            diffs.append((deck, round(b, 1), round(s, 1)))
+    diffs.sort(key=lambda d: -abs(d[1] - d[2]))
+    if not diffs:
+        return {}
+    return {"big_events": sum(1 for v in per.values() if len(v) >= cut), "big_lists": len(big),
+            "small_lists": len(small), "cut": cut, "diffs": diffs[:top]}
+
+
+def event_size_text(format_name: str) -> str:
+    """One line on how the larger paper events since the ban differ from the
+    smaller ones (field_by_event_size); "" with no ban on file or nothing to say."""
+    from analysis.win_rates import _field_rows, _ban_floor
+    from analysis.archetypes import normalize
+    floor = _ban_floor(format_name)
+    if not floor:
+        return ""
+    f = field_by_event_size((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
+                            for _d, r in _field_rows(format_name, "paper", floor, None, False))
+    if not f:
+        return ""
+    return (f"Larger paper events ({f['cut']}+ lists posted: {f['big_events']} events, {f['big_lists']} lists) "
+            "against smaller ones: "
+            + ", ".join(f"{d} {b:.1f}% vs {s:.1f}%" for d, b, s in f["diffs"])
+            + ". An RC is a large event.")
+
+
 def spread_text(name: str, sp: dict) -> str:
     """"In 28 of 73 paper events since the ban." -- "" without data for the deck."""
     n = (sp or {}).get("by_deck", {}).get((name or "").strip().lower())

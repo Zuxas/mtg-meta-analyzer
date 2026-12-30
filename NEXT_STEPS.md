@@ -105,6 +105,20 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 88 (shipped):** event-size split on the Prep Checklist; Standard label report
+(no pairs needed). Finding that matters: Standard has almost no match results in the
+last 8 weeks (6 matchup pairs with 10+ matches; 164 over 16 weeks) and the Dashboard
+chip says "stale - matches behind". The match scraper is off limits without the
+owner's yes -- this is the same ask as the event_type / scraper items, so it is folded
+into open question 2 in closing reports ("match results are behind: run / fix the match
+scraper?").
+Not yet seen in the app window: the event-size line (24_), Best Deck dialog, hidden
+Placings sample column.
+Next, in order: (1) show the event-size sentence in the Event Optimizer field note and
+the Gauntlet summary too if it reads well there (same helper); (2) Gauntlet: when the
+larger-event field differs, weight the gauntlet by the larger events? -- do NOT change
+the saved schema; only a note; (3) one capture: 24_, 26_, 30_.
+
 **Pass 87 (shipped):** Best Deck reports insufficient evidence (see CHANGELOG).
 
 **ChatGPT check 15** (question: what does the tool still not tell a player preparing for

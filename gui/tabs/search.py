@@ -1067,6 +1067,10 @@ class SearchTab(QWidget):
         for r in range(tbl.rowCount()):
             it = tbl.item(r, 7)
             tbl.setRowHidden(r, bool(only and not (it and it.text())))
+        # "Placings sample" read "high" on every row shown: a column that never varies is noise
+        confs = [tbl.item(r, 3).text() for r in range(tbl.rowCount())
+                 if not tbl.isRowHidden(r) and tbl.item(r, 3)]
+        tbl.setColumnHidden(3, len(confs) > 1 and len(set(confs)) == 1)
         shown = current_field_rows(matchups, only)
         from analysis.tournament import matchup_verdict
         v = [matchup_verdict(m["match_wr"], int(m.get("match_n") or 0))
@@ -1187,10 +1191,6 @@ class SearchTab(QWidget):
             self._vsf_matchups = matchups
             self._vsf_table.setSortingEnabled(True)
             self._vsf_table.sortByColumn(6, Qt.SortOrder.DescendingOrder)     # most matches played first
-            # "Placings sample" read "high" on every row: a column that never varies is noise
-            confs = {self._vsf_table.item(i, 3).text() for i in range(self._vsf_table.rowCount())
-                     if self._vsf_table.item(i, 3)}
-            self._vsf_table.setColumnHidden(3, len(matchups) > 1 and len(confs) == 1)
             if matchups:
                 self._vsf_stack.setCurrentIndex(0)
             else:
