@@ -750,7 +750,7 @@ def side_card_lines(cards, top: int = 10) -> list:
             for c in cards[:top]]
 
 
-def builds_html(opp: str, lists, window: str, radius: float = 5) -> str:
+def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bool = False) -> str:
     """The builds of an opposing deck (analysis.variants), each with the list at its
     centre -- a deck someone registered, never an average. "" when the lists do not
     form even one build (too few), so the caller falls back to one recent list."""
@@ -759,6 +759,12 @@ def builds_html(opp: str, lists, window: str, radius: float = 5) -> str:
     vs = out["variants"]
     if not vs:
         return ""
+    paper = lambda ms: sum(1 for m in ms if not m.get("online"))
+    paper_total = paper(lists)
+    by_paper = paper_first and len(vs) > 1 and paper_total >= 5
+    if by_paper:      # an RC is a paper event: the build paper players register comes first
+        vs = sorted(vs, key=lambda v: -paper(v["members"]))
+    as_main = lambda ms: [{"main": {n: q for q, n in (m.get("side") or [])}} for m in ms]
     dim = theme.TEXT_DIM
     rows = lambda cards: "<br>".join(f"{q} {n}" for q, n in cards)
 
@@ -776,6 +782,9 @@ def builds_html(opp: str, lists, window: str, radius: float = 5) -> str:
         return f"{len(v['members'])} lists; paper {len(v['members']) - on} / online {on}"
 
     parts = [f"<hr><h4 style='color:{theme.ACCENT}'>Builds of {opp} {window} ({out['total']} lists)</h4>"]
+    if by_paper:
+        parts.append(f"<p style='color:{dim}'>Ordered by paper lists ({paper_total} of the {out['total']} "
+                     "are from paper events): an RC is a paper event.</p>")
     if len(vs) == 1:
         parts.append(f"<p><b>One build: {vs[0]['share']:.0%} of the {out['total']} lists</b> are within "
                      f"{radius:g} maindeck cards of this list ({counts(vs[0])}).</p>" + deck_table(vs[0]["center"]))
@@ -785,12 +794,19 @@ def builds_html(opp: str, lists, window: str, radius: float = 5) -> str:
             dc = distinguishing_cards(v["members"], others)
             tell = ("; ".join(f"{card} {a:.1f} (other builds {b:.1f})" for card, a, b in dc)
                     or "no card differs by a full copy on average")
-            parts.append(f"<p><b>Build {'ABC'[i]}: {v['share']:.0%} of lists</b> ({counts(v)})<br>"
-                         f"<span style='color:{dim}'>Average maindeck copies that set it apart: {tell}</span></p>"
+            sd = distinguishing_cards(as_main(v["members"]), as_main(others))
+            side = ("<br>Sideboard copies that set it apart: "
+                    + "; ".join(f"{card} {a:.1f} (other builds {b:.1f})" for card, a, b in sd)) if sd else ""
+            head = (f"{paper(v['members'])} of the {paper_total} paper lists, {v['share']:.0%} of all lists"
+                    if by_paper else f"{v['share']:.0%} of lists")
+            parts.append(f"<p><b>Build {'ABC'[i]}: {head}</b> ({counts(v)})<br>"
+                         f"<span style='color:{dim}'>Average maindeck copies that set it apart: {tell}{side}</span></p>"
                          + deck_table(v["center"]))
     if out["outside"] >= 0.005:
-        parts.append(f"<p style='color:{dim}'>{out['outside']:.0%} of lists fit "
-                     f"{'neither' if len(vs) == 2 else 'none of these' if len(vs) > 2 else 'outside it'}"
+        left = paper_total - sum(paper(v["members"]) for v in vs)
+        of_paper = f" ({left} of the {paper_total} paper lists)" if by_paper and left else ""
+        parts.append(f"<p style='color:{dim}'>{out['outside']:.0%} of lists{of_paper} "
+                     f"{'fit neither' if len(vs) == 2 else 'fit none of these' if len(vs) > 2 else 'are not this build'}"
                      f": more than {radius:g} maindeck cards from "
                      f"{'the list above' if len(vs) == 1 else 'every list above'}. "
                      "Each list shown is one somebody registered, not an average.</p>")
@@ -811,7 +827,9 @@ def _builds_for(fmt: str, opp: str) -> str:
             window = f"since the {ban[0]} ban"
         with get_connection() as con:
             lists = archetype_lists(con, fmt, opp, since)
-        return builds_html(opp, lists, window)
+        from analysis.win_rates import get_event_scope
+        # the app is on "All events": lead with what paper players register
+        return builds_html(opp, lists, window, paper_first=not get_event_scope())
     except Exception:
         return ""
 
