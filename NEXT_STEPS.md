@@ -59,6 +59,27 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 55 (shipped):** saved-decks table = preparedness comparison on mostly pre-ban
+evidence (`plan_coverage`, ordered by field covered then own post-ban matches); Event
+Optimizer bullets reworded (`history_recs`). Check 11 item 2 done. Pass 54's paper field
+seen on screen in the Event Optimizer.
+NOT yet seen in the app window: the new saved-decks table (24_, crop 200 270 2560 460) --
+check the five headers fit and nothing is clipped -- and the reworded bullets (25_, bottom).
+Finding to tell the owner: Esper Flicker/Blink is the only Modern deck of his with plans
+(7 of 11 paper-field decks, 74% of that field); Dimir Midrange and Boros Energy have none.
+Next, in order: (1) capture; read 24_ top table and 25_ bullets. (2) Check 11 item 1 --
+shape of the paper sample on the "Field: PAPER events ..." line or its tooltip: number of
+events, median lists per event, share of lists from the three largest events, and whether
+lists are top finishers only (placement range). Look for an existing per-event query
+(analysis/win_rates.py `_field_rows` returns date / placement / event_type per deck; a
+per-event count needs event ids -- check `_fetch_appearances` / get_meta_standings for an
+event_id column before writing SQL; any new SQL goes through `_event_clause("paper")` and
+the same date handling). Pure helper on [(event_id, n_lists, max_placement)] + test.
+(3) Check 11 item 3 -- sideboard slots: for the selected deck, each sideboard card with the
+share of the shown field its plans bring it in against, and cards no complete plan uses
+(pure, from saved plans + field shares; Esper Flicker/Blink has real plans to check with).
+(4) Check 11 items 4, 5 later.
+
 **Pass 54 (shipped):** Event Optimizer field from paper events since the ban (same
 `lead_with_paper` rule; status line says so; timeframe not applied to it); Prep Checklist
 cell / tooltip share from one source, intro wording, "Since ban" header tooltip. Pass 53

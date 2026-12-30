@@ -371,9 +371,30 @@ class PrepChecklistTab(QWidget):
             from analysis.deck_ev import compute_deck_ev
             out = []
             from db.match_log import get_matchup_stats
+            # the field the opponent table shows (paper first when that rule holds)
+            field = []
+            try:
+                from analysis.win_rates import recent_meta_standings, get_event_scope
+                from analysis.tournament import ban_venue_shares, lead_with_paper
+                from analysis.archetypes import normalize as norm_arch
+                from db.saved_decks import get_sb_plans
+                venue = ban_venue_shares(fmt)
+                pf = lead_with_paper(get_event_scope(), venue)
+                st = (recent_meta_standings(fmt, top=12, event_type="paper") if pf
+                      else recent_meta_standings(fmt, top=12))
+                field = [(s["archetype"],
+                          venue["paper"].get(s["archetype"].strip().lower(), s.get("meta_share", 0)) if pf
+                          else s.get("meta_share", 0)) for s in st]
+            except Exception:
+                field = []
             for did, name, arch in ids:
                 try:
                     r = compute_deck_ev(did, format_name=fmt)
+                    try:
+                        r["plans_cov"] = plan_coverage(field, get_sb_plans(did), arch,
+                                                       lambda s: norm_arch(s or "").lower())
+                    except Exception:
+                        r["plans_cov"] = (0, 0, 0.0)
                     mine = get_matchup_stats(arch, format_name=fmt).values() if arch else []
                     r["own"] = (sum(m["wins"] for m in mine), sum(m["losses"] for m in mine))
                     try:        # how much of this is the format as it is now
@@ -407,8 +428,18 @@ class PrepChecklistTab(QWidget):
         # take the colour off (ChatGPT check 8: do not rank decks on it).
         from analysis.tournament import mostly_pre_ban
         stale = any(mostly_pre_ban(r.get("ban_ev")) for _, _, r in rows)
-        self._reg.horizontalHeaderItem(1).setText(
-            "Historical benchmark (pre-ban results)" if stale else "Win rate vs field")
+        # After a ban the choice between decks is a preparedness question (ChatGPT
+        # check 11): plans against the shown field and own post-ban matches come
+        # first and set the order; the old benchmark is last and dim.
+        heads = (["Your decks vs this field", "Sideboard plans ready", "Your matches since the ban",
+                  "Historical benchmark (pre-ban results)", "Your record with it (all dates)"] if stale else
+                 ["Your decks vs this field", "Win rate vs field", "Field with data",
+                  "Worst common matchup", "Your record with it"])
+        for c, h in enumerate(heads):
+            self._reg.horizontalHeaderItem(c).setText(h)
+        if stale:
+            rows = sorted(rows, key=lambda t: (-(t[2].get("plans_cov") or (0, 0, 0.0))[2],
+                                               -sum(t[2].get("own_since") or (0, 0)), t[1]))
         for ri, (did, name, r) in enumerate(rows):
             n = QTableWidgetItem(name)
             n.setData(Qt.ItemDataRole.UserRole, did)
@@ -435,7 +466,22 @@ class PrepChecklistTab(QWidget):
                 own_txt += f"   (since the ban: {ws}-{ls})"
             own = QTableWidgetItem(own_txt)
             own.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            for c, it in enumerate((n, e, cov, worst, own)):
+            cells = (n, e, cov, worst, own)
+            if stale:
+                plans = QTableWidgetItem(coverage_text(r.get("plans_cov") or (0, 0, 0.0)))
+                plans.setToolTip("Opposing decks in the field shown below for which this deck has a complete\n"
+                                 "sideboard plan (as many cards out as in), and the share of that field they are.")
+                ws, ls = r.get("own_since") or (0, 0)
+                since = QTableWidgetItem(f"{ws + ls}  ({ws}-{ls})" if ws + ls else "none")
+                bench = QTableWidgetItem(
+                    (e.text() if ok(r) else "not enough data")
+                    + (f"   worst: {bad['opponent']} {bad['post_board_wr']:.0%}" if bad else ""))
+                bench.setForeground(QColor(theme.TEXT_DIM))
+                bench.setToolTip("Built on match results that are mostly from before the ban: history, not a\n"
+                                 "forecast, and not used for the order of this table.")
+                own.setText(f"{w_own}-{l_own}" if w_own + l_own else "\u2014")
+                cells = (n, plans, since, bench, own)
+            for c, it in enumerate(cells):
                 if c in (1, 2):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._reg.setItem(ri, c, it)
@@ -679,6 +725,27 @@ def _opp_list_html(fmt: str, opp: str) -> str:
             f"<td valign='top' style='padding-right:28px'><b>Main</b><br>{rows(d['main'])}</td>"
             f"<td valign='top'><b>Sideboard</b><br>{rows(d['side']) or '&mdash;'}</td></tr></table>"
             + _varies_html(fmt, opp))
+
+
+def plan_coverage(field, plans, my_archetype: str = "", norm=None) -> tuple:
+    """(decks with a complete plan, decks in the field, share of that field covered
+    0-1) for one saved deck. `field` = [(archetype, share)] as the opponent table
+    shows it; the deck's own archetype (the mirror) is left out, as it is there."""
+    norm = norm or (lambda s: (s or "").strip().lower())
+    mine = norm(my_archetype)
+    done = {norm(p.get("opponent_archetype")) for p in plans or [] if _plan_complete(p)}
+    rows = [(norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
+    tot = sum(sh for _, sh in rows)
+    hit = [(a, sh) for a, sh in rows if a in done]
+    return len(hit), len(rows), (sum(sh for _, sh in hit) / tot if tot else 0.0)
+
+
+def coverage_text(cov) -> str:
+    """"3 of 11 decks - 41% of that field" / "none of 11 decks"."""
+    n, of, share = cov
+    if not of:
+        return "\u2014"
+    return f"none of {of} decks" if not n else f"{n} of {of} decks \u00b7 {share:.0%} of that field"
 
 
 def _plan_complete(plan: dict) -> bool:

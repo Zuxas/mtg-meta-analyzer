@@ -21,3 +21,15 @@ def test_field_lines_are_head_counts_out_of_the_players():
             {"archetype": "Rare Deck", "appearances": 1}]
     assert field_lines(rows, 32) == "Boros Energy x20\nDomain Zoo x12\nRare Deck x1"
     assert field_lines([], 32) == "" and field_lines(None, 32) == ""
+
+
+def test_sideboard_bullets_are_reworded_on_pre_ban_evidence():
+    from gui.tabs.event_optimizer import history_recs
+    recs = ["Don't over-board vs Eldrazi Tron - already favored at 54% over 740 matches",
+            "Sideboard heavily for Izzet Affinity (~0.7 expected rounds, 41% WR)",
+            "Field looks balanced - focus on clean execution and game-1 win rate."]
+    assert history_recs(recs, False) == recs
+    out = history_recs(recs, True)
+    assert out[0] == "Don't over-board vs Eldrazi Tron - favored in pre-ban results at 54% over 740 matches"
+    assert out[1].endswith("41% WR) in pre-ban results") and out[2] == recs[2]
+    assert history_recs(None, True) == []

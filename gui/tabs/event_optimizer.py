@@ -19,6 +19,20 @@ from gui.worker_threads import DataLoadWorker
 import gui.theme as theme
 
 
+def history_recs(recs, stale: bool) -> list:
+    """The sideboard bullets, reworded when the numbers behind them are mostly
+    pre-ban: "already favored at 54%" under "Not graded" read as current knowledge."""
+    if not stale:
+        return list(recs or [])
+    out = []
+    for rec in recs or []:
+        rec = rec.replace("already favored at", "favored in pre-ban results at")
+        if rec.startswith("Sideboard heavily for"):
+            rec += " in pre-ban results"
+        out.append(rec)
+    return out
+
+
 def field_lines(standings, players: int) -> str:
     """"Boros Energy x5" lines: each deck's share of the listed decks' lists, as a
     head count out of `players` (at least one each)."""
@@ -1170,8 +1184,11 @@ class EventWidget(QWidget):
                 parts.append('</div>')
 
             # Standard rec bullets
+            _stale = bool(pre_ban_headline(
+                r.get("ban"), sum(m.get("n_since_ban") or 0 for m in r.get("matchups", [])),
+                sum(m.get("wr_n") or 0 for m in r.get("matchups", []))))
             recs_html = "".join(
-                f'<p style="margin: 3px 0;">{rec_}</p>' for rec_ in r.get("recs", [])
+                f'<p style="margin: 3px 0;">{rec_}</p>' for rec_ in history_recs(r.get("recs", []), _stale)
             )
             parts.append(recs_html)
 

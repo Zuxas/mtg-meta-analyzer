@@ -85,3 +85,18 @@ def test_side_card_lines():
     assert side_card_lines(cards, top=2) == ["Wrath of the Skies: 96% of lists, about 2 each",
                                              "High Noon: 87% of lists, about 2 each"]
     assert side_card_lines(None) == [] and side_card_lines([{"inclusion_rate": 0.5}]) == []
+
+
+def test_plan_coverage_is_share_weighted_and_skips_the_mirror():
+    from gui.tabs.prep_checklist import plan_coverage, coverage_text
+    field = [("Boros Energy", 0.10), ("Eldrazi Tron", 0.09), ("Izzet Affinity", 0.06), ("Dimir Midrange", 0.05)]
+    full = {"play_in": ["A"], "play_out": ["B"]}
+    plans = [dict(full, opponent_archetype="boros energy"),
+             dict(full, opponent_archetype="Izzet Affinity"),
+             {"opponent_archetype": "Eldrazi Tron", "play_in": ["A"], "play_out": []},   # a draft
+             dict(full, opponent_archetype="A Deck Nobody Plays")]
+    cov = plan_coverage(field, plans, "Dimir Midrange")
+    assert cov[:2] == (2, 3) and abs(cov[2] - 0.16 / 0.25) < 1e-9
+    assert coverage_text(cov) == "2 of 3 decks \u00b7 64% of that field"
+    assert coverage_text(plan_coverage(field, [], "Dimir Midrange")) == "none of 3 decks"
+    assert plan_coverage([], plans) == (0, 0, 0.0) and coverage_text((0, 0, 0.0)) == "\u2014"
