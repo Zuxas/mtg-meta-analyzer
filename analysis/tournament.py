@@ -1056,7 +1056,11 @@ def rcq_equity(
 
         # Guide-based post-board analysis
         guide_data = get_matchup_guides(my_archetype, arch, format_name)
-        has_data   = guide_data["my_count"] > 0 or guide_data["opp_count"] > 0
+        # "Data" = a guide that carries cards to bring in. A guide on file is usually a
+        # link to an article: of 814 guides on 2026-12-30 none parsed to a single card, so
+        # counting links as data made every row claim a games-2-3 estimate that was the
+        # match number again.
+        has_data   = (guide_data["my_sb_plan"]["total_in"] + guide_data["opp_sb_plan"]["total_in"]) > 0
         my_sb_in   = guide_data["my_sb_plan"]["total_in"]
         opp_sb_in  = guide_data["opp_sb_plan"]["total_in"]
         g23_wr     = estimate_postboard_wr(mu_wr, my_sb_in, opp_sb_in) if has_data else mu_wr
@@ -1129,7 +1133,9 @@ def rcq_equity(
         )
 
     # Standard unfavored without guide data
-    bad  = sorted([m for m in matchups if m["unfavored"] and not m["flip"]["has_data"]],
+    # only where the range is wholly under 50% (as "Don't over-board" below needs
+    # "ahead"): 44% from 7 matches is not a reason to sideboard heavily
+    bad  = sorted([m for m in matchups if m["edge"] == "behind" and not m["flip"]["has_data"]],
                   key=lambda m: -m["frac"])
     good = sorted([m for m in matchups if m["favored"]],   key=lambda m: -m["frac"])
 

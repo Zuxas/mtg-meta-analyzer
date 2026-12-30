@@ -77,3 +77,11 @@ def test_plan_is_found_by_normalised_name_and_printed_whole():
     assert "(7: too few, pulled toward 50%)" in html and ">estimate<" in html
     assert "1 is an estimate from overall deck strength" in html
     assert html.count("NO PLAN") == 2          # the two decks without one
+
+
+def test_games_2_3_column_only_when_a_guide_lists_cards():
+    pkg = _pkg(None)
+    assert "G2/G3" not in _build_prep_html(pkg)
+    pkg["result"]["matchups"][0].update({"flip": {"has_data": True}, "g23_wr": 0.49})
+    html = _build_prep_html(pkg)
+    assert "G2/G3 (guide estimate)" in html and "<td>49%</td>" in html
