@@ -324,6 +324,12 @@ class ChartsTab(QWidget):
         weeks = theme.TIMEFRAME_OPTIONS[self._weeks.currentIndex()][1]
         top   = self._top_n.value()
         since, until = self._get_date_range()
+        # Two weeks of weekly points is two dots per deck: draw 8 weeks instead,
+        # as the Dashboard chart does, and say so when done.
+        self._widened = (chart_type in ("Meta Share", "Archetype Trend", "Compare Trends")
+                         and weeks is not None and weeks < 8 and until is None)
+        if self._widened:
+            weeks, since = 8, datetime.now() - timedelta(weeks=8)
 
         self._gen_btn.setEnabled(False)
         self._status.setText("Generating\u2026")
@@ -356,7 +362,8 @@ class ChartsTab(QWidget):
                     self._status.setText("Enter an archetype name (matches MTGA ladder names).")
                     return
                 self._canvas.plot_untapped_trend(arch, fmt)
-            self._status.setText("Done.")
+            self._status.setText("Done. Shown over 8 weeks: a shorter window is too few weekly points."
+                                 if getattr(self, "_widened", False) else "Done.")
         except Exception as e:
             self._status.setText(theme.friendly_error(e))
         finally:

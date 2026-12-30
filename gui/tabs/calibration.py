@@ -269,7 +269,8 @@ class CalibrationTab(QWidget):
 
         from gui.widgets.status_row import StatusRow
         self._status_row = StatusRow()
-        self._status_row.done("Idle.")
+        self._status_row.done("Nothing run yet: press Run full calibration to fill the grid "
+                                  "(every pair is simulated, so it takes a while).")
         self._status = self._status_row.label()        # back-compat alias
         self._progress = self._status_row.progress()   # back-compat alias
         layout.addWidget(self._status_row)
