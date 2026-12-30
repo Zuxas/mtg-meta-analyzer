@@ -624,6 +624,8 @@ class DashboardTab(QWidget):
             top_layout, "WIN RATE THIS WEEK", ["", "Archetype", "Win%", "Change", "Rating", "Prep", "Status", "Tier", "Role", "Vs mine"],
             stretch=4)
         self._winrate_tbl.horizontalHeader().moveSection(9, 3)      # right after Win%
+        self._winrate_tbl.horizontalHeaderItem(3).setToolTip(
+            "Change in WIN RATE against the period before this one, in points.")
         self._winrate_tbl.setColumnHidden(9, True)                  # until a saved deck is found
         self._winrate_tbl.horizontalHeaderItem(4).setToolTip(
             "Glicko-2 Power Rating\n"
@@ -657,6 +659,9 @@ class DashboardTab(QWidget):
         )
         self._pop_tbl, self._pop_hdr = self._build_ranked_panel(
             top_layout, "POPULAR THIS WEEK", ["", "Archetype", "Apps", "Meta%", "Change"], stretch=3)
+        self._pop_tbl.horizontalHeaderItem(4).setToolTip(
+            "Change in META SHARE against the period before this one, in points\n"
+            "(not win rate: that is the Change column in the Win Rate panel).")
         self._vsplit.addWidget(top_widget)
 
         # -- Bottom: chart + checkbox sidebar --------------------------
@@ -1696,6 +1701,15 @@ class DashboardTab(QWidget):
             if bg:
                 tier_item.setBackground(bg)
             tbl.setItem(ri, 7, tier_item)
+            if s["archetype"].strip().lower() in ban_gone:
+                # no lists since the ban: a prep score, status or tier would be a
+                # claim about a field this deck is no longer in
+                pp_item.setData(_SORT_ROLE, -1)
+                for it, txt in ((pp_item, "\u2014"), (st_item, "Gone"), (tier_item, "\u2014")):
+                    it.setText(txt)
+                    it.setForeground(QColor(theme.TEXT_DIM))
+                    it.setToolTip(f"No {s['archetype']} lists since the {ban_date} ban: "
+                                  "this row is the deck as it was before it.")
 
         # Deck role classification (batch for all visible archetypes)
         try:
@@ -2243,6 +2257,12 @@ class DashboardTab(QWidget):
             return
 
         recs = result.get("recommendations", [])
+        try:    # a deck with no lists since the newest ban is not a deck to pick
+            from analysis.tournament import ban_share_shift
+            gone = set((ban_share_shift(fmt.lower()).get("_meta") or {}).get("gone", []))
+            recs = [r for r in recs if str(r.get("archetype") or "").strip().lower() not in gone]
+        except Exception:
+            pass
         if not recs:
             toast_info(self, "Deck Recommendation", "Not enough data for recommendations.")
             return
