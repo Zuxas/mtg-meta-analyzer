@@ -838,6 +838,39 @@ def mostly_pre_ban(ev) -> bool:
     return bool(ev) and ev["since"] < ev["total"] / 2
 
 
+def newest_match_date(format_name: str):
+    """Date of the newest recorded tournament match for the format (read-only), or
+    None. Dates in the matches table come in three shapes, so they are parsed here,
+    not compared as text; dates in the future are ignored."""
+    try:
+        from datetime import datetime
+        from db.database import get_connection
+        from analysis.win_rates import _parse_match_date
+        con = get_connection()
+        try:
+            raws = [r[0] for r in con.execute(
+                "SELECT DISTINCT event_date FROM matches WHERE lower(format) = ?",
+                ((format_name or "").lower(),))]
+        finally:
+            con.close()
+        now = datetime.now()
+        dates = [d for d in (_parse_match_date(x) for x in raws if x) if d and d <= now]
+        return max(dates).date() if dates else None
+    except Exception:
+        return None
+
+
+def stale_matches_text(newest, today=None, max_age_days: int = 30) -> str:
+    """" Match results on file stop at 2026-10-28 (63 days ago)." when the newest
+    recorded match is older than `max_age_days`; "" otherwise. It is why a format
+    with an old ban can still be "mostly pre-ban": the results stopped coming."""
+    if not newest:
+        return ""
+    from datetime import date
+    age = ((today or date.today()) - newest).days
+    return f" Match results on file stop at {newest:%Y-%m-%d} ({age} days ago)." if age > max_age_days else ""
+
+
 def ban_evidence_text(my_archetype: str, format_name: str) -> str:
     """One line for any screen that shows all-dates matchup numbers for a deck
     (see ban_evidence); "" when there is nothing to say."""
@@ -853,7 +886,8 @@ def ban_evidence_text(my_archetype: str, format_name: str) -> str:
                 " -- too few for a current matchup number for any deck.")
     return (f"Newest {format_name.capitalize()} ban: {ev['date']} ({ev['name']}). "
             f"{ev['since']:,} of {my_archetype}'s {ev['total']:,} recorded tournament matches "
-            f"were played since then{tail}{thin}")
+            f"were played since then{tail}{thin}"
+            + stale_matches_text(newest_match_date(format_name)))
 
 
 def matchup_edge(wr: float, n: int) -> str:

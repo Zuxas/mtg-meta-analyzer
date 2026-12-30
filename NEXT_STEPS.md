@@ -105,6 +105,21 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 102 (shipped):** scope-aware Event Optimizer status; `newest_match_date`.
+CORRECTION for anything written before this: Standard match results do NOT stop two
+months ago (newest match 2026-12-26). They are thin recently and mostly pre-August.
+Owner question 2 should read "bring match results up to date / deepen them", and the
+closing reports must not say "stop".  The CLAUDE.md line "Standard match results are
+behind" is still fair (6 pairs with 10+ matches in 8 weeks) but reword it to "thin".
+Not done: Prep Checklist with a Standard deck selected (pass 101 item c) -- the deck
+combo there needs driving in a probe; the pass 99 name line for Standard is still
+unprobed.
+Scratch: C:\mtg-shots\_eo_paper.py <formats> sets the venue scope to paper IN THE
+PROBE PROCESS (`_SCOPE["v"] = "paper"`) and clicks Use Meta Distribution.
+Next, in order: (1) reword the CLAUDE.md line and docs/reports/2026-12-30-standard-
+label-crosswalk.md ("stop" -> "thin"; keep the table); (2) the Standard Prep Checklist
+probe; (3) the "RC prep summary" export (see "Pass 99", idea d).
+
 **Pass 101 (shipped):** `recent_floor` (28 days when the ban is old) for the paper-event
 helpers; `pooled_vs_paper_note` on the Event Optimizer. Scratch: C:\mtg-shots\
 _eo_field.py <formats> (clicks "Use Meta Distribution" off-screen and prints status +
