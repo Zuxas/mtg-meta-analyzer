@@ -99,7 +99,8 @@ class PrepChecklistTab(QWidget):
             "when the results are recent enough to say so (after a ban the old matchup numbers stay as\n"
             "history and do not rank).\n"
             "Ready: green = sideboard plan and a favorable matchup; amber = plan but a tough matchup;\n"
-            "red = no plan against a deck that is 5% of the field or more.")
+            "red = no plan against a deck that is 5% of the field or more.\n"
+            "PLAN SET = a plan is saved, but the results are mostly from before a ban: saved, not tested.")
         desc.setWordWrap(True)
         desc.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         lay.addWidget(desc)
@@ -473,6 +474,11 @@ class PrepChecklistTab(QWidget):
                         r["plan_issues"] = plans_issues(
                             [p for p in get_sb_plans(did) if _plan_complete(p)],
                             dk.get("mainboard") or {}, dk.get("sideboard") or {})
+                        if r["plan_issues"]:    # a plan that cannot be done is not preparation
+                            broken = {o for o, _i in r["plan_issues"]}
+                            r["plans_cov"] = plan_coverage(
+                                field, [p for p in get_sb_plans(did) if p.get("opponent_archetype") not in broken],
+                                arch, lambda s: norm_arch(s or "").lower())
                     except Exception:
                         r["plan_issues"] = []
                     try:
@@ -627,6 +633,7 @@ class PrepChecklistTab(QWidget):
             self._plan_view.setHtml(self._sb_use_html)
         common = common_reasons(rows)
         ready_count = 0
+        set_count = 0
         gap_count = 0
         for ri, r in enumerate(rows):
             self._table.setItem(ri, 0, QTableWidgetItem(r["opp"]))
@@ -729,7 +736,7 @@ class PrepChecklistTab(QWidget):
             ready_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             color_map = {
                 "READY": theme.OK, "PLAN": theme.WARN,
-                "GAP": theme.ERR, "LOW PRIO": theme.TEXT_OFF,
+                "GAP": theme.ERR, "LOW PRIO": theme.TEXT_OFF, "PLAN SET": theme.ACCENT,
             }
             ready_item.setForeground(QColor(color_map.get(ready, theme.TEXT)))
             ready_item.setToolTip(reason)
@@ -740,6 +747,8 @@ class PrepChecklistTab(QWidget):
 
             if ready == "READY":
                 ready_count += 1
+            elif ready == "PLAN SET":
+                set_count += 1
             elif ready == "GAP":
                 gap_count += 1
 
@@ -768,6 +777,9 @@ class PrepChecklistTab(QWidget):
         self._summary_lbl.setText(
             f"{ready_count} ready · {gap_count} gaps · {len(rows)} archetypes"
         )
+        if set_count:       # after a ban: plans are saved, nothing says a matchup is winnable
+            self._summary_lbl.setText(self._summary_lbl.text().replace(
+                " ready", f" ready, {set_count} plan set (untested)", 1))
 
     def _export_summary(self):
         """Write the checklist on screen as Markdown next to the prep package (exports/)."""
@@ -1438,6 +1450,7 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
     notes = [ln.replace(" (hover for more)", "") for ln in above.splitlines() if ln.strip()]
     out += [f"> {ln}" for ln in notes] + ([""] if notes else [])
     out += ["## Opposing decks, most urgent first", "",
+            "Shares are of published decklists (top finishers), not of everyone who entered.", "",
             "| Opponent | Field | Results (matches) | Your record | Plan | Status |",
             "|---|---|---|---|---|---|"]
     for r in rows:
@@ -1453,13 +1466,46 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
             own += f", since the ban {ws}-{ls}"
         plan = "draft" if r.get("draft") else "yes" if r.get("has_plan") else "no"
         out.append(f"| {r['opp']} | {r['meta_share'] * 100:.1f}% | {res} | {own} | {plan} | {_readiness(r)[0]} |")
-    out += ["", "Status: READY = plan and a winnable matchup; PLAN = plan, but a tough matchup; "
+    out += ["", "Status: PLAN SET = plan saved, not tested (results are mostly pre-ban, so nothing says "
+            "winnable or tough); READY = plan and a winnable matchup; PLAN = plan, but a tough matchup; "
             "GAP = no plan against 5% of the field or more; LOW PRIO = no plan, under 5%."]
-    gaps = [r for r in rows if _readiness(r)[0] == "GAP"]
+    reg = reg or {}
+    key = lambda s: (s or "").strip().lower()
+    always = list((reg.get("robust") or {}).get("always_untested") or [])
+    top = {key(a) for a in always}
+    # a deck that is top-5 however the field is read needs a plan even under 5%
+    gaps = [r for r in rows if not r.get("has_plan") and (_readiness(r)[0] == "GAP" or key(r["opp"]) in top)]
     if gaps:
         out += ["", "## Build a plan first", ""]
-        out += [f"- {r['opp']} ({r['meta_share'] * 100:.1f}% of the field)" for r in gaps]
-    reg = reg or {}
+        out += [f"- [ ] {r['opp']} ({r['meta_share'] * 100:.1f}% of the field"
+                + (", top-5 in every field reading" if key(r["opp"]) in top else "") + ")" for r in gaps]
+    if always:
+        out += ["", "## Play against first (top-5 in every field reading, never played)", ""]
+        out += [f"- [ ] {a}" for a in always]
+    planned = [r for r in rows if r.get("has_plan") and r.get("plan")]
+    if planned:
+        broken = {key(o) for o, _i in reg.get("plan_issues") or []}
+        out += ["", "## Sideboard plans", ""]
+        for r in planned:
+            p = r["plan"]
+
+            def side(k, p=p):
+                tot = {}        # plans are stored one entry per copy: print "4 Thoughtseize"
+                for n, q in (_parse_card(c) for c in p.get(k) or []):
+                    tot[n] = tot.get(n, 0) + q
+                return ", ".join(f"{q} {n}" for n, q in tot.items()) or "nothing"
+            play = f"in {side('play_in')} / out {side('play_out')}"
+            draw = f"in {side('draw_in')} / out {side('draw_out')}"
+            out.append(f"**vs {r['opp']}**"
+                       + (" (cannot be done as written, see below)" if key(r["opp"]) in broken else ""))
+            if draw == play or not (p.get("draw_in") or p.get("draw_out")):
+                out.append(f"- Play and draw: {play}")
+            else:
+                out += [f"- Play: {play}", f"- Draw: {draw}"]
+            if p.get("notes"):
+                out.append(f"- Note: {p['notes']}")
+            out.append("")
+        out.pop()
     if reg.get("plan_issues"):
         out += ["", "## Plans that cannot be done with the saved 75", ""]
         out += [f"- vs {o}: " + "; ".join(i) for o, i in reg["plan_issues"]]
@@ -1470,7 +1516,6 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
             out.append("- " + deck_status(cov, reg.get("tested")) + ": "
                        + coverage_text(cov, paper=bool(reg.get("paper_field"))))
         out += [f"- {ln}" for ln in tip.splitlines()]
-    out += ["", "Shares are of published decklists (top finishers), not of everyone who entered."]
     return "\n".join(out) + "\n"
 
 
@@ -1499,6 +1544,14 @@ def _readiness(r: dict) -> tuple:
     wr = real_wr if real_wr is not None else r["p_wr"]
 
     if has_plan:
+        if r.get("pre_ban"):
+            # after a ban the matchup number is history: it cannot say winnable or
+            # tough, and a saved plan is not a tested one
+            n = _since_n(r)
+            return "PLAN SET", ("Sideboard plan saved. "
+                                + (f"{n} of your matches against it since the ban." if n
+                                   else "Not played against since the ban.")
+                                + " The matchup number is mostly pre-ban, so it does not say winnable or tough.")
         if wr is None or wr >= 0.45:
             return "READY", "SB plan exists; matchup is winnable."
         return "PLAN", (f"SB plan exists but the matchup is tough "
