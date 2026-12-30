@@ -461,6 +461,51 @@ def ban_share_shift(format_name: str, days_before: int = 28, max_age_days: int =
     return out
 
 
+def venue_shares(paper_rows, online_rows) -> dict:
+    """{"paper": {lower-case deck: share 0-1}, "online": {...}, "paper_lists": n,
+    "online_lists": n} from two meta-standings lists; shares are of the lists in
+    each list of rows (so pass every deck, not a top-N)."""
+    def side(rows):
+        tot = sum(r.get("appearances") or 0 for r in rows or [])
+        return ({str(r["archetype"]).strip().lower(): (r.get("appearances") or 0) / tot
+                 for r in rows or [] if r.get("archetype")} if tot else {}), tot
+    p, pn = side(paper_rows)
+    o, on = side(online_rows)
+    return {"paper": p, "online": o, "paper_lists": pn, "online_lists": on}
+
+
+def ban_venue_shares(format_name: str, max_age_days: int = 90) -> dict:
+    """venue_shares() of the decklists since the format's newest ban, paper events
+    against online ones (see analysis.win_rates._ONLINE_SQL for what counts as
+    online); {} with no recent ban or no lists on either side. An RC is a paper
+    event and the online field is not the same field."""
+    ban = newest_ban(format_name)
+    if not ban:
+        return {}
+    from datetime import datetime, timedelta
+    from analysis.win_rates import get_meta_standings
+    ban_dt = datetime.strptime(ban[0], "%Y-%m-%d")
+    if (datetime.now() - ban_dt).days > max_age_days:
+        return {}
+    kw = dict(top=300, min_appearances=1, sort_by="appearances", since=ban_dt + timedelta(days=1))
+    out = venue_shares(get_meta_standings(format_name, event_type="paper", **kw),
+                       get_meta_standings(format_name, event_type="online", **kw))
+    if not out["paper_lists"] or not out["online_lists"]:
+        return {}
+    out["date"] = ban[0]
+    return out
+
+
+def venue_gap_text(name: str, v: dict, min_gap: float = 2.0) -> str:
+    """"paper 9.7" when a deck's paper share since the ban differs from its online
+    share by `min_gap` points or more, else ""."""
+    if not v:
+        return ""
+    key = (name or "").strip().lower()
+    p, o = v["paper"].get(key, 0.0) * 100, v["online"].get(key, 0.0) * 100
+    return f"paper {p:.1f}" if abs(p - o) >= min_gap else ""
+
+
 def ban_evidence(my_archetype: str, format_name: str):
     """{"date", "name", "since", "total"}: the format's newest ban and how many of
     the deck's recorded tournament matches (all pairings) were played since it /

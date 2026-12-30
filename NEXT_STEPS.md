@@ -59,6 +59,23 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 50 (shipped):** Prep Checklist Meta % shows "(paper X)" where paper and online differ
+by 2+ points since the ban, tooltip with both and list counts (`ban_venue_shares`). The
+Paper / Online scope already handles untyped events (`_ONLINE_SQL`, name contains MTGO).
+Check 9 item 2 done. Pass 49's two changes seen on screen.
+NOT yet seen in the app window: the "(paper X)" text in 24_.
+Seen in 24_ and worth fixing: with no plans and no post-ban matches, "Why this high" says
+the same thing on all eleven rows ("N% of field · no plan · no matches of yours since the
+ban") -- eleven repeats of one fact. Say it once above the table ("No sideboard plans for
+this deck and no matches of yours since the ban: ordered by field share") and keep per-row
+text only for what differs between rows.
+Next, in order: (1) capture; read 24_. (2) The repeated "Why" text above. (3) Check 9 item
+3: per opposing archetype, sideboard card frequencies since the ban in the plan pane (what
+`_varies_html` covers and what it leaves out; the pane already shows one current list).
+(4) Check 9 item 5: weekly share since the ban per deck (rising / falling this week vs the
+since-ban average) -- a column or a tooltip on "Since ban". (5) "Daily League - <name>"
+untyped events count as paper today (name has no "MTGO"); small, note only.
+
 **Pass 49 (shipped):** Event Optimizer gives no grade / top-cut chance while the evidence is
 mostly pre-ban (`pre_ban_headline`); Prep Checklist order ignores pre-ban matchup numbers
 (`_priority` / `_why` with row key "pre_ban", `_since_n`). Check 9 items 1 and 4 done.
