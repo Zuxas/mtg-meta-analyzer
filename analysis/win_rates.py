@@ -284,6 +284,41 @@ def _fetch_appearances(conn, archetype, format_name=None, event_type=None,
                               unique_player_decks=unique_player_decks)
 
 
+def _appearances_by_name(conn, format_name, since=None, until=None):
+    """Every deck appearance in the format, grouped by lower-cased stored name,
+    in the order `_fetch_appearances` returns them (newest first, then placing).
+    One table scan in place of one per archetype: `lower(archetype) IN (...)`
+    cannot use an index, so 194 opponents were 194 scans (5.6 s). `max_placement`
+    is not computed here (NULL): the placement matchup maths never reads it."""
+    q = """
+        SELECT d.id AS deck_id, d.archetype, d.player, d.placement, d.deck_fingerprint,
+               e.id AS event_id, e.name AS event_name, e.date, e.format, e.event_type,
+               e.source AS event_source, e.event_fingerprint, e.event_fingerprint_cs,
+               NULL AS max_placement
+        FROM decks d
+        JOIN events e ON e.id = d.event_id
+        WHERE d.archetype != ''
+    """
+    params = []
+    _fc, _fp = format_clause(format_name, "e.format")
+    q += _fc
+    params += _fp
+    _ec, _ep = _event_clause(None)
+    q += _ec
+    params += _ep
+    if since:
+        q += f" AND {_DATE_KEY} >= ?"
+        params.append(_dt_to_db_str(since))
+    if until:
+        q += f" AND {_DATE_KEY} <= ?"
+        params.append(_dt_to_db_str(until))
+    q += f" ORDER BY {_DATE_KEY} DESC, d.placement ASC"
+    out = {}
+    for i, r in enumerate(conn.execute(q, params).fetchall()):
+        out.setdefault(r["archetype"].lower(), []).append((i, r))
+    return out
+
+
 def _est_record_totals(rows):
     """(estimated wins, estimated losses) summed over appearance rows."""
     w = l = 0
@@ -1105,8 +1140,13 @@ def get_archetype_matchups(archetype, format_name="standard",
         self_best = _best_per_event(rows_self)
 
         matchups = []
+        by_name = _appearances_by_name(conn, format_name, since=since, until=until) if opponents else {}
         for opp in opponents:
-            opp_rows = _fetch_appearances(conn, opp, format_name, since=since, until=until,
+            # the rows _fetch_appearances(opp) would return: every sibling name,
+            # in the query's order, then the same de-duplication
+            picked = sorted((p for n in siblings(opp, format_name)
+                             for p in by_name.get(n.lower(), [])), key=lambda p: p[0])
+            opp_rows = apply_deck_filters([r for _, r in picked],
                                           dedup_cross_source=dedup_cross_source,
                                           unique_player_decks=unique_player_decks)
             opp_best = _best_per_event(opp_rows)

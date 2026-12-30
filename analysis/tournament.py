@@ -390,6 +390,17 @@ def wwr_half_width(matchups, my_archetype: str = "", field_cover: float = 1.0) -
     return (acc * c * c + (0.20 * (blind * c + 1.0 - c)) ** 2) ** 0.5
 
 
+def matchup_edge(wr: float, n: int) -> str:
+    """"ahead" / "behind" when the 95% Wilson range of a pairing's win rate sits
+    wholly on one side of 50%, else "" (52% from 1,157 matches reaches 50%: no
+    edge to speak of). No matches -> ""."""
+    if not n:
+        return ""
+    from analysis.wilson import wilson_bounds
+    lo, hi = wilson_bounds(round(wr * n), n)
+    return "ahead" if lo > 0.50 else ("behind" if hi < 0.50 else "")
+
+
 def rcq_equity(
     my_archetype: str,
     field: dict,
@@ -490,6 +501,7 @@ def rcq_equity(
             "matchup_wr": round(mu_wr, 3),
             "wr_source":  source,     # "real" (matches in the window), "real_all" (all dates), "estimate"
             "wr_n":       n,
+            "edge":       matchup_edge(mu_wr, n),   # "ahead" / "behind" / "" (range reaches 50%)
             "g1_wr":      round(mu_wr, 3),
             "g23_wr":     round(g23_wr, 3),
             "favored":    mu_wr >= 0.52,
@@ -554,13 +566,8 @@ def rcq_equity(
             f"Sideboard heavily for {m['archetype']} "
             f"(~{m['exp_rounds']:.1f} expected rounds, {m['matchup_wr']*100:.0f}% WR)"
         )
-    def _clearly_ahead(m):
-        # 54% from 740 matches has a range that reaches 50%: not "already favored"
-        from analysis.wilson import wilson_bounds
-        n = m.get("wr_n") or 0
-        return bool(n) and wilson_bounds(round(m["matchup_wr"] * n), n)[0] > 0.50
-
-    for m in [g for g in good if _clearly_ahead(g)][:2]:
+    # 54% from 740 matches has a range that reaches 50%: not "already favored"
+    for m in [g for g in good if g["edge"] == "ahead"][:2]:
         if not m["flip"]["flipped"]:
             recs.append(
                 f"Don't over-board vs {m['archetype']} "

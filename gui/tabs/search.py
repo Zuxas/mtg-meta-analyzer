@@ -1068,8 +1068,12 @@ class SearchTab(QWidget):
                 self._vsf_table.setItem(r, 4, _NumItem(str(se)))
                 mwr, mn = m.get("match_wr"), int(m.get("match_n") or 0)
                 mw_item = _NumItem(f"{mwr*100:.0f}%" if mwr is not None and mn else "\u2014")
-                if mwr is not None and mn >= 20:
-                    mw_item.setForeground(theme.winrate_fg(mwr))
+                from analysis.tournament import matchup_edge
+                edge = matchup_edge(mwr, mn) if mwr is not None else ""
+                if edge:
+                    mw_item.setForeground(QColor(theme.WIN if edge == "ahead" else theme.LOSS))
+                elif mn >= 20:
+                    mw_item.setToolTip("The range around this number includes 50%: close.")
                 elif mn:
                     mw_item.setForeground(QColor(theme.TEXT_DIM))
                     mw_item.setToolTip(f"Only {mn} matches: too few to lean on.")
@@ -1086,11 +1090,13 @@ class SearchTab(QWidget):
                            "Try another format or a more common deck.")
                 self._vsf_stack.setCurrentIndex(1)
             count = len(matchups)
-            favored   = sum(1 for m in matchups if m["win_rate"] >= 0.52)
-            unfavored = sum(1 for m in matchups if m["win_rate"] <= 0.48)
+            from analysis.tournament import matchup_edge
+            edges = [matchup_edge(m["match_wr"], int(m.get("match_n") or 0))
+                     for m in matchups if m.get("match_wr") is not None]
             self._vsf_status.setText(
-                f"{count} matchups  ·  {favored} favored  ·  {unfavored} unfavored"
-                "   |   share of shared events where your archetype placed higher: placings, not matches played"
+                f"{count} opponents: {edges.count('ahead')} clearly ahead, "
+                f"{edges.count('behind')} clearly behind on matches played, the rest close or too few"
+                "   |   Placed Higher = share of shared events where your archetype finished higher (placings)"
             )
 
         dw = DataLoadWorker(_do)

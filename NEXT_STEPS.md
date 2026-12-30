@@ -45,6 +45,20 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 31 (shipped):** My Deck vs Field 5.6 s -> 0.5 s (one read of the format's appearances,
+output identical row for row); `matchup_edge` = "Favored" only when the range clears 50%, used
+by Event Optimizer colours / Verdict and My Deck vs Field colours / status line; EV vs Field
+last column sized to its header. Seen on screen: My Deck vs Field loaded, EV vs Field
+headline, Puzzles "All time:". NOT yet seen: this pass's Verdict column ("Close" / "No data"),
+the Event Optimizer "all dates" line, the new My Deck vs Field status line, EV vs Field
+"Post-board need" header in full, Calibration hint.
+Next, in order: capture and read 25_, 21_, 14_, 07_, 00_; Puzzles: the board shows empty card
+frames with names only (no card art in the capture) -- check whether images load for a user
+or never do; EV vs Field "Top favorable matchups" lists +7.9pp style numbers with "contrib
+2.61pp" -- say it in words (win rate vs them, share of field); Prep Checklist matchup cell
+colours should use `matchup_edge` too (one rule on every screen: grep for `>= 0.52` /
+`winrate_fg` in gui/); Dashboard "Vs" column mostly dashes for Standard.
+
 **Pass 30 (shipped):** My Deck vs Field 12 s -> 5.6 s (skip opponents that cannot reach the
 shared-event floor); Event Optimizer: "Don't over-board" only when clearly ahead, a visible
 "all dates" line under the table, deck-strength tooltip. Seen on screen: final pass-29 headline
