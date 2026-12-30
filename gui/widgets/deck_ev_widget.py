@@ -110,6 +110,7 @@ class DeckEvWidget(QWidget):
         ])
         self._tbl.horizontalHeaderItem(8).setToolTip(
             "How often you must win sideboarded GAMES for this matchup to be an even MATCH.\n"
+            "Assumes games 2 and 3 are won at the same rate; play / draw is not modelled.\n"
             "Post-board GAME win rate this sideboard plan has to reach for the\n"
             "matchup to become a 50% MATCH (Chapin MG-12: P = p1(2q-q^2) + (1-p1)q^2,\n"
             "game 1 held at the observed match WR). Shown for matchups under 50%."
@@ -178,6 +179,7 @@ class DeckEvWidget(QWidget):
             f"color: {_wr_color(r['field_weighted_wr']).name() if clear else theme.TEXT};"
         )
         self._head_lbl.setToolTip(
+            "How the ARCHETYPE does in tournament results, not your own record with it. "
             "Each matchup's win rate weighted by how much of the field that deck is. "
             "The +/- is a rough range from the match counts behind each number; "
             "when it reaches 50% the deck is not clearly ahead or behind.")

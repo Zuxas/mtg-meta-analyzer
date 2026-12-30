@@ -351,7 +351,7 @@ def real_record_html(a: str, b: str, real) -> str:
             f'matches against {b}: {wr:.0%}</p>'
             f'<p style="color:{theme.TEXT_DIM}; margin:0 0 12px 0;">Likely range {lo:.0%}-{hi:.0%}'
             + ("" if not (lo <= 0.5 <= hi) else ", which includes 50%: no clear favourite")
-            + f'. From {where}, all dates on file.</p><hr>')
+            + f'. From {where}, all dates on file, so results from before the last ban or set release are in it.</p><hr>')
 
 
 class SearchTab(QWidget):
@@ -538,6 +538,18 @@ class SearchTab(QWidget):
             if not self._deck_table.rowCount():
                 self._search_decks()
         except Exception:       # never raise from a timer slot
+            pass
+        try:                    # My Deck vs Field opens on the deck the prep screens use
+            if not self._vsf_arch.currentText().strip():
+                from db.saved_decks import get_decks
+                from gui.tabs.prep_checklist import default_deck
+                d = default_deck(get_decks()) or {}
+                arch, fmt = (d.get("archetype") or "").strip(), (d.get("format") or "").lower()
+                if arch and self._vsf_fmt.findText(fmt) >= 0:
+                    self._vsf_fmt.setCurrentText(fmt)
+                    self._vsf_arch.setEditText(arch)
+                    self._run_vs_field()
+        except Exception:
             pass
 
     def _search_decks(self):
@@ -870,7 +882,7 @@ class SearchTab(QWidget):
 
         detect_btn = _btn("Detect", style="secondary", icon="search")
         detect_btn.setToolTip("Detect archetype from pasted decklist")
-        detect_btn.setFixedWidth(70)
+        detect_btn.setFixedWidth(96)      # 70 cut the label to "Dete"
         detect_btn.clicked.connect(self._detect_archetype)
         dl_row.addWidget(detect_btn)
         v.addLayout(dl_row)

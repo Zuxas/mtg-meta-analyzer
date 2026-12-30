@@ -52,6 +52,10 @@ def open_full_replay_viewer(arena_match_id: str, opp_name: str = "",
     )
 
 
+
+# Under this many matches a percentage says nothing (same rule as the Match Log spread).
+MIN_FOR_RATE = 5
+
 class DeckMatchHistory(QWidget):
     """Match history view for a single saved deck."""
 
@@ -345,7 +349,8 @@ class DeckMatchHistory(QWidget):
         head = (f"<b style='color:{theme.ACCENT};font-size:14px;'>"
                 f"{wins}-{losses}"
                 f"{f'-{draws}' if draws else ''}"
-                f"</b>  ({total} matches, {wr:.1f}% WR)")
+                f"</b>  ({total} matches"
+                + (f", {wr:.0f}% WR)" if total >= MIN_FOR_RATE else ", too few for a win rate)"))
         self._summary.setText(f"{head}<br/>"
                                f"<span style='color:{theme.TEXT_DIM};font-size:11px;'>"
                                f"{breakdown}</span>")
@@ -382,10 +387,13 @@ class DeckMatchHistory(QWidget):
                 cell.setData(Qt.ItemDataRole.UserRole, v)  # numeric sort key
                 cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._mu_tbl.setItem(ri, ci, cell)
-            wr_cell = QTableWidgetItem(f"{wr*100:.0f}%")
+            wr_cell = QTableWidgetItem(f"{wr*100:.0f}%" if n >= MIN_FOR_RATE else "\u2014")
             wr_cell.setData(Qt.ItemDataRole.UserRole, wr)
             wr_cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            wr_cell.setForeground(_wr_color(wr))
+            if n >= MIN_FOR_RATE:
+                wr_cell.setForeground(_wr_color(wr))
+            else:       # a red 0% off one match reads as a verdict: the record is in W / L
+                wr_cell.setToolTip(f"{n} match{'es' if n != 1 else ''}: too few for a win rate.")
             self._mu_tbl.setItem(ri, 4, wr_cell)
         self._mu_tbl.setSortingEnabled(True)
         self._mu_tbl.setUpdatesEnabled(True)
