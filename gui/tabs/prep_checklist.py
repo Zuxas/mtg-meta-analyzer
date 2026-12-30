@@ -449,6 +449,9 @@ class PrepChecklistTab(QWidget):
             self._table.setItem(ri, 7, sh_item)
 
             mu = _wr_item(r["real_wr"], r["real_sample"])
+            if r.get("ban_shift") == "new" and not r["real_sample"]:
+                mu.setText("new: no results yet")
+                mu.setToolTip("This deck has decklists only since the ban: nobody has results against it yet.")
             if r.get("src"):
                 real = r["src"] == "real"
                 if not real:    # nearly every cell is real, so mark the exception

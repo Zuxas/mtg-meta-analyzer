@@ -45,36 +45,35 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
-**CAPTURE WROTE TO THE LIVE DB (2026-12-29 evening) -- fixed, rows left for the owner.**
-C:\mtg-shots\_capture_ui.py opens the real window on the live DB; its startup jobs imported 9
-Arena matches (match_log, event MWM_SlowStartBrawl_20261229, Brawl filed as standard; created
-2026-12-30T05-06Z) and saved_decks 28 (Boros Aggro, 94 cards) and 29 (Dimir Midrange). The
-script now disables MtgaLogWatcher.start, MtgoSnapshotWatcher.start,
-MainWindow._auto_sync_mtga_on_launch and MainWindow._background_scrape (search it for
-"CAPTURE MUST NOT WRITE"). Each pass: run C:\mtg-shots\_counts.py before and after the
-capture and compare. OWNER QUESTION (asked in chat, unanswered): leave those rows, or remove
-the 9 Brawl matches and the two decks. Do not touch them without his answer.
+**CAPTURE WROTE TO THE LIVE DB (2026-12-29 evening) -- fixed; rows removed at the owner's word.**
+C:\mtg-shots\_capture_ui.py opens the real window on the live DB; its startup jobs imported 8
+Brawl matches (match_log 542-549, event MWM_SlowStartBrawl_20261229, filed as standard) plus
+one real match (550, Traditional_Ladder) and created saved_decks 28 and 29. The script now
+disables the four startup jobs (search it for "CAPTURE MUST NOT WRITE"); run
+C:\mtg-shots\_counts.py before and after every capture. Owner, 23:33: "nah fuck brawl" ->
+the 8 Brawl matches, their 8 game rows, 2 deck_variants and decks 28 / 29 were deleted
+(backup: C:\mtg-shots\brawl_rows_backup_2026-12-29.json). Baseline now: match_log 535/550,
+saved_decks 13/27, match_log_games 1029/1037.
+OPEN OWNER QUESTION (asked 23:36, unanswered): make the Arena import skip Brawl events, so
+the app does not re-import those eight on its next launch (it de-duplicates on
+arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
+without his yes.
 
-**Pass 42 (shipped):** Prep Checklist "Since ban" column (share moved across the ban) and
-Flex slots floored at the ban; "since the ban" = from the day after it. All seen on screen
-(the column was seen in its first version, with the ban day counted on the "since" side).
-Everything through pass 41 is seen on screen except the Dashboard "pre-ban window" chip.
-ONE CAPTURE CRASHED (23:25 local): the capture process died entering the Search tab after
-the My Decks > Match History shot, stderr ending "QThread: Destroyed while thread '' is
-still running", no traceback; the rerun was clean. That message also appears at normal
-capture exit, so it may be unrelated; but a worker destroyed while running is fatal in Qt
-6.10 (see the comment in main_window._background_scrape) and a user switching tabs quickly
-could hit the same thing. Candidates: workers created per tab-show with
-`finished.connect(deleteLater)` and no kept reference (grep gui/ for `.finished.connect(w.deleteLater)`
-where `w` is a local) -- deck_match_history, deck_ev_widget, search.py Card Browser
-`_show_most_played`. Next pass: read those three for a local-only worker reference and fix
-the pattern (keep the reference on self until finished), with a test if one is practical.
-Next after that (ChatGPT check 8 direction): the Dashboard gets the same "Since ban" delta
-in its POPULAR panel ("Change" column currently compares timeframes: when the window
-straddles a ban, say what it compares); "new since the ban" decks have no matchup history --
-on the Prep Checklist show "new: no results yet" in Matchup WR instead of a dash when
-`ban_shift == "new"`; My Deck vs Field gets the same Since-ban column; capture 00_ with
-Modern / 8 weeks to see the chip.
+**Pass 43 (shipped):** Brawl removal recorded; `set_analysis.py` workers no longer deleted on
+signals emitted inside run() (`_retire`); Prep Checklist "new: no results yet"; My Deck vs
+Field "Since ban" column (seen on screen). The pass-42 capture crash itself is unexplained
+(not reproduced in two later captures).
+Next, in order: (1) Dashboard POPULAR panel: its "Change" column compares the selected
+timeframe with the one before; add the ban-aware reading -- when the format has a ban in the
+last 90 days show the Since-ban delta there too (or relabel), and capture the Dashboard on
+Modern / 8 weeks to see the "pre-ban window" chip (extend the capture script: set the
+dashboard's format combo to modern and timeframe to "8 weeks" before the first grab, restore
+nothing -- it is the capture's own preferences file in the worktree, check that
+`data/preferences.json` under C:\mtg-ui is what it writes, not the live clone's).
+(2) ChatGPT check 8 point 2, "my own post-ban record vs current decks": the Prep Checklist's
+"Your WR" column is all-dates; add the since-ban record in its tooltip or as "3-1 since ban".
+(3) EV vs Field computes on the UI thread (compute_deck_ev plus the ban lookup): measure it;
+if over ~300 ms move it to a worker.
 
 **Pass 41 (shipped):** incident recorded; capture verified write-free; Prep Checklist deck
 comparison marked "(pre-ban results)", uncoloured, no auto-pick, "since the ban: W-L" in Your

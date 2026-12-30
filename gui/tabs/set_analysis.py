@@ -357,6 +357,13 @@ class SetAnalysisTab(QWidget):
     # Fetch from Mythic Spoiler
     # ------------------------------------------------------------------
 
+    def _retire(self, worker):
+        """Keep a replaced worker alive until its thread has really ended."""
+        keep = [w for w in getattr(self, "_retired", []) if w.isRunning()]
+        if worker is not None:
+            keep.append(worker)
+        self._retired = keep
+
     def _fetch_cards(self):
         if self._fetch_worker and self._fetch_worker.isRunning():
             return
@@ -369,13 +376,15 @@ class SetAnalysisTab(QWidget):
         self._status.setText(f"Fetching {code} from Mythic Spoiler...")
         self._fetch_btn.setEnabled(False)
 
+        self._retire(self._fetch_worker)
         self._fetch_worker = _FetchWorker(code)
         self._fetch_worker.finished.connect(self._on_fetch_done)
         self._fetch_worker.error.connect(self._on_fetch_error)
-        self._fetch_worker.finished.connect(self._fetch_worker.deleteLater)
-        self._fetch_worker.finished.connect(lambda: setattr(self, "_fetch_worker", None))
-        self._fetch_worker.error.connect(self._fetch_worker.deleteLater)
-        self._fetch_worker.error.connect(lambda _: setattr(self, "_fetch_worker", None))
+        # No deleteLater / dropping the reference here: `finished` and `error` are
+        # the worker's OWN signals, emitted from inside run() before the thread has
+        # ended, and destroying a running QThread is fatal in Qt 6.10 ("QThread:
+        # Destroyed while thread is still running"). The reference is kept; the
+        # busy checks use isRunning().
         self._fetch_worker.start()
 
     def _on_fetch_done(self, cards: list):
@@ -484,6 +493,7 @@ class SetAnalysisTab(QWidget):
                 self._worker.blockSignals(True)
             except RuntimeError:
                 pass
+            self._retire(self._worker)      # it may still be running: keep it alive
             self._worker = None
 
         self._worker = _AnalysisWorker(
@@ -494,10 +504,7 @@ class SetAnalysisTab(QWidget):
         self._worker.chunk.connect(self._on_chunk)
         self._worker.done.connect(self._on_done)
         self._worker.error.connect(self._on_error)
-        self._worker.done.connect(self._worker.deleteLater)
-        self._worker.done.connect(lambda: setattr(self, "_worker", None))
-        self._worker.error.connect(self._worker.deleteLater)
-        self._worker.error.connect(lambda _: setattr(self, "_worker", None))
+        # see _retire(): never delete on a signal emitted inside run()
         self._worker.start()
 
     def _on_chunk(self, text: str):
