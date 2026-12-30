@@ -84,11 +84,13 @@ def _draw_event_markers(ax, x_labels: list[str], sorted_keys: list[str],
     # Show the most recent prior event as a subtle label at left edge
     if most_recent_before and not in_range:
         color = _EVENT_COLORS.get(most_recent_before.get("type"), "#888888")
-        ax.annotate(f'{most_recent_before.get("short", "")} ({most_recent_before["date"][5:]})',
+        # "B&R Aug26 (08-10)" alone at the edge read as a marker ON the first week
+        ax.annotate(f'last change before this window: {most_recent_before.get("short", "")} '
+                    f'({most_recent_before["date"]})',
                     xy=((_dt.strptime(first_date, "%Y-%m-%d") if date_axis else 0), 1.0),
                     xycoords=("data", "axes fraction"),
                     fontsize=7, color=color, ha="left", va="bottom",
-                    clip_on=False, alpha=0.5)
+                    clip_on=False, alpha=0.7)
 
     for ev in in_range:
         d = ev["date"]

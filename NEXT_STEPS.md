@@ -59,6 +59,19 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 66 (shipped):** EV vs Field boxes uncoloured when stale; chart "last change
+before this window" note. Pass 65's two changes SEEN. Dashboard / Matchup Data /
+Predictions read. NOT yet seen: this pass's two (14_ crop 990 300 2560 500; 00_ crop
+200 680 1100 740).
+Seen, not fixed: (a) Dashboard KPI "MOST PLAYED --" beside "5-4, 9 matches, Standard,
+2 weeks": the matches have no deck attached, so it shows a dash with no reason -- say
+"no deck on these matches" (find the KPI in gui/tabs/dashboard.py / analysis.
+personal_spread.personal_kpis); (b) Matchup Data colours "9% (11)" and "91% (11)" full
+red / green with greyed text: small samples should not get a full-strength fill (check
+the fill rule against theme.edge_fg's sample floor).
+Next, in order: (a), (b); then read 02_ Charts, 04_ Ladder, 05_ Simulate, 07_
+Calibration, 28_ Scout.
+
 **Pass 65 (shipped):** My Deck vs Field "Confidence" -> "Placings sample"; EV vs Field
 per-matchup WR cells uncoloured when stale. Pass 64's three changes SEEN on screen.
 Analyze and Test Hand read: fine. NOT yet seen: this pass's two (21_ crop 200 190 2560
