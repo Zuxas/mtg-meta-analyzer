@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 113 (shipped):** sideboard data = a guide that lists cards (none of 814 does today); dead G2/G3 columns gone; 'Sideboard heavily' needs a clear disadvantage. For the owner to know: the guide model (`estimate_postboard_wr`) has no input on current data -- the Skill Issue Magic sheet sync stores links, not plans. Feeding it the owner's OWN saved plans (cards in per matchup) is possible but is a modelling choice, not done. Seen: guide lookup matches on the first word ('Mono-Green Aggro' guides count for Mono Green Landfall) -- only affects the link counts shown.
+
 **Pass 112 (shipped):** verdict words ('Too few matches', 'Even or ahead/behind'); dead 'With SB (est.)' column hidden. Seen: the sideboard-guide model moves no number for any pairing of the two decks read (guides exist, 6 from our side, up to 28 from theirs) -- is `estimate_postboard_wr` doing anything on current data? Worth a read-only look before trusting 'FLIP' warnings.
 
 **Pass 111 (shipped):** optimizer table: Plan column, 'too few', 'mirror'; `REAL_MIN_WINDOW = 20` inside a window, `REAL_MIN_MATCHES = 5` for all dates; package uses the screen's window. Lesson 7 (binding): after changing a threshold in analysis code, re-read BOTH screens' live rows for a Standard and a Modern deck before shipping -- pass 110 shipped a regression that only the on-screen table showed. Next candidates: Verdict column says 'Unclear' for most rows (is that word useful?); per-cell colours under a selected row.

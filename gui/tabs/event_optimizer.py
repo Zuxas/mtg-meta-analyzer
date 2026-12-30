@@ -313,9 +313,10 @@ class EventWidget(QWidget):
             "yes / draft (unfinished) / no. A dash = no saved deck of this archetype and\n"
             "format is loaded.")
         self._table.horizontalHeaderItem(6).setToolTip(
-            "Sideboard guides on file for this pairing: up-arrow = written from\n"
-            "your deck's side, down-arrow = from the opponent's side.\n"
-            "'none' = no guide, so games 2-3 just reuse the game-1 number.")
+            "Guides (articles, primers, sideboard write-ups) on file: up-arrow = for\n"
+            "your deck, down-arrow = for the opponent's deck. They are links to read --\n"
+            "click the row. A guide changes a number here only if it lists cards to\n"
+            "bring in; most do not.")
         self._table.horizontalHeaderItem(3).setToolTip(
             "Win rate in recorded tournament MATCHES (best of three) between the two\n"
             "decks, with the match count. ~ = an estimate, no matches on file.")
@@ -1494,8 +1495,12 @@ def _build_prep_html(pkg: dict) -> str:
 
     # Matchup table
     parts.append('<h2>Expected Field Matchups</h2>')
+    # the games-2-3 column exists only when some guide really lists cards: it used to
+    # print the match number a second time under "with plan"
+    _show_g23 = any((m.get("flip") or {}).get("has_data") for m in r["matchups"])
     parts.append('<table><tr><th>Opponent</th><th>Count</th><th>Exp Rds</th>'
-                 f'<th>{"Match WR (history)" if _pre else "G1 WR"}</th><th>G2/G3 with plan</th>'
+                 f'<th>{"Match WR (history)" if _pre else "G1 WR"}</th>'
+                 + ('<th>G2/G3 (guide estimate)</th>' if _show_g23 else '') +
                  '<th>Your Record</th><th>SB Plan</th></tr>')
 
     gaps = []
@@ -1557,7 +1562,8 @@ def _build_prep_html(pkg: dict) -> str:
             f'<tr{row_cls}><td>{opp}</td><td>{m["count"]}</td>'
             f'<td>{m["exp_rounds"]:.1f}</td>'
             f'<td class="{cls}">{g1*100:.0f}%{foot}</td>'
-            f'<td>{f"{g23*100:.0f}%" if has_sb else "&mdash;"}</td>'
+            + (f'<td>{f"{g23*100:.0f}%" if (m.get("flip") or {}).get("has_data") else "&mdash;"}</td>'
+               if _show_g23 else '') +
             f'<td>{rec_text}</td>'
             f'<td class="sb">{sb_text}</td></tr>')
 

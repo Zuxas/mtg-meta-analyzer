@@ -93,3 +93,29 @@ def test_a_thin_window_does_not_replace_all_dates():
     m = out["matchups"][0]
     assert m["wr_source"] == "real_all" and m["wr_n"] == 7
     assert T.REAL_MIN_WINDOW == 20
+
+
+def test_a_guide_that_is_only_a_link_is_not_sideboard_data(monkeypatch):
+    """Guides on file are mostly links. Counting them as data made every row claim a
+    games-2-3 estimate equal to the match number."""
+    import analysis.sideboard_guides as sg
+
+    def guides(total_in):
+        return lambda *a, **k: {"my_guides": [], "opp_guides": [], "my_count": 6, "opp_count": 10,
+                                "my_sb_plan": {"in": [], "out": [], "total_in": 0},
+                                "opp_sb_plan": {"in": [], "out": [], "total_in": total_in}}
+    _seed_matches([("Rock", "Scissors", 70, 30)])
+    monkeypatch.setattr(sg, "get_matchup_guides", guides(0))
+    m = T.rcq_equity("Rock", {"Scissors": 10}, "modern")["matchups"][0]
+    assert m["flip"]["has_data"] is False and m["g23_wr"] == m["g1_wr"]
+    assert "No card-by-card sideboard plan" in m["flip"]["verdict"]
+    monkeypatch.setattr(sg, "get_matchup_guides", guides(5))
+    m = T.rcq_equity("Rock", {"Scissors": 10}, "modern")["matchups"][0]
+    assert m["flip"]["has_data"] is True and m["g23_wr"] < m["g1_wr"]
+
+
+def test_sideboard_heavily_needs_a_clear_disadvantage():
+    _seed_matches([("Rock", "Scissors", 2, 5), ("Rock", "Paper", 60, 140), ("Scissors", "Paper", 30, 30)])
+    recs = " ".join(T.rcq_equity("Rock", {"Scissors": 10, "Paper": 10}, "modern")["recs"])
+    assert "Sideboard heavily for Paper" in recs           # 30% of 200: clearly behind
+    assert "Sideboard heavily for Scissors" not in recs    # 2-5: too few to say

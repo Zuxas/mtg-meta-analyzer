@@ -312,8 +312,8 @@ def flip_analysis(g1_wr: float, g23_wr: float, has_guide_data: bool = True) -> d
 
     if no_data:
         verdict = (
-            f"G1: {g1_wr*100:.0f}%  —  No sideboard guide data available. "
-            f"G2/G3 estimate unavailable; treat G1 rate as your only signal."
+            f"G1: {g1_wr*100:.0f}%  —  No card-by-card sideboard plan in the guides on file. "
+            f"No games 2-3 estimate: the match win rate is the only number."
         )
         return {
             "flipped":             False,
