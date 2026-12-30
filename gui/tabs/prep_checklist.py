@@ -288,11 +288,13 @@ class PrepChecklistTab(QWidget):
             except Exception:
                 venue = {}
             paper_first = lead_with_paper(scope, venue)
-            shape = ("", "")
+            shape, spread = ("", ""), {}
             if paper_first or scope == "paper":
                 try:
                     from analysis.tournament import paper_sample_shape, sample_shape_text
                     shape = sample_shape_text(paper_sample_shape(fmt))
+                    from analysis.tournament import paper_event_spread
+                    spread = paper_event_spread(fmt)
                 except Exception:
                     pass
             # paper first: the table is the paper top 12 (Domain Zoo is 4.6% of paper
@@ -364,6 +366,7 @@ class PrepChecklistTab(QWidget):
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                     "pre_ban": pre_ban, "venue": venue, "week": week,
                     "scope": scope, "paper_first": paper_first, "shape": shape,
+                    "spread": spread,
                     "all_share": pooled_share(opp, venue) if paper_first else None,
                 })
             try:        # deck-wide: which sideboard cards the plans actually use
@@ -565,6 +568,15 @@ class PrepChecklistTab(QWidget):
                     f"{v['paper_lists']:,} lists, online {v['online'].get(key, 0) * 100:.1f}% of "
                     f"{v['online_lists']:,} lists.\nAn RC is a paper event. The Dashboard's "
                     "All events / Paper / Online switch sets which field every screen uses.")
+                from analysis.tournament import spread_text
+                where = spread_text(r["opp"], r.get("spread"))
+                if where:       # a share is lists; this is how many separate events they come from
+                    meta_item.setToolTip(where + " Shares are of published lists (top finishers), "
+                                         "not of everyone who entered.\n" + meta_item.toolTip())
+                    if r.get("paper_first"):
+                        n_ev = r["spread"]["by_deck"][r["opp"].strip().lower()]
+                        meta_item.setText(f"{meta_pct:.1f}% paper, {n_ev} events  "
+                                          f"({(r.get('all_share') or 0) * 100:.1f} all)")
             self._table.setItem(ri, 1, meta_item)
 
             sh, bm = r.get("ban_shift"), r.get("ban_meta") or {}

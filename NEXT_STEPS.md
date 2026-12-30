@@ -59,6 +59,40 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**ChatGPT check 13 (2026-12-30, "RC Prep Tool Review" chat), its five, ranked:**
+1. False confidence in paper shares: lists are published top finishers, not the field.
+   Call them published-list shares and show how widely a deck appears across separate
+   events. -> BUILT in pass 69 (events count in the Meta % cell + tooltip).
+2. Gauntlet coverage: testing Eldrazi Tron's main build is not enough when 16 of 27
+   paper lists fit no build. Cluster PAPER lists on their own when there are enough, and
+   add representative outliers when coverage is poor. A 5-card distance is similarity,
+   not strategic equivalence. (Agree. Next to build: Gauntlet row says "covers N of P
+   paper lists" and offers a second list -- the most central PAPER list -- when under
+   half are covered.)
+3. Sideboard plans per build: a Domain Zoo plan written against Tribal Flames may not
+   fit the Phelia / Riddler build. Let a plan name the build it was written for and flag
+   plans to revisit when the builds move. (Agree; needs a column on saved_sb_plans = a
+   schema change in db/saved_decks.py -> ASK the owner first, hot zone.)
+4. Structured testing: track practice against specific gauntlet builds with the exact
+   deck revision, game 1 vs post-board, play/draw, and why games were lost. MTGO Bo3
+   counts; Arena results are not Modern testing. (Agree in part: match_log already has
+   variant, G1/G2/G3, play/draw; missing = which opposing BUILD and a loss reason. Loss
+   reason is new data entry -> ask the owner whether he would fill it in.)
+5. Readiness vs performance: plans against 7 decks makes Esper Blink the most PREPARED
+   candidate, not the best deck. Show plan coverage, tested coverage, untested major
+   matchups and open sideboard decisions separately. (Agree. Buildable without schema:
+   a "tested since the ban" count per opponent from match_log beside "plans ready".)
+Its closing point: the tool says what to prepare for, not whether the preparation works;
+connect scouting, sideboarding, practice results and deck revisions in one loop.
+Where I disagree: nothing wrong was claimed about the builds; "Arena is not Modern
+testing" is already how the register reads ("Arena only").
+
+**Pass 69 (shipped):** check 13 item 1 (above). New counts baseline after the owner's
+6 AM job: events 22449/52407, decks 217217/527233 (others unchanged).
+Next, in order: item 5 (tested-since-the-ban per opponent in the Prep Checklist register
+and table, from match_log, paper / MTGO only), then item 2 (Gauntlet paper coverage +
+second list). Items 3 and 4 wait for the owner's answers.
+
 **Pass 68 (shipped):** Ladder WR colour by sample (edge_fg); Event Hub hint. Pass 67's
 two SEEN. Simulate / Calibration read: fine. NOT yet seen: this pass's two (04_ crop
 1300 400 2560 1100; 27_ crop 200 170 2560 400).

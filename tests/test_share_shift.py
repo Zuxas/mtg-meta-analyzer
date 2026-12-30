@@ -85,3 +85,13 @@ def test_sample_shape():
     v = {"paper": {}, "online": {}, "paper_lists": 391, "online_lists": 848, "date": "2026-11-30"}
     assert "Sample: 5 events, median 8 lists each" in field_line(None, v, short)
     assert "Sample:" not in field_line("online", v, short)
+
+
+def test_event_spread_counts_events_not_lists():
+    from analysis.tournament import event_spread, spread_text
+    sp = event_spread([(1, "Boros Energy"), (1, "Boros Energy"), (1, "boros energy "), (2, "Boros Energy"),
+                       (2, "Eldrazi Tron"), (3, "Eldrazi Tron"), (4, None)])
+    assert sp == {"events": 4, "by_deck": {"boros energy": 2, "eldrazi tron": 2}}
+    assert spread_text("Boros Energy", sp) == "In 2 of 4 paper events since the ban."
+    assert spread_text("Living End", sp) == "" and spread_text("X", {}) == ""
+    assert event_spread([]) == {"events": 0, "by_deck": {}}
