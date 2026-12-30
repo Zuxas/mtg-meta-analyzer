@@ -87,6 +87,27 @@ connect scouting, sideboarding, practice results and deck revisions in one loop.
 Where I disagree: nothing wrong was claimed about the builds; "Arena is not Modern
 testing" is already how the register reads ("Arena only").
 
+**ChatGPT check 14 (2026-12-30, same separate chat), its three, none needing a database
+change or new data entry:**
+1. Prepared is not tested: three candidates, zero post-ban matches, plans for one.
+   Label the decks ("Most prepared, untested" / "Unprepared") and show each candidate's
+   three highest-priority UNTESTED matchups right under it. (Agree. Next to build: a
+   status word in the register's first or plans column + the three biggest untested
+   field decks as a second line / tooltip per deck, from tested_coverage's open list.)
+2. Gauntlet coverage can be overstated: two lists covering 6 and 5 paper lists are not 11
+   distinct lists; a list covering 0 paper lists is unsuitable for paper testing. Pick
+   the second list by NEW coverage, report combined unique coverage, use a real paper
+   list when there is no cluster. -> BUILT in pass 74.
+3. Archetype-level plan coverage hides build gaps, and "45% of the field" is coverage of
+   published paper lists, not of who will be in the room. Show "plan exists -- not
+   checked against this build" beside distinct builds with their distinguishing cards
+   next to the plan, and rename the metric "published paper-list coverage". (Agree; the
+   wording change is cheap: coverage_text / the register header tooltip; the per-build
+   note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
+
+**Pass 74 (shipped):** check 14 item 2. No capture this pass: NOT yet seen in the app
+window (30_, crop 1500 170 2560 700). Next: item 1, then item 3.
+
 **Pass 73 (shipped):** `_varies_html` counts from the day after the ban (agrees with the
 builds block); register table fits its rows; intro shortened with a tooltip. Pass 72
 SEEN. NOT yet seen: this pass (24_ crop 200 170 2560 520). The owner's 6 AM fill job

@@ -126,6 +126,12 @@ def test_gauntlet_central_deck_reports_paper_cover(monkeypatch):
     assert d["paper_cover"] == [2, 9] and "covers 2 of 9 paper lists" in d["note"]
     assert d["paper_alt"]["deck_id"] >= 100 and d["paper_alt"]["paper_cover"] == [3, 9]
     assert [12, "Karn"] in d["paper_alt"]["main"]
+    assert d["paper_alt"]["together"] == [5, 9]              # 2 near the first list + 3 new ones
+    # the first list near NO paper list: still name a paper list, even if the rest are scattered
+    monkeypatch.setattr(av, "archetype_lists", lambda *a, **k: online + stray + alike[:1])
+    lone = central_deck(None, "modern", "Eldrazi Tron", date(2026, 12, 1), date(2026, 12, 30))
+    assert lone["paper_cover"] == [0, 5] and lone["paper_alt"]["together"] == [1, 5]
+    monkeypatch.setattr(av, "archetype_lists", lambda *a, **k: lists)
     monkeypatch.setattr(av, "archetype_lists", lambda *a, **k: online + near + near[:1] * 0 + alike[:0])
     ok = central_deck(None, "modern", "Eldrazi Tron", date(2026, 12, 1), date(2026, 12, 30))
     assert ok["paper_cover"] == [2, 2] and "paper_alt" not in ok
