@@ -2274,7 +2274,9 @@ class DashboardTab(QWidget):
         layout = QVBoxLayout(dlg)
 
         snap = QLabel(result.get("meta_snapshot", ""))
-        snap.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px; padding: 4px;")
+        snap.setWordWrap(True)
+        snap.setStyleSheet(f"color: {theme.WARN if result.get('insufficient') else theme.TEXT_DIM}; "
+                           "font-size: 11px; padding: 4px;")
         layout.addWidget(snap)
 
         tbl = QTableWidget(len(recs), 7)
@@ -2298,9 +2300,10 @@ class DashboardTab(QWidget):
 
         for ri, r in enumerate(recs):
             # Rank
-            rank_item = QTableWidgetItem(f"#{ri + 1}")
+            ranked = r.get("score") is not None      # None = not enough evidence to rank
+            rank_item = QTableWidgetItem(f"#{ri + 1}" if ranked else "\u2014")
             rank_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            if ri == 0:
+            if ri == 0 and ranked:
                 rank_item.setForeground(QColor("#ffd700"))  # gold
                 f = rank_item.font(); f.setBold(True); rank_item.setFont(f)
             tbl.setItem(ri, 0, rank_item)
@@ -2308,9 +2311,10 @@ class DashboardTab(QWidget):
             tbl.setItem(ri, 1, QTableWidgetItem(r["archetype"]))
 
             # Score
-            sc = QTableWidgetItem(f"{r['score']:.0f}")
+            sc = QTableWidgetItem(f"{r['score']:.0f}" if ranked else "\u2014")
             sc.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            sc_clr = theme.OK if r["score"] >= 55 else (theme.WARN if r["score"] >= 50 else theme.ERR)
+            sc_clr = (theme.TEXT_DIM if not ranked else
+                      theme.OK if r["score"] >= 55 else (theme.WARN if r["score"] >= 50 else theme.ERR))
             sc.setForeground(QColor(sc_clr))
             f = sc.font(); f.setBold(True); sc.setFont(f)
             tbl.setItem(ri, 2, sc)

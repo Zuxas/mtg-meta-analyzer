@@ -105,6 +105,40 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 87 (shipped):** Best Deck reports insufficient evidence (see CHANGELOG).
+
+**ChatGPT check 15** (question: what does the tool still not tell a player preparing for
+a Modern RC four to eight weeks after a ban, with almost no post-ban results?). Three items:
+1. "Which deck should I actually register?" Best Deck is misleading if every matchup
+   defaults to 50%; unknown is not even; report insufficient evidence rather than
+   manufacture a ranking. Available: saved lists, plan coverage, testing coverage,
+   history. Missing: post-ban results, personal testing vs current builds.
+   -- BUILT in pass 87 (the "insufficient" path). Not built: a per-deck readiness view
+   that replaces the ranking (the Prep Checklist "Your decks vs this field" table is
+   that view already: plans ready, matches since the ban, historical benchmark).
+2. "What am I likely to face at this RC?" Published top-finisher shares are not entrant
+   shares; RC attendance differs from small events. Available: paper lists, dates,
+   placings, trends, event spread. Missing: complete fields incl. unsuccessful decks,
+   comparable RC-level data. -- PARTLY SAID already ("Shares are of decks that placed:
+   posted lists are top finishers" in the Event Optimizer note). Could build without new
+   data: split the paper field by event size (large events vs store-level) where player
+   counts or list counts per event exist, and say when the two differ. Check what
+   `events` holds (players column?) first. Full fields need melee.gg registration data
+   = scraper work = owner's yes.
+3. "How should I play and sideboard against each current build?" Missing: verified
+   matchup guidance, build-specific sideboard plans, post-board testing results.
+   -- WAITS ON THE OWNER: open question 5 (plan names the opposing build: schema) and
+   question 6 (a one-line "why I lost"). Play/draw split per opponent exists in Match
+   History only for matches the owner logged.
+Standard note found on the way: 0 of 66 Standard matchups have 10+ matches in 8 weeks --
+probably the decks / matches label gap (`CROSSWALK` has Modern pairs only). Measuring it
+is read-only (`python -m analysis.label_crosswalk --format standard`); adding pairs needs
+the owner.
+Next, in order: (1) item 2's event-size split if `events` has the data (read-only look
+first, pure helper + test); (2) run the Standard crosswalk measurement and write the
+candidate pairs into a report under docs/reports/ for the owner to approve (no pairs
+added); (3) one capture to see passes 83-87 on screen.
+
 **Pass 86 (shipped):** My Deck vs Field hides "Placings sample" when it never varies;
 Dashboard "Gone" row confirmed (scratch: C:\mtg-shots\_dash_gone.py builds the Dashboard
 off-screen and prints rows -- reuse it for Dashboard checks instead of a capture).
