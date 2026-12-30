@@ -61,6 +61,10 @@ class GauntletTab(QWidget):
         ctrl.addWidget(self._min)
         self._stale = QCheckBox("Allow lists older than the window")
         ctrl.addWidget(self._stale)
+        self._paper = QCheckBox("Paper only")
+        self._paper.setToolTip("Weight the gauntlet by paper events only (an RC is paper).\n"
+                               "Off: the Dashboard's All events / Paper / Online switch decides.")
+        ctrl.addWidget(self._paper)
         self._build_btn = QPushButton("Build")
         self._build_btn.setStyleSheet(theme.btn_primary())
         self._build_btn.clicked.connect(self.build)
@@ -110,7 +114,8 @@ class GauntletTab(QWidget):
     def _params(self, include=()):
         return {"format_name": self._fmt.currentText().lower(), "days": self._days.value(),
                 "size": self._size.value(), "min_share": self._min.value() / 100,
-                "include": tuple(include), "allow_stale": self._stale.isChecked()}
+                "include": tuple(include), "allow_stale": self._stale.isChecked(),
+                "venue": "paper" if self._paper.isChecked() else None}
 
     def build(self, include=()):
         from analysis.gauntlet import build_gauntlet
@@ -236,6 +241,9 @@ class GauntletTab(QWidget):
             self._filling = False
         src = {"decks": "tournament placements", "matches": "melee.gg match seats"}[g["field_source"]]
         n = f"{g['total_field']:,} decks" if g["total_field"] else "match data"
+        from analysis.win_rates import get_event_scope      # say which field this is
+        n += {"paper": ", paper only", "online": ", online only"}.get(
+            g["params"].get("venue") or get_event_scope() or "", ", paper + online pooled")
         self._summary.setText(
             f"{g['format'].capitalize()} · {g['window']['since']} to {g['window']['until']} · "
             f"field share from {src} ({n}) · {sum(e['selected'] for e in g['entries'])} selected"

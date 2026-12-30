@@ -105,6 +105,18 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 92 (shipped):** Gauntlet "Paper only" + summary names its field. Not yet seen in
+the app window (the capture builds the default gauntlet only: check the checkbox with an
+off-screen probe of GauntletTab, or trust the tests).
+Open thought: should "Paper only" be the DEFAULT when the Dashboard switch is on All
+events and there are enough paper lists, as the Prep Checklist does (`lead_with_paper`)?
+That changes what a saved gauntlet means for mtg-sim runs, so it is the owner's call:
+ADD TO THE CLOSING QUESTIONS as (7).
+Next, in order: (1) off-screen probe of the Gauntlet tab with the box ticked (summary
+text, window, top rows); (2) ChatGPT check 16: show the pooled vs paper gauntlet and the
+larger-events numbers, ask what the gauntlet for a Modern RC should be weighted by and
+what is still missing; (3) build what needs no owner decision.
+
 **Pass 91 (shipped):** CLAUDE.md update; pass 89/90 changes seen on screen.
 Skipped on purpose: marking untested opponents with their larger-event share in the
 "untested:" cell (the cell is already two lines).

@@ -52,7 +52,8 @@ def _key(name: str) -> str:
 # Field
 # ---------------------------------------------------------------------------
 
-def field_shares(format_name: str, since: date, until: date) -> tuple[list[dict], str, int | None]:
+def field_shares(format_name: str, since: date, until: date,
+                 venue: str | None = None) -> tuple[list[dict], str, int | None]:
     """([{archetype, appearances, share}], source, total_field) for the window,
     with stored aliases merged under their canonical name (#32 has not
     relabelled stored rows yet). Ranked by share desc, then name, so ties are
@@ -61,7 +62,8 @@ def field_shares(format_name: str, since: date, until: date) -> tuple[list[dict]
     rows = get_meta_standings(
         format_name, since=datetime.combine(since, datetime.min.time()),
         until=datetime.combine(until, datetime.max.time()),
-        min_appearances=1, top=1_000_000, sort_by="appearances")
+        min_appearances=1, top=1_000_000, sort_by="appearances",
+        **({"event_type": venue} if venue else {}))     # None = the app's scope, as before
     source = "matches" if any(r.get("_source") == "matches" for r in rows) else "decks"
     total = rows[0].get("total_field") if rows and source == "decks" else None
     merged: dict[str, dict] = {}
@@ -254,16 +256,37 @@ def reweight(g: dict, selected=None, weights=None) -> dict:
     return g
 
 
+def _after_ban(format_name: str, today: date, max_age_days: int = 90):
+    """The day after the format's newest ban when it is at most `max_age_days` old, else None."""
+    from analysis.tournament import newest_ban
+    ban = newest_ban(format_name)
+    if not ban:
+        return None
+    start = date.fromisoformat(ban[0]) + timedelta(days=1)
+    return start if 0 <= (today - start).days <= max_age_days else None
+
+
 def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                    min_share: float = 0.02, include=(), exclude=(), weights=None,
                    allow_stale: bool = False, today: date | None = None,
-                   con=None) -> dict:
+                   con=None, venue: str | None = None) -> dict:
     """Rank the field over the last `days` days, select `size` archetypes
     (manual includes first, excludes skipped, then by share >= min_share),
     weight them and resolve a representative list for every candidate."""
     today = today or date.today()
     since = today - timedelta(days=days - 1)
-    ranked, source, total = field_shares(format_name, since, today)
+    # venue "paper" / "online": that venue's lists only -- an explicit choice (an RC is
+    # paper). None keeps the app's scope and leaves the saved file exactly as before.
+    ranked, source, total = (field_shares(format_name, since, today, venue) if venue
+                             else field_shares(format_name, since, today))
+    if venue and source == "matches":
+        # Too few lists of that venue in the window: the standings fell back to match
+        # seats (generic labels, venue not applied). Two weeks of paper is ~60 lists, so
+        # reach back to the day after the newest ban, as the Prep Checklist does.
+        start = _after_ban(format_name, today)
+        if start and start < since:
+            since, days = start, (today - start).days + 1
+            ranked, source, total = field_shares(format_name, since, today, venue)
     known = {m["archetype"].casefold() for m in ranked}
     for name in include:                  # a manual include absent from the data
         c = _canon(name)
@@ -289,7 +312,8 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                                                    since, today, today, allow_stale, names)
             # a build needs 5 lists alike: do not read every list of a 2-list deck
             centre = e["appearances"] >= 5 and central_deck(
-                con, format_name, e["archetype"], since, today, paper_first=not get_event_scope())
+                con, format_name, e["archetype"], since, today,
+                paper_first=venue == "paper" or not get_event_scope())
             if centre:      # enough lists to tell the usual build from one pilot's choices
                 e["decklist"], w = centre, ([] if centre["side"] else ["no sideboard recorded"])
                 alt = centre.get("paper_alt")
@@ -315,6 +339,8 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                                    "uncovered paper lists when under half are; with fewer than 5 lists alike, the "
                                    "newest list, then best placement, then highest deck id"},
          "field_source": source, "total_field": total, "entries": entries}
+    if venue:
+        g["params"]["venue"] = venue
     return reweight(g, weights=weights or {})
 
 
