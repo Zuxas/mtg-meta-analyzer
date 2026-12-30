@@ -59,6 +59,12 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 68 (shipped):** Ladder WR colour by sample (edge_fg); Event Hub hint. Pass 67's
+two SEEN. Simulate / Calibration read: fine. NOT yet seen: this pass's two (04_ crop
+1300 400 2560 1100; 27_ crop 200 170 2560 400).
+Every screen has now been read at least once since pass 44. Next: ChatGPT check 13 (see
+below if recorded; else do it first next pass) and build its items one per pass.
+
 **Pass 67 (shipped):** Dashboard "Most played" reason; Scout Handle columns hidden when
 no handle is known. Pass 66's two changes SEEN. Ladder and Scout read. Matchup Data
 small-sample tint is by design (matchup_cell_neutral): closed.
