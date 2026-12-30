@@ -215,6 +215,11 @@ class MainWindow(QMainWindow):
 
         self._tray = None   # set later by run_gui.py via set_tray()
 
+        # Garbage collection on this thread only (a collection that starts in a
+        # loader thread destroys Qt objects off the GUI thread and crashes later).
+        from gui import main_thread_gc
+        main_thread_gc.install()
+
         theme.apply_theme(QApplication.instance())
 
         # Persisted UI state singleton — used by tabs for filter persistence
