@@ -407,7 +407,7 @@ analysis/knn_classifier.py      KNN archetype classifier
 analysis/meta_change.py         Compare two time periods (rising/falling/new/gone)
 analysis/deck_roles.py          Classify archetypes as Aggro/Midrange/Control/Combo/Tempo
 analysis/card_text.py           Shared oracle-text predicates (is_damage_removal)
-analysis/deck_recommender.py    Meta-based deck recommendation engine
+analysis/deck_recommender.py    Best Deck: ranks only with enough matchup evidence, else lists the field
 analysis/card_adoption.py       Card inclusion rate tracking over time
 analysis/slot_analysis.py       "Why this card?" — role, trend, substitutes, competitors
 analysis/cross_source_dedup.py  Cross-source duplicate event detection + confidence scoring
@@ -519,6 +519,15 @@ checks should include alphabetical neighbours, not just topically related files.
 
 ### After a ban
 Dates of bans / releases live in `format_events.json` at the repo root (`newest_ban`). When under half of a deck's recorded matches are since the format's newest ban (`mostly_pre_ban(ban_evidence(...))`), every screen shows its matchup numbers as HISTORY: worded "historical", uncoloured, and never used to rank or auto-pick a deck (Event Optimizer, Prep Checklist, EV vs Field, My Deck vs Field). "Since the ban" counts start the day AFTER the ban date (`analysis.win_rates._ban_floor`): events dated on the ban day were played with pre-ban lists.
+
+The same rule on the Dashboard: its "Vs <my deck>" column is dim when the deck's results are mostly pre-ban, and a deck with no lists since the ban (`ban_share_shift(...)["_meta"]["gone"]`) reads Status "Gone" with no prep score or tier. `since_after_ban(format, since)` moves a window's start to the day after a ban that is inside it and at most 90 days old; `recommend_deck` (Best Deck) uses it.
+
+### Thin evidence, match seats and event size
+- **Unknown is not even.** `analysis.deck_recommender.recommend_deck` counts the matchups between the listed decks that have 10+ recorded matches; under half (`insufficient_evidence`) it returns `insufficient: True`, no scores, decks ordered by share, and the dialog says "Not enough evidence to rank decks". Never rank on defaulted 50% matchups.
+- **Small samples are marked**, not hidden: a matchup number on under 20 matches reads "(5: too few)" on the Prep Checklist (`SMALL_SAMPLE`); `theme.edge_fg` dims it elsewhere.
+- **Match seats are not decklists.** When a slice has under 100 decklists (or its top deck under 20) `get_meta_standings` answers from the matches table: rows carry `_source: "matches"`, "appearances" are seats, and venue is not applied. `analysis.tournament.from_matches(rows)` detects it; `SEATS_NOTE` is the sentence the Prep Checklist and Event Optimizer show; `ban_venue_shares` returns {} for it; the Dashboard and Gauntlet label it too. Today only Pioneer paper falls back.
+- **Event size.** `events` has no player count, so "8 or more posted lists" (a top 8 or deeper) stands in for a larger event. `field_by_event_size` / `event_size_text`: the decks whose share differs by 2+ points between larger and smaller paper events since the ban (silent under 100 lists a side) -- shown on the Prep Checklist, the Event Optimizer field note and the Gauntlet summary. `larger_event_rows` / `larger_event_standings`: the field at the larger events only, used by the Event Optimizer's "Larger events only" button -- an explicit choice, never the default. The saved gauntlet file (`gauntlet@1`) is unchanged by any of this.
+- **Standard match results are behind** (6 matchup pairs with 10+ matches in the last 8 weeks on 2026-12-30); labels are not the cause. See `docs/reports/2026-12-30-standard-label-crosswalk.md`.
 
 ### Garbage collection and Qt
 `gui/main_thread_gc.py` disables automatic cyclic GC and runs it from a QTimer on the GUI thread (installed in `MainWindow.__init__`; `tests/conftest.py` does the same per test). A collection that starts inside a worker thread can destroy Qt objects off the GUI thread: an access violation with no traceback. Never call `gc.collect()` / `gc.enable()` from a worker.

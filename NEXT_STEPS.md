@@ -105,6 +105,22 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 91 (shipped):** CLAUDE.md update; pass 89/90 changes seen on screen.
+Skipped on purpose: marking untested opponents with their larger-event share in the
+"untested:" cell (the cell is already two lines).
+Seen on the Gauntlet and worth a decision in code, not from the owner: the Gauntlet
+weights its entries by the POOLED field of the last 14 days (paper + online, 519 decks:
+Eldrazi Tron 10.8%, Boros Energy 9.6%) while the Prep Checklist and Event Optimizer lead
+with PAPER since the ban (Izzet Affinity 9.8%, Boros Energy 9.3%, Eldrazi Tron 9.3%).
+A player sees two different "fields" on neighbouring tabs. Options: (a) say so in the
+Gauntlet summary ("pooled paper + online, last 14 days; the Prep Checklist field is
+paper since the ban") -- cheap, do first; (b) a venue choice on the Gauntlet (All /
+Paper) passed to `build_gauntlet` -- the saved file already records `field_source` and
+`params`, so a new param value is not a schema change, but check mtg-sim's
+`gauntlet_snapshot.py` consumer reads `params` loosely before adding one.
+Next, in order: (1) option (a); (2) read the consumer and, if safe, option (b) with a
+test; (3) ChatGPT check 16 on what the Gauntlet should weight by for an RC.
+
 **Pass 90 (shipped):** "Larger events only" button in the Event Optimizer; Placings
 sample column confirmed correct. Scratch probes: C:\mtg-shots\_eo_large.py <formats>
 (clicks the new button off-screen), C:\mtg-shots\_vsf_probe.py (My Deck vs Field).
