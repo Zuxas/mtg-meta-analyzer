@@ -419,6 +419,20 @@ class PrepChecklistTab(QWidget):
                           else s.get("meta_share", 0)) for s in st]
             except Exception:
                 field = []
+            fields = {("paper since the ban" if field and pf else "field shown"): field} if field else {}
+            try:        # the same question against two other readings of the field
+                from datetime import datetime, timedelta
+                from analysis.win_rates import get_meta_standings
+                from analysis.tournament import larger_event_standings, from_matches
+                big = larger_event_standings(fmt)
+                if big:
+                    fields["8+ list events"] = [(x["archetype"], x["meta_share"]) for x in big["rows"][:12]]
+                pooled = get_meta_standings(fmt, top=12, min_appearances=1, sort_by="appearances",
+                                            since=datetime.now() - timedelta(days=14))
+                if pooled and not from_matches(pooled):
+                    fields["all events, 14 days"] = [(x["archetype"], x.get("meta_share", 0)) for x in pooled]
+            except Exception:
+                pass
             for did, name, arch in ids:
                 try:
                     r = compute_deck_ev(did, format_name=fmt)
@@ -430,6 +444,7 @@ class PrepChecklistTab(QWidget):
                         r["plans_cov"] = (0, 0, 0.0)
                     mine = get_matchup_stats(arch, format_name=fmt).values() if arch else []
                     r["own"] = (sum(m["wins"] for m in mine), sum(m["losses"] for m in mine))
+                    since_rows = []
                     try:        # how much of this is the format as it is now
                         from analysis.tournament import ban_evidence
                         r["ban_ev"] = ban_evidence(arch, fmt)
@@ -446,6 +461,11 @@ class PrepChecklistTab(QWidget):
                                                           lambda s: norm_arch(s or "").lower(), fmt)
                     except Exception:
                         pass
+                    try:
+                        r["robust"] = robustness(fields, get_sb_plans(did), since_rows, arch,
+                                                 lambda s: norm_arch(s or "").lower(), fmt)
+                    except Exception:
+                        r["robust"] = {}
                 except Exception:
                     continue
                 if not r.get("error"):
@@ -513,8 +533,12 @@ class PrepChecklistTab(QWidget):
                 plans = QTableWidgetItem(
                     deck_status(r.get("plans_cov"), r.get("tested")) + "  \u00b7  "
                     + coverage_text(r.get("plans_cov") or (0, 0, 0.0), paper=bool(r.get("paper_field"))))
+                rb_short, rb_tip = robustness_text(r.get("robust") or {})
+                if rb_short and (r.get("plans_cov") or (0, 0, 0.0))[0]:   # no plans: 0% everywhere says nothing
+                    plans.setText(plans.text() + "\n" + rb_short)
                 plans.setToolTip("Opposing decks in the field shown below for which this deck has a complete\n"
-                                 "sideboard plan (as many cards out as in), and the share of the whole field they are.")
+                                 "sideboard plan (as many cards out as in), and the share of the whole field they are."
+                                 + ("\n\n" + rb_tip if rb_tip else ""))
                 ws, ls = r.get("own_since") or (0, 0)
                 note, env_tip = r.get("env") or ("", "")
                 since = QTableWidgetItem((f"{ws + ls}  ({ws}-{ls})" + (f"  {note}" if note else ""))
@@ -1080,6 +1104,55 @@ def tested_coverage(field, matches, my_archetype: str = "", norm=None, format_na
     hit = [r for r in rows if r[1] in played]
     return (len(hit), len(rows), sum(r[2] for r in hit),
             [(a, sh) for a, k, sh in rows if k not in played and sh >= 0.05])
+
+
+def robustness(fields: dict, plans, matches, my_archetype: str = "", norm=None,
+               format_name: str = "", top: int = 5, min_diff: float = 2.0) -> dict:
+    """Does a deck's preparation hold if the event's field is not the one expected?
+    `fields` = {label: [(archetype, share 0-1)]}, the first being the field the screen
+    shows. Returns {"per": [(label, plans share, tested share)], "always_untested":
+    decks in the top `top` of EVERY field never played against, "moves": [(deck,
+    low %, high %)] for decks whose share differs by `min_diff`+ points between
+    fields that list them, biggest gap first, at most 3}. {} with under two fields.
+    Coverage is plan_coverage() / tested_coverage() per field, so the first entry
+    equals the numbers the table already shows."""
+    fields = {k: v for k, v in (fields or {}).items() if v}
+    if len(fields) < 2:
+        return {}
+    norm = norm or (lambda s: (s or "").strip().lower())
+    mine = norm(my_archetype)
+    per = [(label, plan_coverage(f, plans, my_archetype, norm)[2],
+            tested_coverage(f, matches, my_archetype, norm, format_name)[2]) for label, f in fields.items()]
+    tops, shares, names = [], {}, {}
+    for f in fields.values():
+        rows = sorted(((norm(a), a, sh or 0.0) for a, sh in f if norm(a) != mine), key=lambda r: -r[2])
+        tops.append([k for k, _a, _s in rows[:top]])
+        for k, a, sh in rows:
+            names.setdefault(k, a)
+            shares.setdefault(k, []).append(sh * 100)
+    common = [k for k in tops[0] if all(k in t for t in tops[1:])]
+    untested = [names[k] for k in common
+                if not tested_coverage([(names[k], 1.0)], matches, my_archetype, norm, format_name)[0]]
+    moves = sorted(((names[k], min(v), max(v)) for k, v in shares.items()
+                    if len(v) > 1 and max(v) - min(v) >= min_diff), key=lambda m: m[1] - m[2])
+    return {"per": per, "always_untested": untested, "moves": moves[:3]}
+
+
+def robustness_text(rb: dict) -> tuple:
+    """(short second line for the plans cell, full tooltip) for robustness(); ("", "") when empty."""
+    if not rb:
+        return "", ""
+    per = rb["per"]
+    short = "if the field differs: " + ", ".join(f"{p:.0%} ({label})" for label, p, _t in per[1:])
+    tip = ["Would this preparation hold if the event's field is not the one shown?",
+           "Plans cover: " + "  /  ".join(f"{p:.0%} ({label})" for label, p, _t in per),
+           "Played against (paper / MTGO since the ban): " + "  /  ".join(f"{t:.0%} ({label})" for label, _p, t in per)]
+    if rb["always_untested"]:
+        tip.append("Top-5 in every one of these fields and never played against: " + ", ".join(rb["always_untested"]))
+    if rb["moves"]:
+        tip.append("Shares that differ most between them: "
+                   + ", ".join(f"{d} {lo:.1f}-{hi:.1f}%" for d, lo, hi in rb["moves"]))
+    return short, "\n".join(tip)
 
 
 def tested_text(tc) -> tuple:
