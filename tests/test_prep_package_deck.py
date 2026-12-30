@@ -52,3 +52,28 @@ def test_pooled_vs_paper_note_names_decks_that_differ():
     assert "Azorius Momo 3.6% paper vs 11.3% here" in note and "Dimir Midrange" not in note
     assert "(196)" in note
     assert pooled_vs_paper_note(st[1:], venue) == ""
+
+
+def test_plan_is_found_by_normalised_name_and_printed_whole():
+    """A plan saved against "Affinity" is the plan for "Izzet Affinity" (as the Prep Checklist
+    reads it); the cell prints every card with copies summed, and the draw plan when it differs."""
+    mine = {**BOROS, "format": "standard", "archetype": "Mono Green Landfall", "mainboard": {"Forest": 20}}
+    pkg = _pkg(mine)
+    pkg["result"]["matchups"] = [
+        {"archetype": "Izzet Affinity", "count": 3, "exp_rounds": 0.9, "g1_wr": 0.43, "frac": 0.2, "wr_n": 380},
+        {"archetype": "Rakdos Delirium", "count": 1, "exp_rounds": 0.3, "g1_wr": 0.29, "frac": 0.1, "wr_n": 7},
+        {"archetype": "New Deck", "count": 1, "exp_rounds": 0.3, "g1_wr": 0.5, "frac": 0.1, "wr_n": 0,
+         "wr_source": "estimate"}]
+    pkg["sb_plans"] = [{"opponent_archetype": "Affinity",
+                        "play_in": ["Wrath", "Wrath", "Phantom", "Pest Control"],
+                        "play_out": ["Thoughtseize"] * 4,
+                        "draw_in": ["Wrath", "Wrath", "Phantom", "Pest Control"],
+                        "draw_out": ["Thoughtseize"] * 3 + ["Teferi"]}]
+    html = _build_prep_html(pkg)
+    assert "+2 Wrath, +1 Phantom, +1 Pest Control" in html and "-4 Thoughtseize" in html
+    assert "on the draw:" in html and "-3 Thoughtseize, -1 Teferi" in html
+    row = html.split("Izzet Affinity</td>")[1].split("</tr>")[0]
+    assert "NO PLAN" not in row and "(380)" in row
+    assert "(7: too few)" in html and ">estimate<" in html
+    assert "1 is an estimate from overall deck strength" in html
+    assert html.count("NO PLAN") == 2          # the two decks without one

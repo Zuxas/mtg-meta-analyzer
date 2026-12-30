@@ -1328,7 +1328,18 @@ def _build_prep_html(pkg: dict) -> str:
     struct = r["struct"]
 
     # Build SB plan lookup
-    sb_lookup = {p["opponent_archetype"]: p for p in sb_plans}
+    from analysis.archetypes import normalize as _norm_arch
+    from gui.tabs.prep_checklist import _parse_card, SMALL_SAMPLE
+
+    def _key(name):
+        return _norm_arch(name or "").strip().lower()
+    sb_lookup = {_key(p.get("opponent_archetype")): p for p in sb_plans}
+
+    def _cards(entries, sign):      # plans are stored one entry per copy: print "+2 Wrath of the Skies"
+        tot = {}
+        for name, q in (_parse_card(e) for e in entries or []):
+            tot[name] = tot.get(name, 0) + q
+        return ", ".join(f"{sign}{q} {name}" for name, q in tot.items())
 
     parts = [f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
@@ -1367,7 +1378,8 @@ def _build_prep_html(pkg: dict) -> str:
             bits.append(f'{n_all} of {len(r["matchups"])} matchup numbers use results from all dates on '
                         'file (too few matches in the chosen window)')
         if n_est:
-            bits.append(f'{n_est} are estimates from overall deck strength (no matches between the two decks)')
+            bits.append((f'{n_est} are estimates' if n_est != 1 else '1 is an estimate')
+                        + ' from overall deck strength (no matches between the two decks)')
         parts.append(f'<div class="meta">{"; ".join(bits)}.</div>')
 
     # Grade + summary
@@ -1421,8 +1433,16 @@ def _build_prep_html(pkg: dict) -> str:
         g1 = m["g1_wr"]
         g23 = m.get("g23_wr", g1)
         flip = m.get("flip", {})
-        has_sb = opp in sb_lookup
+        has_sb = _key(opp) in sb_lookup
         pers = personal.get(opp)
+        # the number's footing, as on screen: matches behind it, "too few", or an estimate
+        n_wr = m.get("wr_n") or 0
+        if m.get("wr_source") == "estimate":
+            foot = ' <span class="notes">estimate</span>'
+        elif n_wr:
+            foot = (f' <span class="notes">({n_wr:,}' + (": too few" if n_wr < SMALL_SAMPLE else "") + ')</span>')
+        else:
+            foot = ""
 
         # Color
         cls = "even" if _pre else ("win" if g1 >= 0.52 else ("loss" if g1 <= 0.48 else "even"))
@@ -1437,14 +1457,18 @@ def _build_prep_html(pkg: dict) -> str:
 
         # SB plan summary
         if has_sb:
-            sp = sb_lookup[opp]
+            sp = sb_lookup[_key(opp)]
             play_in = sp.get("play_in", [])
             play_out = sp.get("play_out", [])
             sb_text = ""
-            if play_in:
-                sb_text += f'<span class="in">+{", +".join(play_in[:3])}</span> '
+            if play_in:         # the whole plan: three cards of nine is not a plan to play from
+                sb_text += f'<span class="in">{_cards(play_in, "+")}</span><br>'
             if play_out:
-                sb_text += f'<span class="out">-{", -".join(play_out[:3])}</span>'
+                sb_text += f'<span class="out">{_cards(play_out, "-")}</span>'
+            d_in, d_out = sp.get("draw_in") or [], sp.get("draw_out") or []
+            if (d_in or d_out) and (d_in, d_out) != (play_in, play_out):
+                sb_text += (f'<br><span class="notes">on the draw:</span> <span class="in">{_cards(d_in, "+")}</span> '
+                            f'<span class="out">{_cards(d_out, "-")}</span>')
             if not sb_text:
                 sb_text = '<span class="notes">plan saved (no cards)</span>'
         elif not has_deck:
@@ -1457,7 +1481,7 @@ def _build_prep_html(pkg: dict) -> str:
         parts.append(
             f'<tr{row_cls}><td>{opp}</td><td>{m["count"]}</td>'
             f'<td>{m["exp_rounds"]:.1f}</td>'
-            f'<td class="{cls}">{g1*100:.0f}%</td>'
+            f'<td class="{cls}">{g1*100:.0f}%{foot}</td>'
             f'<td>{f"{g23*100:.0f}%" if has_sb else "&mdash;"}</td>'
             f'<td>{rec_text}</td>'
             f'<td class="sb">{sb_text}</td></tr>')
