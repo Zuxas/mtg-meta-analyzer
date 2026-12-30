@@ -45,6 +45,21 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 34 (shipped):** Matchup Data grid: grey cell when 20+ matches and the range includes
+50% (`theme.matchup_cell_bg`), legend entry; EV vs Field best / worst need 20 matches; My Deck
+vs Field status by `matchup_verdict`. Seen on screen: all of pass 33. NOT yet seen: pass 34
+(the grey cells, the legend, the new status line).
+Next, in order: capture and read 03_ (Matchup Data -- is grey distinguishable from the "even"
+slate and from empty cells? is the legend one line?), 21_, 14_; the grid's OVERALL column is
+still coloured by the middle number (it has a total match count: use the same rule); the
+grid's old legend bands ("55-59% (Favored)", "45-54% (Even)") now disagree with the grey
+rule -- reword the legend to "green / red = supported by the matches"; Event Optimizer
+"historical read" (ChatGPT check 7 point 2): find whether the app has a ban / set-release
+date list (dashboard "Show Events" markers) and, if so, say on the all-dates line how many
+of the matches predate the newest such date; Head-to-Head "Placed Higher" colours;
+Dashboard "Vs" column mostly dashes for Standard; Prep Checklist "READY" column says GAP
+"bad matchup" for 47% (269) -- should use `matchup_verdict` too.
+
 **Pass 33 (shipped):** Event Optimizer: "Match WR" / "With SB (est.)" headers, "Close" vs
 "Unclear" (`matchup_verdict`), no letter when the range includes 50%, top-cut assumptions in a
 tooltip. Seen on screen: all of pass 32. NOT yet seen: pass 33 itself.
