@@ -87,6 +87,18 @@ connect scouting, sideboarding, practice results and deck revisions in one loop.
 Where I disagree: nothing wrong was claimed about the builds; "Arena is not Modern
 testing" is already how the register reads ("Arena only").
 
+**Pass 72 (shipped):** Prep Checklist: empty "Your WR" / "SB plan" columns hidden when
+the line above says so; shorter headings under the builds block. Pass 71 Gauntlet SEEN.
+NOT yet seen: this pass (24_ 200 440 2560 760 with Dimir Midrange: no Your WR / SB plan
+columns; 25_ pane 1700 480 2560 1340).
+Left: (a) builds block says 100 lists, the sideboard block 101 (two queries: analysis.
+variants.archetype_lists vs deck_analysis.get_average_deck; find which list one drops);
+(b) the register table keeps ~60 px of empty space under its 3 rows; (c) the one-line
+intro under the title is ~300 characters of small text -- cut to one sentence + tooltip.
+Next, in order: (a), (b), (c); then, with check 13 items 3 / 4 still waiting on the
+owner, ask ChatGPT (same separate chat) to review the Gauntlet + Prep Checklist flow as
+built in passes 69-72 -- check 14 -- and build its top item.
+
 **Pass 71 (shipped):** check 13 item 2: Gauntlet `paper_cover` / `paper_alt`. Pass 69's
 events-in-the-cell SEEN. NOT yet seen in the app window: the Gauntlet cover note and
 "paper lists differ" warning (30_, crop 200 170 2560 700 -- the Warnings column is at the
