@@ -149,6 +149,32 @@ def representative_deck(con, format_name: str, archetype: str, since: date,
             "main": main, "side": side, "text": text}, warnings
 
 
+def central_deck(con, format_name: str, archetype: str, since: date, until: date,
+                 paper_first: bool = True):
+    """The list at the centre of the archetype's main build in the window
+    (analysis.variants), in representative_deck's shape plus "note"; None when the
+    lists do not form a build (fewer than 5 alike). The newest list is one pilot's
+    choices; this is the list the most other lists are within 5 cards of. With
+    `paper_first` the build with the most PAPER lists wins: an RC is a paper event."""
+    from analysis.variants import archetype_lists, complete, group_variants
+    lists = complete(archetype_lists(con, format_name, archetype, since, until))
+    vs = group_variants(lists)["variants"]
+    if not vs:
+        return None
+    paper = lambda v: sum(1 for m in v["members"] if not m["online"])
+    v = max(vs, key=lambda v: (paper(v) if paper_first else 0, len(v["members"])))
+    c = v["center"]
+    main = sorted(([n, card] for card, n in c["main"].items()), key=lambda t: (-t[0], t[1]))
+    text = "\n".join(f"{q} {n}" for q, n in main)
+    if c["side"]:
+        text += "\n\nSideboard\n" + "\n".join(f"{q} {n}" for q, n in c["side"])
+    return {"deck_id": c["id"], "event": c["event"], "event_date": c["event_date"],
+            "placement": c["placement"], "player": c["player"], "url": c["url"],
+            "main": main, "side": c["side"], "text": text,
+            "note": f"centre of {'the' if len(vs) == 1 else 'the main paper' if paper_first and paper(v) else 'the biggest'}"
+                    f" build: {len(v['members'])} of {len(lists)} lists within 5 cards, {paper(v)} paper"}
+
+
 # ---------------------------------------------------------------------------
 # Selection and weights
 # ---------------------------------------------------------------------------
@@ -233,9 +259,14 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
         con = get_connection()
     try:
         names = stored_names(con, format_name)
+        from analysis.win_rates import get_event_scope
         for e in entries:
             e["decklist"], w = representative_deck(con, format_name, e["archetype"],
                                                    since, today, today, allow_stale, names)
+            centre = central_deck(con, format_name, e["archetype"], since, today,
+                                  paper_first=not get_event_scope())
+            if centre:      # enough lists to tell the usual build from one pilot's choices
+                e["decklist"], w = centre, ([] if centre["side"] else ["no sideboard recorded"])
             e["warnings"] += w
     finally:
         if own:
@@ -246,8 +277,9 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
          "window": {"since": since.isoformat(), "until": today.isoformat(), "days": days},
          "params": {"size": size, "min_share": min_share, "include": list(include),
                     "exclude": list(exclude), "allow_stale": allow_stale,
-                    "list_policy": "newest list in the window, then best placement, "
-                                   "then highest deck id"},
+                    "list_policy": "list at the centre of the main build in the window "
+                                   "(paper build first); with fewer than 5 lists alike, the "
+                                   "newest list, then best placement, then highest deck id"},
          "field_source": source, "total_field": total, "entries": entries}
     return reweight(g, weights=weights or {})
 

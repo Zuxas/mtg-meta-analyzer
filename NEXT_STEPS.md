@@ -59,6 +59,22 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 62 (shipped):** Gauntlet representative list = centre of the main build (paper
+build first), `analysis.gauntlet.central_deck`; Match Log event banner hidden for ladder
+queues. Screens read: Gauntlet, Match Log, Deck Search (fine). NOT yet seen in the app
+window: the Gauntlet "(centre of ...)" note (30_, crop 200 170 2560 1100) and the Match
+Log without the banner (32_, crop 200 100 2560 900).
+Seen on Match Log, not fixed: (a) the RD column is 0 on every Arena row -- show blank;
+(b) "93 historical matches need a deck" banner -- the resolver is OFF LIMITS to run, the
+banner itself is fine; (c) Matchup spread lists opponents under raw labels ("Domaine
+Zoo", "Eldrazi Ramp - Through The B") -- display through analysis.archetypes.normalize
+only if that is display-only (do not rewrite stored rows).
+Next, in order: (1) look at 30_ and 32_ on screen; (2) Match Log (a) and (c);
+(3) Gauntlet: a deck with two real builds (Domain Zoo, Eldrazi Tron) could be offered as
+two rows with the share split -- only if the owner's sim export can take it (read
+save_gauntlet / schema first); (4) read 38_ Settings and 34_ Guides; (5) Match History:
+shrink the matchup table to its rows.
+
 **Pass 61 (shipped):** builds block warns when most PAPER lists fit no build and shows
 the most central paper list at the end; heading states incomplete lists left out
 (`analysis.variants.complete`, `builds_html(skipped=)`). Items (a), (b) of the pass 60

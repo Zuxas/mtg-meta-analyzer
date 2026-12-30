@@ -79,3 +79,26 @@ def test_builds_html_names_each_build_and_what_is_left_out():
 def test_complete_drops_partial_lists():
     from analysis.variants import complete
     assert complete([{"main": {"A": 60}}, {"main": {"A": 12}}]) == [{"main": {"A": 60}}]
+
+
+def test_gauntlet_central_deck_prefers_the_paper_build(monkeypatch):
+    from datetime import date
+    import analysis.variants as av
+    from analysis.gauntlet import central_deck
+
+    def full(i, online, **swap):
+        d = _deck(i, **swap)
+        d["main"]["Mountain"] = 40          # a whole maindeck, so complete() keeps it
+        d.update(player=f"P{i}", placement=2, event="Ev", event_date="2026-12-10", url="u",
+                 online=online, side=[[2, "Wear / Tear"]])
+        return d
+    online = [full(i, True, **{"Mind Stone": 4, "Chalice": 3}) for i in range(8)]
+    paper = [full(100 + i, False, **{"Talisman": 4, "Mycospawn": 4, "Boulder": 3, "Plains": 2}) for i in range(5)]
+    monkeypatch.setattr(av, "archetype_lists", lambda *a, **k: online + paper)
+    d = central_deck(None, "modern", "Eldrazi Tron", date(2026, 12, 1), date(2026, 12, 30))
+    assert d["deck_id"] >= 100 and "main paper build: 5 of 13 lists within 5 cards, 5 paper" in d["note"]
+    assert [4, "Talisman"] in d["main"] and "Sideboard\n2 Wear / Tear" in d["text"]
+    big = central_deck(None, "modern", "Eldrazi Tron", date(2026, 12, 1), date(2026, 12, 30), paper_first=False)
+    assert big["deck_id"] < 100 and "the biggest build: 8 of 13" in big["note"]
+    monkeypatch.setattr(av, "archetype_lists", lambda *a, **k: online[:3])
+    assert central_deck(None, "modern", "X", date(2026, 12, 1), date(2026, 12, 30)) is None

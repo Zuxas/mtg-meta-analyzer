@@ -255,4 +255,4 @@ def _list_text(d):
     if not d:
         return "none"
     place = f"#{d['placement']} " if d["placement"] else ""
-    return f"{place}{d['player'] or '?'} · {d['event']} · {d['event_date']}"
+    return f"{place}{d['player'] or '?'} · {d['event']} · {d['event_date']}" + (f"   ({d['note']})" if d.get("note") else "")
