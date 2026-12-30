@@ -105,6 +105,18 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 83 (shipped):** "too few" on small matchup samples; Dashboard Vs column dim when
+the deck's results are mostly pre-ban. Seen in the Dashboard / Charts capture and left:
+(a) Dashboard Win Rate table lists Broodscale Combo as "Established", tier A over 8 weeks
+although its Change cell says "none since ban" (its key card was banned 2026-11-30) -- a
+deck with no lists since the ban should not carry a current status / tier; (b) Dashboard
+header says 2,305 appearances, the chart under it 1,202 (chart = ticked decks only; say so);
+(c) the Popular panel's Change column and the Win Rate panel's Change column are different
+things (share vs win rate) under the same header.
+Next, in order: (1) item (a): status / tier / prep blank or "banned out" for decks with
+no lists since the ban (pure helper + test; `gone_decks` exists in analysis.tournament);
+(2) item (b) wording; (3) item (c) header tooltips or names.
+
 **Pass 82 (shipped):** Event Optimizer seats note + no colour on pre-ban history; Pauper
 checked. Not yet seen in the app window: pass 76 plan-vs-builds note, pass 78 Standard
 venue text, pass 81/82 seats notes (need Pioneer + Paper scope), pass 82 uncoloured cells.

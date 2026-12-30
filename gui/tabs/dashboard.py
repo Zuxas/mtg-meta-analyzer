@@ -1756,6 +1756,12 @@ class DashboardTab(QWidget):
                     if (d.get("format") or "").lower() == fmt and d.get("archetype")]
             want = UIState.instance().get(f"tabs.dashboard.vs_deck.{fmt}")
             deck = next((d for d in mine if d.get("id") == want), None) or default_deck(mine)
+            self._vs_stale = False      # mostly pre-ban results: history, shown without colour
+            try:
+                from analysis.tournament import ban_evidence, mostly_pre_ban
+                self._vs_stale = bool(deck) and mostly_pre_ban(ban_evidence(deck["archetype"], fmt))
+            except Exception:
+                pass
             return (deck, matchup_table(fmt), mine) if deck else (None, {}, [])
 
         def _done(res):
@@ -1776,7 +1782,9 @@ class DashboardTab(QWidget):
                 hdr.setText("Vs " + deck["archetype"])
                 hdr.setToolTip(f"{deck.get('name')} against each deck: win rate (matches).\n"
                                "Real results where there are any, else the MTGDecks table; "
-                               "pulled toward 50% when matches are few.")
+                               "pulled toward 50% when matches are few."
+                               + ("\nMostly results from before the newest ban: history, "
+                                  "not coloured as a current edge." if self._vs_stale else ""))
                 was = tbl.isSortingEnabled()
                 tbl.setSortingEnabled(False)
                 for ri in range(tbl.rowCount()):
@@ -1792,11 +1800,14 @@ class DashboardTab(QWidget):
                     it = _SortItem(txt)
                     it.setData(_SORT_ROLE, val)
                     it.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
-                    it.setForeground(theme.edge_fg(wr, n))   # by the range, not the middle number
+                    it.setForeground(QColor(theme.TEXT_DIM) if self._vs_stale and wr is not None
+                                     else theme.edge_fg(wr, n))   # by the range, not the middle number
                     it.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                     if wr is not None:
                         it.setToolTip(f"Recorded: {wr:.0%} over {n} matches (paper and online pooled).\n"
-                                      f"Shown: {val:.0%}, pulled toward 50% because small samples swing.")
+                                      f"Shown: {val:.0%}, pulled toward 50% because small samples swing."
+                                      + ("\nMostly pre-ban results: history, not a current edge."
+                                         if self._vs_stale else ""))
                     tbl.setItem(ri, 9, it)
                 tbl.setSortingEnabled(was)
             except RuntimeError:

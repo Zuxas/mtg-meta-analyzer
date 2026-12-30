@@ -639,6 +639,11 @@ class PrepChecklistTab(QWidget):
                 mu.setForeground(QColor(theme.TEXT_DIM))
                 mu.setToolTip((mu.toolTip() + "\n" if mu.toolTip() else "")
                               + "Mostly pre-ban results: shown as history, not used for the order.")
+            if 0 < (r["real_sample"] or 0) < SMALL_SAMPLE and mu.text().endswith(")"):
+                mu.setText(mu.text()[:-1] + ": too few)")
+                mu.setForeground(QColor(theme.TEXT_DIM))
+                mu.setToolTip((mu.toolTip() + "\n" if mu.toolTip() else "")
+                              + f"Under {SMALL_SAMPLE} matches: one good or bad day moves this number a lot.")
             self._table.setItem(ri, 2, mu)
             own = _wr_item(r["p_wr"], r["p_n"])
             if r.get("p_since") is not None and r["p_n"]:
@@ -1085,6 +1090,7 @@ def tested_text(tc) -> tuple:
     return short, tip
 
 
+SMALL_SAMPLE = 20       # matches; a matchup number on fewer is marked "too few"
 PREPARED_SHARE = 0.30   # complete plans against this much of the field = "prepared"
 TESTED_SHARE = 0.10     # paper / MTGO matches against this much of the field = "tested"
 
