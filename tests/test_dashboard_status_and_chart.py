@@ -173,3 +173,18 @@ def test_selector_row_hover_highlights_its_line(app):
     assert lines["Bravo"] == archetype_color(1) and lines["Charlie"] == archetype_color(2)
     tab.cleanup()
     tab.deleteLater()
+
+
+def test_chart_subtitle_says_when_it_shows_a_longer_window(app):
+    from gui.widgets.chart_canvas import ChartCanvas
+    s = {a: {w: 10 for w in WEEKS} for a in ("Alpha", "Bravo")}
+    wp = {a: {w: 0.5 for w in WEEKS} for a in s}
+    c = ChartCanvas()
+    d = _data(s, wp)
+    c.draw_from_data(d, None, mode="win_pct", show_events=False)
+    plain = [t.get_text() for t in c._fig.axes[0].texts]
+    assert not any("too short" in t for t in plain)
+    d["window_note"] = "2 weeks is too short to chart: showing 8 weeks"
+    c.draw_from_data(d, None, mode="win_pct", show_events=False)
+    assert any(t.get_text().startswith("2 weeks is too short to chart: showing 8 weeks")
+               for t in c._fig.axes[0].texts)

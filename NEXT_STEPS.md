@@ -59,6 +59,37 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 48 (shipped):** Dashboard chart subtitle says "<timeframe> is too short to chart:
+showing 8 weeks". Pass 47's two changes seen on screen. Prep Checklist plan pane is fine.
+NOT yet seen in the app window: the new subtitle (00_ Dashboard on Standard / 2 weeks).
+**ChatGPT check 9 (2026-12-30), what is still missing or misleading, ranked:**
+ 1. Registration decision: a top-cut estimate resting on pre-ban results misleads whatever
+    the disclaimer. Show candidate decks' current share, prep readiness and observed
+    post-ban records WITHOUT ranking projected performance.
+ 2. Paper field: online popularity can differ from an RC field. Show post-ban PAPER shares,
+    weekly trend, event counts and list counts apart from online.
+ 3. Sideboard prep: one representative opposing list hides variation. Show current main /
+    side card frequencies, new tech and common configurations per archetype.
+ 4. Testing queue: historical bad matchups should not drive post-ban practice order.
+    Rank by current field exposure, missing plans, too little own post-ban testing.
+ 5. Evolution: an aggregate since-ban share hides fast risers / fallers. Weekly shares and
+    card adoption trends, separating sustained moves from one tournament.
+Next, in order: (1) capture; read 00_ for the subtitle. (2) Check 9 item 1 -- Event
+Optimizer: when `mostly_pre_ban(ban_evidence(...))`, do not print the top-cut percentage or
+the letter grade at all; in their place say "Not estimated: N of M matches are since the
+<date> ban" and keep the per-opponent table (already labelled history). Prep Checklist
+register: same rule for "Win rate vs field" -- show share-with-data, readiness (plans /
+gaps) and the since-ban record instead of a ranked percentage. grep tests for the top-cut
+and grade strings first (tests/test_event_optimizer_*.py, test_wwr_range.py). (3) Check 9
+item 4 -- Prep Checklist priority (`analysis.meta_scoring` / `_why`): when the matchup
+evidence is mostly pre-ban, drop the matchup term from the ORDER (keep it as a dim column)
+and add "no matches of your own since the ban" as a reason. (4) Check 9 item 2 -- paper vs
+online split of since-ban shares: read-only look at what `events.event_type` / source can
+tell apart among post-ban Modern events (the 4,949 untyped events are older; do NOT fix the
+scraper) and report the numbers before building anything. (5) Check 9 item 3: the
+opponent-list pane already has `_varies_html` (flex slots); check it shows sideboard card
+frequencies too.
+
 **Pass 47 (shipped):** legend beside the plot (all `_place_legend` charts); WIN RATE "none
 since ban".
 NOT yet seen in the app window: either change (39_X_CHARTS_modern_8w for the legend,
