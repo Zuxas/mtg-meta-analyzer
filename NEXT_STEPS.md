@@ -45,6 +45,21 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 38 (shipped):** My Deck vs Field "In field" column + "Current field only" (default on);
+2026 ban list confirmed complete (Feb 9 and Oct 12: no changes). Seen on screen: all of pass
+37. NOT yet seen: pass 38 (the new column, checkbox, hidden count -- CHECK FIRST that the
+table still fills and sorts; it is the riskiest change of the evening), pass 36's low-count
+grey grid cells, pass 35's grid Overall column.
+Next, in order: capture and read 21_ FIRST, then 03_, 14_, 00_; Dashboard: when the selected
+timeframe starts before the format's newest ban, one dim line near the "fresh" chip ("Window
+starts before the <date> ban") -- grep tests/test_dashboard*.py for layout pins first; Prep
+Checklist rows come from the 4-week field already (good) but its matchup cells are all-dates:
+nothing more to do beyond the amber line; `format_events.json` 2026 set releases (chart
+markers only, low value); Head-to-Head "Placed Higher" colours (dim them: Match WR and
+Verdict now carry the reading); Dashboard "Vs" column mostly dashes for Standard; Event
+Optimizer "Don't over-board vs X - already favored" text still says "favored at 54% WR"
+without the match count.
+
 **Pass 37 (shipped):** `ban_evidence_text` line (amber) on Prep Checklist and EV vs Field;
 Event Optimizer note amber + "field window starts before that ban"; My Deck vs Field "Verdict"
 column. Seen on screen: pass 36's Event Optimizer ban line. NOT yet seen: pass 37, pass 36's

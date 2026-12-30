@@ -5,6 +5,7 @@ Tab — Search
 import os
 import re
 import sqlite3
+from PyQt6.QtWidgets import QCheckBox
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QTabWidget, QTableWidget, QTableWidgetItem,
@@ -159,6 +160,18 @@ _PLACEMENT_FILTERS = {
 # ---------------------------------------------------------------------------
 # Deck detail dialog — shows exact registered 75 for one deck_id
 # ---------------------------------------------------------------------------
+
+
+def field_share_map(standings) -> dict:
+    """{lower-case deck name: share of recent decklists} from meta standings rows."""
+    return {str(r["archetype"]).strip().lower(): r.get("meta_share") or 0.0
+            for r in (standings or []) if r.get("archetype")}
+
+
+def current_field_rows(matchups, only_current: bool) -> list:
+    """The My Deck vs Field rows to show: all of them, or only opponents with a
+    share of the current field (a deck a ban removed has none)."""
+    return [m for m in matchups if not only_current or m.get("field_share")]
 
 class _DeckDetailDialog(QDialog):
     def __init__(self, deck_id: int, archetype: str, player: str,
@@ -859,6 +872,16 @@ class SearchTab(QWidget):
         btn.clicked.connect(self._run_vs_field)
         row.addWidget(btn)
 
+        # Every deck that ever shared events is on file, including ones a ban has
+        # since removed (Broodscale Combo was third by matches a month after its ban).
+        self._vsf_current = QCheckBox("Current field only")
+        self._vsf_current.setChecked(True)
+        self._vsf_current.setToolTip(
+            "Show only opponents with decklists posted in the last 4 weeks.\n"
+            "Untick to see every deck this archetype has ever met.")
+        self._vsf_current.toggled.connect(lambda *_: self._vsf_apply_filter())
+        row.addWidget(self._vsf_current)
+
         self._vsf_status = QLabel("")
         self._vsf_status.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         row.addWidget(self._vsf_status)
@@ -888,14 +911,14 @@ class SearchTab(QWidget):
         v.addLayout(dl_row)
 
         # Matchup table
-        self._vsf_table = QTableWidget(0, 7)
+        self._vsf_table = QTableWidget(0, 8)
         self._vsf_table.setHorizontalHeaderLabels(
             ["Opponent Archetype", "Placed Higher", "Verdict", "Confidence", "Shared Events",
-             "Match WR", "Matches"]
+             "Match WR", "Matches", "In field"]
         )
         hh = self._vsf_table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i in range(1, 7):
+        for i in range(1, 8):
             hh.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         # matches actually played come first on screen; the placings columns follow
         hh.moveSection(5, 1)
@@ -905,6 +928,11 @@ class SearchTab(QWidget):
         # Since 2026-12-29 the column carries a verdict from MATCHES played
         # (matchup_verdict) and sits right after Matches.
         hh.moveSection(hh.visualIndex(2), 3)
+        hh.moveSection(hh.visualIndex(7), 1)        # "In field" right after the name
+        self._vsf_table.horizontalHeaderItem(7).setToolTip(
+            "This deck's share of decklists posted in the last 4 weeks.\n"
+            "Blank = not in the current field (it may have been banned out).")
+        hh.sortIndicatorChanged.connect(lambda *_: self._vsf_apply_filter())
         self._vsf_table.horizontalHeaderItem(2).setToolTip(
             "From matches played: Favored / Unfavored when the range around the match\n"
             "win rate clears 50%; Close when it is established as near even; Unclear\n"
@@ -1019,6 +1047,31 @@ class SearchTab(QWidget):
         dw.start()
         self._workers.append(dw)
 
+    def _vsf_apply_filter(self):
+        """Hide opponents that are not in the current field (when ticked) and
+        write the status line for the rows left. Re-run after every sort: hidden
+        flags belong to row positions, not to the items that move between them."""
+        matchups = getattr(self, "_vsf_matchups", None)
+        if matchups is None:
+            return
+        only = self._vsf_current.isChecked()
+        tbl = self._vsf_table
+        for r in range(tbl.rowCount()):
+            it = tbl.item(r, 7)
+            tbl.setRowHidden(r, bool(only and not (it and it.text())))
+        shown = current_field_rows(matchups, only)
+        from analysis.tournament import matchup_verdict
+        v = [matchup_verdict(m["match_wr"], int(m.get("match_n") or 0))
+             for m in shown if m.get("match_wr") is not None]
+        hidden = len(matchups) - len(shown)
+        self._vsf_status.setText(
+            f"{len(shown)} opponents" + (" in the current field" if only else "")
+            + f", by matches played: {v.count('Favored')} favored, "
+            f"{v.count('Unfavored')} unfavored, {v.count('Close')} close"
+            + (f"   |   {hidden} not played in the last 4 weeks are hidden" if hidden else "")
+            + "   |   Placed Higher = placings, not matches"
+        )
+
     def _run_vs_field(self):
         archetype = self._vsf_arch.currentText().strip()
         fmt       = self._vsf_fmt.currentText()
@@ -1038,6 +1091,13 @@ class SearchTab(QWidget):
                 table = matchup_table(fmt)
                 for m in rows:
                     m["match_wr"], m["match_n"] = matchup_vs(table, archetype, m["opponent"])
+            except Exception:
+                pass
+            try:        # which of these decks is still being played
+                from analysis.win_rates import recent_meta_standings
+                share = field_share_map(recent_meta_standings(fmt, top=80))
+                for m in rows:
+                    m["field_share"] = share.get(str(m["opponent"]).strip().lower())
             except Exception:
                 pass
             return rows
@@ -1087,7 +1147,10 @@ class SearchTab(QWidget):
                     mw_item.setToolTip(f"Only {mn} matches: too few to lean on.")
                 self._vsf_table.setItem(r, 5, mw_item)
                 self._vsf_table.setItem(r, 6, _NumItem(str(mn)))
+                fs = m.get("field_share")
+                self._vsf_table.setItem(r, 7, _NumItem(f"{fs*100:.1f}%" if fs else ""))
 
+            self._vsf_matchups = matchups
             self._vsf_table.setSortingEnabled(True)
             self._vsf_table.sortByColumn(6, Qt.SortOrder.DescendingOrder)     # most matches played first
             if matchups:
@@ -1097,15 +1160,7 @@ class SearchTab(QWidget):
                            "No opponent shared 3 or more events with this archetype. "
                            "Try another format or a more common deck.")
                 self._vsf_stack.setCurrentIndex(1)
-            count = len(matchups)
-            from analysis.tournament import matchup_verdict
-            v = [matchup_verdict(m["match_wr"], int(m.get("match_n") or 0))
-                 for m in matchups if m.get("match_wr") is not None]
-            self._vsf_status.setText(
-                f"{count} opponents, by matches played: {v.count('Favored')} favored, "
-                f"{v.count('Unfavored')} unfavored, {v.count('Close')} close"
-                "   |   Placed Higher = share of shared events where your archetype finished higher (placings)"
-            )
+            self._vsf_apply_filter()
 
         dw = DataLoadWorker(_do)
         dw.result.connect(_show)
