@@ -70,7 +70,7 @@ def test_reasons_shared_by_every_row_are_said_once():
     assert _why(rows[2], common_reasons(rows)) == "2 of your matches since the ban"
     assert _why(rows[0]) == "11% of field \u00b7 no plan \u00b7 no matches of yours since the ban"
     same = [row(0.11), row(0.09), row(0.06)]
-    assert common_reasons_text(same) == ("Every deck below: no plan \u00b7 no matches of yours "
+    assert common_reasons_text(same) == ("Every opposing deck below: no plan \u00b7 no matches of yours "
                                          "since the ban. Ordered by field share.")
     assert _why(same[1], common_reasons(same)) == ""          # nothing row-specific left
     assert common_reasons(same[:2]) == [] and common_reasons_text(same[:2]) == ""   # too few rows

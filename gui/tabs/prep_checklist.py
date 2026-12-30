@@ -119,6 +119,12 @@ class PrepChecklistTab(QWidget):
         self._refresh_btn.setStyleSheet(theme.btn_secondary())
         self._refresh_btn.clicked.connect(self._load_decks)
         ctrl.addWidget(self._refresh_btn)
+        self._summary_btn = QPushButton("Export summary")
+        self._summary_btn.setStyleSheet(theme.btn_secondary())
+        self._summary_btn.setToolTip("Write this checklist as a one-page Markdown file in exports/ "
+                                     "(to print or paste). Nothing is saved to the database.")
+        self._summary_btn.clicked.connect(self._export_summary)
+        ctrl.addWidget(self._summary_btn)
         ctrl.addStretch()
 
         self._summary_lbl = QLabel("")
@@ -507,6 +513,7 @@ class PrepChecklistTab(QWidget):
                   "Worst common matchup", "Your record with it"])
         for c, h in enumerate(heads):
             self._reg.horizontalHeaderItem(c).setText(h)
+        self._reg_by_id = {did: r for did, _name, r in rows}
         if stale:
             rows = sorted(rows, key=lambda t: (-(t[2].get("plans_cov") or (0, 0, 0.0))[2],
                                                -sum(t[2].get("own_since") or (0, 0)), t[1]))
@@ -756,10 +763,35 @@ class PrepChecklistTab(QWidget):
         self._table.setColumnHidden(7, bool(rows) and not any(
             (self._table.item(i, 7).text() if self._table.item(i, 7) else "") for i in range(len(rows))))
         self._ban_lbl.setText(above)
+        self._rows, self._above = rows, above       # what Export summary writes
         self._ban_lbl.setVisible(bool(above))
         self._summary_lbl.setText(
             f"{ready_count} ready · {gap_count} gaps · {len(rows)} archetypes"
         )
+
+    def _export_summary(self):
+        """Write the checklist on screen as Markdown next to the prep package (exports/)."""
+        deck, rows = self._current_deck, getattr(self, "_rows", None)
+        if not deck or not rows:
+            self._summary_lbl.setText("Pick a saved deck first.")
+            return
+        import os
+        from datetime import datetime
+        from PyQt6.QtGui import QDesktopServices
+        from PyQt6.QtCore import QUrl
+        name = deck.get("name") or "deck"
+        md = prep_summary_markdown(name, deck.get("format") or "", rows, getattr(self, "_above", ""),
+                                   getattr(self, "_reg_by_id", {}).get(deck.get("id")),
+                                   datetime.now().strftime("%Y-%m-%d"))
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        exports = os.path.join(root, "exports")
+        os.makedirs(exports, exist_ok=True)
+        safe = "".join(c if c.isalnum() or c in " -_" else "_" for c in name).strip()
+        fname = f"prep_summary_{safe}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+        with open(os.path.join(exports, fname), "w", encoding="utf-8") as f:
+            f.write(md)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(exports))
+        self._summary_lbl.setText(f"Summary saved: exports/{fname}")
 
     def _show_overview(self):
         """Back from one opponent to the deck-wide sideboard view."""
@@ -1367,7 +1399,7 @@ def common_reasons_text(rows) -> str:
     if not common:
         return ""
     tail = " Ordered by field share." if all(r.get("pre_ban") for r in rows) else ""
-    return "Every deck below: " + " \u00b7 ".join(common) + "." + tail
+    return "Every opposing deck below: " + " \u00b7 ".join(common) + "." + tail
 
 
 def _why_bits(r: dict) -> list:
@@ -1391,6 +1423,55 @@ def _why_bits(r: dict) -> list:
     if (r["p_n"] or 0) < 5:
         bits.append("never played" if not r["p_n"] else f"{r['p_n']} of your matches")
     return bits
+
+
+def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=None, today: str = "") -> str:
+    """The Prep Checklist as one Markdown page to print or paste. Pure: built from
+    the rows the tab already shows (`rows` = opponent table, `reg` = this deck's
+    row of the deck table), so it cannot say something the screen does not."""
+    def pct(x):
+        return "--" if x is None else f"{x:.0%}"
+    out = [f"# RC prep summary: {deck} ({fmt})", ""]
+    if today:
+        out += [f"Written {today}.", ""]
+    # a file has no tooltips: drop the screen's pointer to one
+    notes = [ln.replace(" (hover for more)", "") for ln in above.splitlines() if ln.strip()]
+    out += [f"> {ln}" for ln in notes] + ([""] if notes else [])
+    out += ["## Opposing decks, most urgent first", "",
+            "| Opponent | Field | Results (matches) | Your record | Plan | Status |",
+            "|---|---|---|---|---|---|"]
+    for r in rows:
+        n = r.get("real_sample") or 0
+        res = "no results" if not n or r.get("real_wr") is None else f"{pct(r['real_wr'])} ({n:,})"
+        if 0 < n < SMALL_SAMPLE:
+            res += ", too few"
+        if n and r.get("pre_ban"):
+            res += ", mostly pre-ban"
+        own = f"{pct(r.get('p_wr'))} ({r['p_n']})" if r.get("p_n") else "none"
+        if r.get("p_n") and r.get("pre_ban"):
+            ws, ls = r.get("p_since") or (0, 0)
+            own += f", since the ban {ws}-{ls}"
+        plan = "draft" if r.get("draft") else "yes" if r.get("has_plan") else "no"
+        out.append(f"| {r['opp']} | {r['meta_share'] * 100:.1f}% | {res} | {own} | {plan} | {_readiness(r)[0]} |")
+    out += ["", "Status: READY = plan and a winnable matchup; PLAN = plan, but a tough matchup; "
+            "GAP = no plan against 5% of the field or more; LOW PRIO = no plan, under 5%."]
+    gaps = [r for r in rows if _readiness(r)[0] == "GAP"]
+    if gaps:
+        out += ["", "## Build a plan first", ""]
+        out += [f"- {r['opp']} ({r['meta_share'] * 100:.1f}% of the field)" for r in gaps]
+    reg = reg or {}
+    if reg.get("plan_issues"):
+        out += ["", "## Plans that cannot be done with the saved 75", ""]
+        out += [f"- vs {o}: " + "; ".join(i) for o, i in reg["plan_issues"]]
+    cov, tip = reg.get("plans_cov"), robustness_text(reg.get("robust") or {})[1]
+    if cov or tip:
+        out += ["", "## How far the preparation reaches", ""]
+        if cov:
+            out.append("- " + deck_status(cov, reg.get("tested")) + ": "
+                       + coverage_text(cov, paper=bool(reg.get("paper_field"))))
+        out += [f"- {ln}" for ln in tip.splitlines()]
+    out += ["", "Shares are of published decklists (top finishers), not of everyone who entered."]
+    return "\n".join(out) + "\n"
 
 
 def _wr_item(wr, sample) -> QTableWidgetItem:
