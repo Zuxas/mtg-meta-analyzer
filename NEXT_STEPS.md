@@ -59,6 +59,23 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 59 (shipped):** ChatGPT check 12 built: the Prep Checklist plan pane shows the
+BUILDS of the opposing deck since the ban (`analysis/variants.py`, `builds_html`), each
+with share, paper/online counts, distinguishing cards and the real central 75; share that
+fits no build stated. Radius 5 gave real builds on live data (Eldrazi Tron 60/11, Domain
+Zoo 34/28 with a paper/online split, Azorius Chant 72/14; Boros Energy 80% and Izzet
+Affinity 79% are one build) so radius 4 and 7 were not needed. Pass 58 "Arena only" seen.
+NOT yet seen in the app window: the builds block (capture shot 25_ selects row 0 = Izzet
+Affinity; pane crop 1700 480 2560 1340).
+Next, in order: (a) look at the builds block on screen, fix what reads badly (it is long:
+two full 75s); (b) the build's sideboard differences are not summarised, only the centre
+list's 15 is shown -- add "sideboard cards that differ between builds" with the same
+distinguishing_cards on side lists; (c) Gauntlet tab: offer one deck per build, not one
+per archetype (representative_deck still picks the newest list); (d) Domain Zoo shows the
+paper build differs from the online one -- when lead_with_paper, order builds by PAPER
+share and say so; (e) the grouping runs on the UI thread on row click (0.04-0.15 s
+measured); move to a worker only if a format with far more lists makes it visible.
+
 **Pass 58 (shipped):** "Your matches since the ban" names the environment when none were
 paper (`env_note`: "2 (0-2) Arena only" for Dimir Midrange, tooltip explains the Arena /
 Modern mis-filing); "decks that placed" wording. Pass 57 seen on screen. Check 11 items
