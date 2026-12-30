@@ -164,3 +164,17 @@ def test_tested_coverage_counts_paper_and_mtgo_only():
     none = tested_coverage(field, [m("Eldrazi Tron", "mtga_log", "Traditional_Ladder")], "Esper Blink")
     assert none[0] == 0 and tested_text(none)[0] == "not tested on paper or MTGO since the ban"
     assert tested_text(tested_coverage([], [], "x")) == ("", "")
+
+
+def test_deck_status_and_top_untested():
+    from gui.tabs.prep_checklist import deck_status, top_untested, coverage_text
+    open_ = [("Eldrazi Tron", 0.09), ("Izzet Affinity", 0.10), ("Boros Energy", 0.09), ("Dimir Midrange", 0.05)]
+    assert deck_status((7, 11, 0.45), (0, 11, 0.0, open_)) == "prepared, untested"
+    assert deck_status((1, 11, 0.09), None) == "partly prepared, untested"
+    assert deck_status((0, 11, 0.0), (0, 11, 0.0, open_)) == "unprepared, untested"
+    assert deck_status((7, 11, 0.45), (3, 11, 0.28, [])) == "prepared, tested"
+    assert deck_status(None, (2, 11, 0.19, [])) == "unprepared, tested"
+    assert top_untested((0, 11, 0.0, open_)) == "Izzet Affinity 10%, Eldrazi Tron 9%, Boros Energy 9%"
+    assert top_untested(None) == "" and top_untested((3, 11, 0.3, [])) == ""
+    assert coverage_text((7, 11, 0.45), paper=True) == "7 of 11 decks \u00b7 45% of published paper lists"
+    assert coverage_text((0, 11, 0.0), paper=True) == "none of 11 decks"

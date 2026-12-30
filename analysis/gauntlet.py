@@ -297,9 +297,8 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                     lead = ("paper lists differ" if centre["paper_cover"][0]
                             else "no paper list is near this list")
                     w = w + [f"{lead}: also test {alt['player'] or '?'} - {alt['event']} "
-                             f"{alt['event_date']} (adds {alt['paper_cover'][0]}; the two together cover "
-                             f"{alt['together'][0]} of {alt['together'][1]} paper lists; its 75 is in "
-                             "the list tooltip)"]
+                             f"{alt['event_date']} (adds {alt['paper_cover'][0]}; together "
+                             f"{alt['together'][0]} of {alt['together'][1]} paper lists; hover the list for its 75)"]
             e["warnings"] += w
     finally:
         if own:

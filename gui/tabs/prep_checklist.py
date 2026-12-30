@@ -416,6 +416,7 @@ class PrepChecklistTab(QWidget):
             for did, name, arch in ids:
                 try:
                     r = compute_deck_ev(did, format_name=fmt)
+                    r["paper_field"] = bool(field) and pf
                     try:
                         r["plans_cov"] = plan_coverage(field, get_sb_plans(did), arch,
                                                        lambda s: norm_arch(s or "").lower())
@@ -503,7 +504,9 @@ class PrepChecklistTab(QWidget):
             own.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             cells = (n, e, cov, worst, own)
             if stale:
-                plans = QTableWidgetItem(coverage_text(r.get("plans_cov") or (0, 0, 0.0)))
+                plans = QTableWidgetItem(
+                    deck_status(r.get("plans_cov"), r.get("tested")) + "  \u00b7  "
+                    + coverage_text(r.get("plans_cov") or (0, 0, 0.0), paper=bool(r.get("paper_field"))))
                 plans.setToolTip("Opposing decks in the field shown below for which this deck has a complete\n"
                                  "sideboard plan (as many cards out as in), and the share of the whole field they are.")
                 ws, ls = r.get("own_since") or (0, 0)
@@ -514,6 +517,9 @@ class PrepChecklistTab(QWidget):
                 if ws + ls and t_short and (r["tested"][0] or not note):
                     since.setText(since.text() + f"   {t_short}")    # "Arena only" already says untested
                 since.setToolTip("\n".join(x for x in (env_tip, t_short, t_tip) if x))
+                gaps = top_untested(r.get("tested"))
+                if gaps:        # what to play first, under the count
+                    since.setText(since.text() + f"\nuntested: {gaps}")
                 if note:        # not the environment the event is played in
                     since.setForeground(QColor(theme.TEXT_DIM))
                 bench = QTableWidgetItem(
@@ -528,6 +534,10 @@ class PrepChecklistTab(QWidget):
                 if c in (1, 2):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._reg.setItem(ri, c, it)
+        # rows can be two lines now ("untested: ..."): size them, then fit the table
+        self._reg.resizeRowsToContents()
+        self._reg.setMaximumHeight(min(260, self._reg.horizontalHeader().height() + 6
+                                       + sum(self._reg.rowHeight(i) for i in range(self._reg.rowCount()))))
         # Open on the deck that does best against this field, once.
         # ...unless the runner-up's range overlaps it: then the order is not a finding.
         if rows and getattr(self, "_auto_pick", False) and ok(rows[0][2]):
@@ -1057,12 +1067,34 @@ def tested_text(tc) -> tuple:
     return short, tip
 
 
-def coverage_text(cov) -> str:
-    """"3 of 11 decks - 25% of the field" / "none of 11 decks"."""
+PREPARED_SHARE = 0.30   # complete plans against this much of the field = "prepared"
+TESTED_SHARE = 0.10     # paper / MTGO matches against this much of the field = "tested"
+
+
+def deck_status(plans_cov, tested) -> str:
+    """Plain words for where a candidate deck stands (ChatGPT check 14): plans are
+    preparation, matches are testing, and neither says the deck is the best one."""
+    p = (plans_cov or (0, 0, 0.0))[2]
+    t = tested[2] if tested else 0.0
+    prep = "prepared" if p >= PREPARED_SHARE else "partly prepared" if p > 0 else "unprepared"
+    return f"{prep}, {'tested' if t >= TESTED_SHARE else 'untested'}"
+
+
+def top_untested(tested, n: int = 3) -> str:
+    """"Izzet Affinity 10%, Boros Energy 9%, Eldrazi Tron 9%": the biggest field decks
+    (5% or more) this deck has no paper or MTGO match against since the ban."""
+    open_ = sorted((tested[3] if tested else []), key=lambda t: -t[1])[:n]
+    return ", ".join(f"{a} {sh:.0%}" for a, sh in open_)
+
+
+def coverage_text(cov, paper: bool = False) -> str:
+    """"3 of 11 decks - 25% of the field" / "none of 11 decks". `paper`: the field
+    shown is posted paper decklists (top finishers), so say that, not "the field"."""
     n, of, share = cov
     if not of:
         return "\u2014"
-    return f"none of {of} decks" if not n else f"{n} of {of} decks \u00b7 {share:.0%} of the field"
+    what = "published paper lists" if paper else "the field"
+    return f"none of {of} decks" if not n else f"{n} of {of} decks \u00b7 {share:.0%} of {what}"
 
 
 def _plan_complete(plan: dict) -> bool:
