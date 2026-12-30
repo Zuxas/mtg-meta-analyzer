@@ -666,6 +666,11 @@ class MatchLogTab(QWidget):
         same_event = [m for m in matches
                       if (m.get("event_name") or "").strip() == event_name]
         rounds_played = len(same_event)
+        # A ladder queue imported from Arena is not an event: no round numbers, and
+        # more matches than any tournament has rounds. No record-vs-cut line for it.
+        if rounds_played > 15 or not any(m.get("round") for m in same_event):
+            self._event_banner.setVisible(False)
+            return
         wins = sum(1 for m in same_event if (m.get("result") or "").lower() == "win")
         losses = sum(1 for m in same_event if (m.get("result") or "").lower() == "loss")
         draws = sum(1 for m in same_event if (m.get("result") or "").lower() == "draw")

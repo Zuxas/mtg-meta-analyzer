@@ -69,10 +69,11 @@ def distinguishing_cards(members, others, top: int = 5, min_gap: float = 1.0) ->
     return sorted(rows, key=lambda r: (-abs(r[1] - r[2]), r[0]))[:top]
 
 
-def archetype_lists(con, format_name: str, archetype: str, since) -> list:
-    """Every list of `archetype` dated `since` (a date) or later, with its cards:
-    [{"id", "player", "placement", "event", "event_date", "online", "main": {card: n},
-      "side": [[n, card]]}]. Same stored-name and date handling as the gauntlet."""
+def archetype_lists(con, format_name: str, archetype: str, since, until=None) -> list:
+    """Every list of `archetype` dated `since` (a date) or later (and up to `until`),
+    with its cards:
+    [{"id", "player", "placement", "event", "event_date", "url", "online",
+      "main": {card: n}, "side": [[n, card]]}]. Same stored-name and date handling as the gauntlet."""
     from analysis.gauntlet import SQL_NORM_DATE, stored_names
     d = SQL_NORM_DATE.format(col="e.date")
     stored = sorted(stored_names(con, format_name).get(archetype.casefold(), []))
@@ -82,12 +83,13 @@ def archetype_lists(con, format_name: str, archetype: str, since) -> list:
     rows = con.execute(
         f"SELECT d.id, d.player, d.placement, e.name, {d} AS dt, "
         f"(COALESCE(e.event_type, '') LIKE 'mtgo%' OR lower(e.name) LIKE '%mtgo%' "
-        f" OR lower(e.name) LIKE '%magic online%') AS online "
+        f" OR lower(e.name) LIKE '%magic online%') AS online, COALESCE(d.url, e.url) "
         f"FROM decks d JOIN events e ON e.id = d.event_id "
-        f"WHERE lower(e.format) = ? AND d.archetype IN ({marks}) AND {d} >= ?",
-        [format_name.lower(), *stored, since.isoformat()]).fetchall()
+        f"WHERE lower(e.format) = ? AND d.archetype IN ({marks}) AND {d} >= ? AND {d} <= ?",
+        [format_name.lower(), *stored, since.isoformat(),
+         until.isoformat() if until else "9999-12-31"]).fetchall()
     out = {r[0]: {"id": r[0], "player": r[1], "placement": r[2], "event": r[3], "event_date": r[4],
-                  "online": bool(r[5]), "main": {}, "side": []} for r in rows}
+                  "online": bool(r[5]), "url": r[6], "main": {}, "side": []} for r in rows}
     ids = list(out)
     for i in range(0, len(ids), 500):
         chunk = ids[i:i + 500]
