@@ -1258,12 +1258,14 @@ class HeatmapTab(QWidget):
                 overall_wr = total_w / total_n
                 pct = round(overall_wr * 100)
                 item = QTableWidgetItem(f"{pct}%")
-                item.setBackground(_wr_bg(overall_wr))
-                item.setForeground(_heatmap_fg(overall_wr))
+                o_neutral = theme.matchup_cell_neutral(overall_wr, total_n)
+                item.setBackground(QColor(*theme.NEUTRAL_CELL) if o_neutral else _wr_bg(overall_wr))
+                item.setForeground(QColor(208, 212, 224) if o_neutral else _heatmap_fg(overall_wr))
                 bold = QFont(); bold.setBold(True); item.setFont(bold)
                 item.setToolTip(
                     f"{arch_a}\nOverall WR: {pct}% (weighted by sample size)\n"
                     f"Total matches: n={total_n:,}"
+                    + ("\nThe range around it includes 50%: shown grey." if o_neutral else "")
                 )
             else:
                 item = QTableWidgetItem("\u2014")

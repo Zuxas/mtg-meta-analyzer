@@ -12,8 +12,10 @@ def test_common_bad_unplanned_matchup_comes_first():
     order = sorted(rows, key=_priority, reverse=True)
     assert order[0] is rows[1]            # 15% of field, 44%, no plan, never played
     assert order.index(rows[2]) > order.index(rows[3]) or _priority(rows[2]) < _priority(rows[1])
-    assert _why(rows[1]) == "15% of field \u00b7 bad matchup \u00b7 no plan \u00b7 never played"
-    assert _why(rows[2]) == "15% of field \u00b7 bad matchup"
+    # 44% over 200 matches: the range still reaches 50%, so "likely" (2026-12-29)
+    assert _why(rows[1]) == "15% of field \u00b7 likely bad matchup \u00b7 no plan \u00b7 never played"
+    assert _why(rows[2]) == "15% of field \u00b7 likely bad matchup"
+    assert _why(_row(0.15, 0.40, plan=True, mine=12, n=400)) == "15% of field \u00b7 bad matchup"
 
 
 def test_range_narrows_with_matches_and_is_wide_open_without():
