@@ -67,3 +67,15 @@ def test_builds_html_names_each_build_and_what_is_left_out():
     assert "Ordered by paper" not in builds_html("Boros Energy", a + odd, "x", paper_first=True)   # one build
     pf2 = builds_html("Eldrazi Tron", a + b2 + odd, "x", paper_first=True)     # the odd list is paper
     assert "7% of lists (1 of the 11 paper lists) fit neither" in pf2
+    assert "not settled" not in pf2 and "Most central paper list" not in pf2
+    # most paper lists fit no build: say so, and show the paper list nearest the others
+    stray = [full(400 + i, False, **{f"Odd{i}": 20, "Plains": 0}) for i in range(7)]
+    un = builds_html("Eldrazi Tron", a + b + stray, "x", paper_first=True, skipped=1)
+    assert "(21 lists; 1 incomplete list left out)" in un
+    assert "Paper lists of Eldrazi Tron are not settled: 7 of the 11 fit no build below" in un
+    assert "Most central paper list</b> (4 of the 11 paper lists" in un and "Ordered by paper" not in un
+
+
+def test_complete_drops_partial_lists():
+    from analysis.variants import complete
+    assert complete([{"main": {"A": 60}}, {"main": {"A": 12}}]) == [{"main": {"A": 60}}]

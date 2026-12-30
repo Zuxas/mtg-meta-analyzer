@@ -99,4 +99,10 @@ def archetype_lists(con, format_name: str, archetype: str, since) -> list:
                 out[deck_id]["side"].append([q, name])
             else:
                 out[deck_id]["main"][name] = out[deck_id]["main"].get(name, 0) + q
-    return [x for x in out.values() if sum(x["main"].values()) >= 40]
+    return list(out.values())
+
+
+def complete(lists, min_main: int = 40) -> list:
+    """The lists with a whole maindeck stored; a partial list would look like a
+    different build."""
+    return [x for x in lists if sum(x["main"].values()) >= min_main]
