@@ -888,14 +888,24 @@ class SearchTab(QWidget):
         v.addLayout(dl_row)
 
         # Matchup table
-        self._vsf_table = QTableWidget(0, 5)
+        self._vsf_table = QTableWidget(0, 7)
         self._vsf_table.setHorizontalHeaderLabels(
-            ["Opponent Archetype", "Placed Higher", "Reads As", "Confidence", "Shared Events"]
+            ["Opponent Archetype", "Placed Higher", "Reads As", "Confidence", "Shared Events",
+             "Match WR", "Matches"]
         )
         hh = self._vsf_table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i in range(1, 5):
+        for i in range(1, 7):
             hh.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        # matches actually played come first on screen; the placings columns follow
+        hh.moveSection(5, 1)
+        hh.moveSection(6, 2)
+        # "Reads As" (Favored / Unfavored from placings) contradicted the match win rate
+        # beside it on a third of the rows (Amulet Titan: 58% of 161 matches, "Unfavored").
+        self._vsf_table.setColumnHidden(2, True)
+        self._vsf_table.horizontalHeaderItem(5).setToolTip(
+            "Your archetype's win rate in matches actually played against this deck\n"
+            "(tournament results, or the MTGDecks table where there are none). All dates on file.")
         self._vsf_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._vsf_table.setAlternatingRowColors(True)
         self._vsf_table.verticalHeader().setVisible(False)
@@ -1016,7 +1026,15 @@ class SearchTab(QWidget):
         def _do():
             from analysis.win_rates import get_archetype_matchups
             # 1 shared event gave 300 rows of "100% Favored": ask for at least 3
-            return get_archetype_matchups(archetype, format_name=fmt, min_shared_events=3)
+            rows = get_archetype_matchups(archetype, format_name=fmt, min_shared_events=3)
+            try:        # matches actually played, the same pooled table the Prep Checklist uses
+                from gui.tabs.prep_checklist import matchup_table, matchup_vs
+                table = matchup_table(fmt)
+                for m in rows:
+                    m["match_wr"], m["match_n"] = matchup_vs(table, archetype, m["opponent"])
+            except Exception:
+                pass
+            return rows
 
         def _show(matchups):
             self._vsf_table.setSortingEnabled(False)
@@ -1048,9 +1066,18 @@ class SearchTab(QWidget):
                 self._vsf_table.setItem(r, 3, conf_item)
 
                 self._vsf_table.setItem(r, 4, _NumItem(str(se)))
+                mwr, mn = m.get("match_wr"), int(m.get("match_n") or 0)
+                mw_item = _NumItem(f"{mwr*100:.0f}%" if mwr is not None and mn else "\u2014")
+                if mwr is not None and mn >= 20:
+                    mw_item.setForeground(theme.winrate_fg(mwr))
+                elif mn:
+                    mw_item.setForeground(QColor(theme.TEXT_DIM))
+                    mw_item.setToolTip(f"Only {mn} matches: too few to lean on.")
+                self._vsf_table.setItem(r, 5, mw_item)
+                self._vsf_table.setItem(r, 6, _NumItem(str(mn)))
 
             self._vsf_table.setSortingEnabled(True)
-            self._vsf_table.sortByColumn(4, Qt.SortOrder.DescendingOrder)     # most evidence first
+            self._vsf_table.sortByColumn(6, Qt.SortOrder.DescendingOrder)     # most matches played first
             if matchups:
                 self._vsf_stack.setCurrentIndex(0)
             else:
