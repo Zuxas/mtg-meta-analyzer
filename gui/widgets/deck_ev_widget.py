@@ -164,11 +164,22 @@ class DeckEvWidget(QWidget):
         # Observed (paper/Untapped) share of the whole expected field: mirrors
         # and decks under the field floor are not counted as data (#70).
         has_data = r.get("observed_share", 0.0) * 100
-        self._head_lbl.setText(f"Field-weighted WR: {wr_pct:.1f}%  ·  "
+        try:        # same rough range the Prep Checklist shows; colour only a clear result
+            from gui.tabs.prep_checklist import ev_range
+            half = ev_range(r) * 100
+        except Exception:
+            half = None
+        rng = f" +/-{half:.0f}" if half is not None else ""
+        self._head_lbl.setText(f"Expected win rate vs this field: {wr_pct:.0f}%{rng}   |   "
                                f"{has_data:.0f}% of field has matchup data")
+        clear = half is None or abs(wr_pct - 50) > half
         self._head_lbl.setStyleSheet(
-            f"color: {_wr_color(r['field_weighted_wr']).name()};"
+            f"color: {_wr_color(r['field_weighted_wr']).name() if clear else theme.TEXT};"
         )
+        self._head_lbl.setToolTip(
+            "Each matchup's win rate weighted by how much of the field that deck is. "
+            "The +/- is a rough range from the match counts behind each number; "
+            "when it reaches 50% the deck is not clearly ahead or behind.")
 
         cov = r["field_total_share"] * 100
         low = r["low_confidence_share"] * 100
@@ -181,7 +192,7 @@ class DeckEvWidget(QWidget):
         self._sub_lbl.setText(
             f"{r['deck_archetype']}  ·  "
             f"covers {cov:.0f}% of expected field  ·  "
-            f"<span style='color:{theme.WARN};'>{low:.0f}% low-confidence (n<20)</span>  ·  "
+            f"<span style='color:{theme.WARN};'>{low:.0f}% from under 20 matches</span>  ·  "
             f"{r.get('guess_share', 0.0) * 100:.0f}% of the estimate has no matchup data (50% baseline)  ·  "
             f"{len(r['rows'])} matchups in field{field_txt}{g1_txt}{math_txt}"
         )
