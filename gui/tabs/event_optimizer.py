@@ -841,10 +841,13 @@ class EventWidget(QWidget):
 
             # Say where the number comes from (#74): real head-to-head
             # matches, or the strength-ratio estimate (marked with ~).
-            real = m.get("wr_source") == "real"
+            src = m.get("wr_source")
+            real = src in ("real", "real_all")
             g1_item = _item(f"{g1_wr*100:.0f}% ({m.get('wr_n') or 0})" if real else f"~{g1_wr*100:.0f}%", g1_color)
             g1_item.setToolTip(
-                f"From {m.get('wr_n', 0)} real matches between these decks, shrunk toward 50%."
+                (f"From {m.get('wr_n', 0)} real matches between these decks, shrunk toward 50%."
+                 + (" None fall inside the chosen window, so this uses all dates on file."
+                    if src == "real_all" else ""))
                 if real else
                 "Estimate: no real matches between these decks in this window, "
                 "so this is the ratio of each deck's overall strength.")

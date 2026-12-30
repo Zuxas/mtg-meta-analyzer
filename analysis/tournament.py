@@ -398,18 +398,29 @@ def rcq_equity(
     # cannot express a deck being good against one opponent and bad against
     # another; against real Modern results it was no better than answering
     # 50% every time.
-    real = {}
-    for a, row in (get_real_matchup_winrates(format_name, since=since) or {}).items():
-        for b, r in row.items():
-            real[(_key(a), _key(b))] = (r["wins"], r["losses"])
-            real[(_key(b), _key(a))] = (r["losses"], r["wins"])
+    def _pairs(table) -> dict:
+        out = {}
+        for a, row in (table or {}).items():
+            for b, r in row.items():
+                out[(_key(a), _key(b))] = (r["wins"], r["losses"])
+                out[(_key(b), _key(a))] = (r["losses"], r["wins"])
+        return out
+
+    real = _pairs(get_real_matchup_winrates(format_name, since=since))
+    # A short window can hold no matches at all (Modern, last 8 weeks, 2026-12-29:
+    # none), which sent every pairing to the strength estimate while the Prep
+    # Checklist showed real results for the same deck. Real results from all dates
+    # come before a guess; the row says which it was.
+    real_all = _pairs(get_real_matchup_winrates(format_name)) if since is not None else {}
 
     def _matchup(opp: str):
         """(win rate, source, decided matches). Real results are shrunk toward
         50% by REAL_PRIOR pseudo-matches so a small sample cannot swing it."""
-        w, l = real.get((_key(my_archetype), _key(opp)), (0, 0))
-        if w + l:
-            return (w + REAL_PRIOR / 2) / (w + l + REAL_PRIOR), "real", w + l
+        pair = (_key(my_archetype), _key(opp))
+        for table, source in ((real, "real"), (real_all, "real_all")):
+            w, l = table.get(pair, (0, 0))
+            if w + l:
+                return (w + REAL_PRIOR / 2) / (w + l + REAL_PRIOR), source, w + l
         return _elo_matchup(my_wr, _wr(opp)), "estimate", 0
 
     my_wr     = _wr(my_archetype)
@@ -451,7 +462,7 @@ def rcq_equity(
             "frac":       round(frac, 3),
             "exp_rounds": round(rounds * frac, 2),
             "matchup_wr": round(mu_wr, 3),
-            "wr_source":  source,     # "real" (head-to-head matches) or "estimate"
+            "wr_source":  source,     # "real" (matches in the window), "real_all" (all dates), "estimate"
             "wr_n":       n,
             "g1_wr":      round(mu_wr, 3),
             "g23_wr":     round(g23_wr, 3),

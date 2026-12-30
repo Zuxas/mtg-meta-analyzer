@@ -60,3 +60,15 @@ def test_small_samples_are_shrunk_hard():
     _seed_matches([("Rock", "Scissors", 20, 0)])               # 20-0 is not a 100% matchup
     out = T.rcq_equity("Rock", {"Scissors": 10}, "modern")
     assert out["matchups"][0]["matchup_wr"] == 0.75
+
+
+def test_all_dates_results_come_before_the_estimate():
+    """A window with no matches sent every pairing to the estimate while the Prep
+    Checklist showed real results for the same deck (2026-12-29)."""
+    _seed_matches([("Rock", "Scissors", 70, 30)])              # played 3 days ago
+    tomorrow = datetime.now() + timedelta(days=1)              # a window that holds none of them
+    out = T.rcq_equity("Rock", {"Scissors": 10, "Unknown Brew": 10}, "modern", since=tomorrow)
+    by = {m["archetype"]: m for m in out["matchups"]}
+    assert by["Scissors"]["wr_source"] == "real_all" and by["Scissors"]["wr_n"] == 100
+    assert 0.62 < by["Scissors"]["matchup_wr"] < 0.70
+    assert by["Unknown Brew"]["wr_source"] == "estimate"
