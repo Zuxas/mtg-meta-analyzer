@@ -179,7 +179,10 @@ class PrepChecklistTab(QWidget):
             "Your archetype against theirs: win rate (matches), from real tournament results; '(MTGDecks)' = that site's table instead.\n"
             "All real results on file, and the MTGDecks table where there are none.\n"
             "Not limited to the timeframe or to paper / online.")
-        self._table.horizontalHeaderItem(1).setToolTip("Share of the last 4 weeks, in the scope chosen on the Dashboard.")
+        self._table.horizontalHeaderItem(1).setToolTip(
+            "Share of the decklists since the newest ban (or the last 4 weeks), in the field named above the table.\n"
+            "Posted lists are top finishers, not whole fields: this is a share of the decks that PLACED,\n"
+            "which runs a little high for decks that win and low for decks that are played and lose.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for c in range(1, 8):
@@ -425,6 +428,9 @@ class PrepChecklistTab(QWidget):
                                                       since=r["ban_ev"]["date"]).values()
                             r["own_since"] = (sum(m["wins"] for m in since),
                                               sum(m["losses"] for m in since))
+                            from db.match_log import get_matches
+                            r["env"] = env_note(env_split(get_matches(
+                                format_name=fmt, my_deck=arch, since=r["ban_ev"]["date"], limit=2000)), fmt)
                     except Exception:
                         pass
                 except Exception:
@@ -492,7 +498,12 @@ class PrepChecklistTab(QWidget):
                 plans.setToolTip("Opposing decks in the field shown below for which this deck has a complete\n"
                                  "sideboard plan (as many cards out as in), and the share of the whole field they are.")
                 ws, ls = r.get("own_since") or (0, 0)
-                since = QTableWidgetItem(f"{ws + ls}  ({ws}-{ls})" if ws + ls else "none")
+                note, env_tip = r.get("env") or ("", "")
+                since = QTableWidgetItem((f"{ws + ls}  ({ws}-{ls})" + (f"  {note}" if note else ""))
+                                         if ws + ls else "none")
+                since.setToolTip(env_tip)
+                if note:        # not the environment the event is played in
+                    since.setForeground(QColor(theme.TEXT_DIM))
                 bench = QTableWidgetItem(
                     (e.text() if ok(r) else "not enough data")
                     + (f"   worst: {bad['opponent']} {bad['post_board_wr']:.0%}" if bad else ""))
@@ -821,6 +832,53 @@ def sideboard_use_html(use: dict, deck_name: str = "") -> str:
                    + ", ".join(f"{a} {sh:.0%}" for a, sh in use["no_plan"]) + "</p>")
     out.append(f"<p style='color:{dim}'>Pick a row on the left for that opponent's plan and current lists.</p>")
     return "".join(out)
+
+
+_ENV_LABELS = {"ranked-bo3": "Arena ranked Bo3", "ranked-bo1": "Arena ranked Bo1",
+               "unranked": "Arena unranked", "limited": "Arena limited", "other": "Arena other"}
+
+
+def match_env(source: str, event_name: str) -> str:
+    """Where a logged match was played: "Paper / manual", "MTGO", or the Arena queue
+    (same categories as the Match History tab)."""
+    source = (source or "").lower()
+    if source == "manual":
+        return "Paper / manual"
+    if source.startswith("mtgo"):
+        return "MTGO"
+    if source.startswith("mtga"):
+        from analysis.auto_save_deck import classify_event
+        return _ENV_LABELS.get(classify_event(event_name or ""), "Arena other")
+    return "Other"
+
+
+def env_split(matches) -> dict:
+    """{environment: (wins, losses)} for match_log rows, most matches first."""
+    out = {}
+    for m in matches or []:
+        env = match_env(m.get("source"), m.get("event_name"))
+        w, l = out.get(env, (0, 0))
+        out[env] = (w + (m.get("result") == "win"), l + (m.get("result") == "loss"))
+    return dict(sorted(out.items(), key=lambda kv: -sum(kv[1])))
+
+
+def env_note(split: dict, format_name: str = "") -> tuple:
+    """(short note for the cell, tooltip) about where a deck's matches were played.
+    The note is "" when any were paper; an RC is paper Bo3."""
+    if not split:
+        return "", ""
+    tip = "Where these were played: " + ", ".join(f"{e} {w}-{l}" for e, (w, l) in split.items()) + "."
+    if "Paper / manual" in split:
+        return "", tip
+    arena = [e for e in split if e.startswith("Arena")]
+    note = ("Arena Bo1 only" if arena and all(e == "Arena ranked Bo1" for e in split) else
+            "Arena only" if len(arena) == len(split) else
+            "MTGO only" if set(split) == {"MTGO"} else "online only")
+    tip += "\nNone on paper: an RC is paper best-of-three."
+    if arena and (format_name or "").lower() in ("modern", "legacy", "pauper", "vintage", "premodern"):
+        tip += (f"\nArena has no {format_name.capitalize()} queue: these matches are probably another "
+                "format filed under this one (a known import problem, waiting on the owner).")
+    return note, tip
 
 
 def plan_coverage(field, plans, my_archetype: str = "", norm=None) -> tuple:

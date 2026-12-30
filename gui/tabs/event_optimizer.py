@@ -561,7 +561,8 @@ class EventWidget(QWidget):
             self._field_note = (
                 f"Field loaded: PAPER events since the {venue['date']} ban, {venue['paper_lists']:,} lists "
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
-                "few). The Dashboard switch changes the field." if paper else "")
+                "few). Shares are of decks that placed: posted lists are top finishers. "
+                "The Dashboard switch changes the field." if paper else "")
             return field_lines(standings, player_ct)
 
         tf_label = theme.TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]

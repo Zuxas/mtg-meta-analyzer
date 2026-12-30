@@ -59,6 +59,38 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 58 (shipped):** "Your matches since the ban" names the environment when none were
+paper (`env_note`: "2 (0-2) Arena only" for Dimir Midrange, tooltip explains the Arena /
+Modern mis-filing); "decks that placed" wording. Pass 57 seen on screen. Check 11 items
+1, 2, 3, 5 done; item 4 (variants) designed below, not built.
+NOT yet seen in the app window: the "Arena only" note (25_ top table crop 200 270 2560 470).
+**ChatGPT check 12 (2026-12-30) -- smallest useful "variants" for a testing gauntlet:**
+ (a) Grouping: compare MAINDECK card counts; distance between two lists = half the sum of
+     absolute count differences (= number of card replacements). Pick the most central
+     actual list (lowest total distance to the rest), group the lists within FIVE
+     replacements of it, repeat on what is left. Sideboards kept apart.
+ (b) Show up to THREE variants, each with at least five lists and 10% of the archetype's
+     sample; show one when no second group qualifies; say what share of lists falls outside
+     the variants shown.
+ (c) Per variant: share of the sample, paper / online counts, the cards that distinguish
+     it, characteristic sideboard differences, and the actual central 75, ready to copy.
+ (d) Never build an averaged, synthetic list: only lists someone registered.
+Next, in order: (1) capture; read the 25_ top table. (2) Build check 12 as a pure module
+analysis/variants.py: `list_distance(a, b)` on {card: count} mainboards, `group_variants(
+lists, radius=5, min_lists=5, min_share=0.10, max_variants=3)` returning for each variant
+the central list's id, member ids, share, and `distinguishing_cards(variant, others)`
+(cards whose average count differs most from the rest); tests with made-up lists (two
+clear builds + noise). Then feed it: find how decklists are read today
+(analysis/gauntlet.py `representative_deck`, analysis/deck_analysis.py get_average_deck:
+which query returns per-deck mainboards for an archetype since a date) and print the
+result for Boros Energy, Eldrazi Tron and Izzet Affinity since the ban BEFORE wiring any
+UI -- check the groups look like real builds (e.g. Eldrazi Tron vs "Eldrazi Ramp" style
+splits) and time it (O(n^2) on 150 lists of ~20 distinct cards is fine). (3) Only then
+show it: in the Prep Checklist plan pane, under "What X is playing": "Builds: A 62% of 143
+lists (paper 40 / online 49) - with 4 Blood Moon, 2 Ranger-Captain; B 21% - ...; 17%
+fit neither", each with its central list (pilot, event, date) replacing the single
+representative list. Gauntlet tab export can follow later.
+
 **Pass 57 (shipped):** shares in `plan_coverage` / `sideboard_use` are of the whole field
 (passes 55-56 divided by the listed decks' total: 74% -> 45%, 61% -> 37%); paper sample
 shape on the field line + tooltip (`paper_sample_shape`: 73 events, median 4 lists, top

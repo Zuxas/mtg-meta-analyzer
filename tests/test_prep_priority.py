@@ -126,3 +126,23 @@ def test_overview_for_a_deck_with_no_plans_is_one_sentence():
     html = sideboard_use_html(use, "Dimir Midrange")
     assert "Dimir Midrange has no complete sideboard plan yet" in html
     assert "Duress" not in html and "Annul" not in html
+
+
+def test_where_own_matches_were_played():
+    from gui.tabs.prep_checklist import match_env, env_split, env_note
+    assert match_env("manual", "RCQ @ Store") == "Paper / manual"
+    assert match_env("mtgo_log", "MTGO Modern League") == "MTGO"
+    assert match_env("mtga_log", "Traditional_Ladder") == "Arena ranked Bo3"
+    assert match_env("mtga_log", "Ladder") == "Arena ranked Bo1"
+    rows = [{"source": "mtga_log", "event_name": "Traditional_Ladder", "result": "loss"},
+            {"source": "mtga_log", "event_name": "Traditional_Ladder", "result": "loss"}]
+    split = env_split(rows)
+    assert split == {"Arena ranked Bo3": (0, 2)}
+    note, tip = env_note(split, "modern")
+    assert note == "Arena only" and "Arena ranked Bo3 0-2" in tip and "no Modern queue" in tip
+    assert "no Standard queue" not in env_note(split, "standard")[1]
+    mixed = env_split(rows + [{"source": "manual", "event_name": "RCQ", "result": "win"}])
+    assert env_note(mixed, "modern")[0] == ""            # some paper: no warning note
+    assert env_note(env_split([{"source": "mtgo_log", "event_name": "x", "result": "win"}]))[0] == "MTGO only"
+    assert env_note(env_split([{"source": "mtga_log", "event_name": "Ladder", "result": "win"}]))[0] == "Arena Bo1 only"
+    assert env_note({}) == ("", "")
