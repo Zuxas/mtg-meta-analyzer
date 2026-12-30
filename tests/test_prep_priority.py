@@ -96,8 +96,8 @@ def test_plan_coverage_is_share_weighted_and_skips_the_mirror():
              {"opponent_archetype": "Eldrazi Tron", "play_in": ["A"], "play_out": []},   # a draft
              dict(full, opponent_archetype="A Deck Nobody Plays")]
     cov = plan_coverage(field, plans, "Dimir Midrange")
-    assert cov[:2] == (2, 3) and abs(cov[2] - 0.16 / 0.25) < 1e-9
-    assert coverage_text(cov) == "2 of 3 decks \u00b7 64% of that field"
+    assert cov[:2] == (2, 3) and abs(cov[2] - 0.16) < 1e-9          # of the whole field
+    assert coverage_text(cov) == "2 of 3 decks \u00b7 16% of the field"
     assert coverage_text(plan_coverage(field, [], "Dimir Midrange")) == "none of 3 decks"
     assert plan_coverage([], plans) == (0, 0, 0.0) and coverage_text((0, 0, 0.0)) == "\u2014"
 
@@ -113,8 +113,16 @@ def test_sideboard_use_counts_field_share_per_card():
              {"opponent_archetype": "Boros Energy", "play_in": ["Pest Control"], "play_out": []}]   # a draft
     use = sideboard_use(side, plans, field, "Esper Blink")
     assert [(c, q, n, round(sh, 2)) for c, q, n, sh in use["cards"]] == [
-        ("Consign to Memory", 3, 2, 0.5), ("High Noon", 2, 1, 0.2)]
+        ("Consign to Memory", 3, 2, 0.1), ("High Noon", 2, 1, 0.04)]
     assert use["unused"] == ["Pest Control"]
-    assert [(a, round(sh, 2)) for a, sh in use["no_plan"]] == [("Boros Energy", 0.5)]
+    assert [(a, round(sh, 2)) for a, sh in use["no_plan"]] == [("Boros Energy", 0.1)]
     empty = sideboard_use({}, [], [])
     assert empty == {"cards": [], "unused": [], "no_plan": []}
+
+
+def test_overview_for_a_deck_with_no_plans_is_one_sentence():
+    from gui.tabs.prep_checklist import sideboard_use, sideboard_use_html
+    use = sideboard_use({"Duress": 1, "Annul": 1}, [], [("Boros Energy", 0.1)], "Dimir Midrange")
+    html = sideboard_use_html(use, "Dimir Midrange")
+    assert "Dimir Midrange has no complete sideboard plan yet" in html
+    assert "Duress" not in html and "Annul" not in html

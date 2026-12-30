@@ -59,6 +59,33 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 57 (shipped):** shares in `plan_coverage` / `sideboard_use` are of the whole field
+(passes 55-56 divided by the listed decks' total: 74% -> 45%, 61% -> 37%); paper sample
+shape on the field line + tooltip (`paper_sample_shape`: 73 events, median 4 lists, top
+finishers only); one-sentence overview for a deck without plans; "<- Sideboard overview"
+link. Check 11 items 1, 2, 3 done; 4 (variants) and 5 (own results by version /
+environment) open.
+CAPTURE is now 41 screens: 24_ = Prep Checklist BEFORE a row is picked (pane crop
+1700 480 2560 900), 25_ = Prep Checklist with row 0 selected, 26_ = Event Optimizer, last
+two 39_X_DASH_modern_8w and 40_X_CHARTS_modern_8w; log ends "DONE 41/41".
+LESSON: "N% of the field" must be checked against the field share the same screen shows
+(Izzet Affinity 17% in the pane beside 10.0% in the table gave it away).
+A fact worth acting on: the paper "field" is top-3/top-4 finishers of 73 small events. The
+Event Optimizer's expected field and "Meta %" are therefore shares of decks that PLACED,
+which over-weights decks that win. Say so wherever a field share is used to size a field
+(Event Optimizer status line / note) -- one clause, not a paragraph.
+Next, in order: (1) capture; read 24_ (overview for the default deck: one sentence) and
+25_ (three lines above the table incl. "Sample: ...", "<- Sideboard overview" at the top
+of the pane). (2) The clause above in the Event Optimizer note. (3) Check 11 item 5: read
+gui/tabs/match_log.py + db/match_log.py for what breakdowns exist (deck variant timeline,
+format, event_name categories as in the Match History sub-tab) and show, in the Prep
+Checklist "Your matches since the ban" tooltip or a small line, the split by environment
+(paper / Arena Bo3 / Arena Bo1 / other) for the selected deck -- only if the data is
+already there (Arena event_name categories exist; do NOT touch the Arena format bug).
+(4) Check 11 item 4 (variants of each opposing archetype) is the big one: look at
+analysis/knn_classifier.py / deck_variants / Tech Choices before designing; ask ChatGPT
+for the smallest useful version if the design is not obvious.
+
 **Pass 56 (shipped):** plan pane shows "Is the sideboard earning its slots?" before an
 opponent is picked (`sideboard_use`). Check 11 items 2 and 3 done. Pass 55 seen on screen.
 NOT yet seen in the app window: the new pane -- the capture selects row 0 of the opponent

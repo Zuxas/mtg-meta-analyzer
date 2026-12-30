@@ -357,7 +357,7 @@ def _field_rows(format_name, event_type, since, until, include_archive):
     if hit and time.time() - hit[0] < 120:
         return hit[1]
     q = """
-        SELECT e.date, d.placement, e.event_type,
+        SELECT e.date, d.placement, e.event_type, e.id AS event_id,
                (SELECT MAX(d2.placement) FROM decks d2 WHERE d2.event_id = e.id) AS max_placement
         FROM decks d JOIN events e ON e.id = d.event_id
         WHERE 1=1

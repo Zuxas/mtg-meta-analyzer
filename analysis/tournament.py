@@ -496,6 +496,46 @@ def ban_venue_shares(format_name: str, max_age_days: int = 90) -> dict:
     return out
 
 
+def sample_shape(per_event) -> dict:
+    """How a pile of decklists is spread over events. `per_event` = [(lists from the
+    event, deepest placing recorded in it)]. {"events", "lists", "median" (lists per
+    event), "top3_share" (0-1: lists from the three largest events), "deepest"
+    (median deepest placing)}; {} for no events."""
+    rows = sorted(((int(n), int(mp or 0)) for n, mp in per_event or [] if n), reverse=True)
+    if not rows:
+        return {}
+    from statistics import median
+    total = sum(n for n, _ in rows)
+    return {"events": len(rows), "lists": total, "median": median(n for n, _ in rows),
+            "top3_share": sum(n for n, _ in rows[:3]) / total,
+            "deepest": median(mp for _, mp in rows)}
+
+
+def sample_shape_text(s: dict) -> tuple:
+    """(short, long) wording for a field line and its tooltip; ("", "") for {}."""
+    if not s:
+        return "", ""
+    short = f"{s['events']} events, median {s['median']:g} lists each"
+    long = (f"{s['lists']:,} lists from {s['events']} events: median {s['median']:g} lists per event; "
+            f"the three largest events are {s['top3_share']:.0%} of the lists.\n"
+            f"Lists are top finishers, not whole fields: the median event records placings down to "
+            f"{s['deepest']:g}. A share here is a share of the decks that placed.")
+    return short, long
+
+
+def paper_sample_shape(format_name: str) -> dict:
+    """sample_shape() of the paper decklists since the format's newest ban."""
+    from analysis.win_rates import _field_rows, _ban_floor
+    floor = _ban_floor(format_name)
+    if not floor:
+        return {}
+    ev = {}
+    for _d, r in _field_rows(format_name, "paper", floor, None, False):
+        n, mp = ev.get(r["event_id"], (0, 0))
+        ev[r["event_id"]] = (n + 1, max(mp, r["max_placement"] or 0))
+    return sample_shape(ev.values())
+
+
 def lead_with_paper(scope, v: dict, min_lists: int = 300) -> bool:
     """A prep screen should show the PAPER field first (an RC is a paper event) when
     the app is on "All events" and there are enough paper lists since the ban for a
@@ -511,12 +551,15 @@ def pooled_share(name: str, v: dict) -> float:
              + v["online"].get(key, 0.0) * v["online_lists"]) / tot) if tot else 0.0
 
 
-def field_line(scope, v: dict) -> str:
-    """Which field a prep screen is showing, in one line; "" without venue data."""
+def field_line(scope, v: dict, shape: str = "") -> str:
+    """Which field a prep screen is showing, in one line; "" without venue data.
+    `shape` = sample_shape_text()[0] for the paper lists, shown when paper leads."""
     if not v:
         return ""
     p, o = v["paper_lists"], v["online_lists"]
     switch = "Dashboard switch: All events / Paper / Online."
+    if shape and (scope == "paper" or lead_with_paper(scope, v)):
+        switch = f"Sample: {shape} (hover for more). " + switch
     if scope == "paper":
         return f"Field: paper events only, {p:,} lists since the {v['date']} ban. {switch}"
     if scope == "online":
