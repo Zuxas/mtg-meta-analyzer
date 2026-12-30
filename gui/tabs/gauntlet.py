@@ -119,6 +119,8 @@ class GauntletTab(QWidget):
         cancel_worker(self._worker)
         self._build_btn.setEnabled(False)
         self._status.setText("Building...")
+        if self._g is None:       # the line above the table is what a player reads first
+            self._summary.setText("Building the gauntlet from recent decklists (a few seconds)...")
         # The worker gets plain values only; it never touches widgets.
         self._worker = DataLoadWorker(build_gauntlet, self._params(include))
         self._worker.result.connect(self._on_built)

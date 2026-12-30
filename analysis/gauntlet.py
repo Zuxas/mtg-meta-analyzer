@@ -263,8 +263,9 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
         for e in entries:
             e["decklist"], w = representative_deck(con, format_name, e["archetype"],
                                                    since, today, today, allow_stale, names)
-            centre = central_deck(con, format_name, e["archetype"], since, today,
-                                  paper_first=not get_event_scope())
+            # a build needs 5 lists alike: do not read every list of a 2-list deck
+            centre = e["appearances"] >= 5 and central_deck(
+                con, format_name, e["archetype"], since, today, paper_first=not get_event_scope())
             if centre:      # enough lists to tell the usual build from one pilot's choices
                 e["decklist"], w = centre, ([] if centre["side"] else ["no sideboard recorded"])
             e["warnings"] += w

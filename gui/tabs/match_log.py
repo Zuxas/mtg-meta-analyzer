@@ -786,7 +786,7 @@ class MatchLogTab(QWidget):
         for ri, m in enumerate(matches):
             self._table.setItem(ri, 0, QTableWidgetItem(m.get("event_date", "")[:10]))
             self._table.setItem(ri, 1, QTableWidgetItem(m.get("event_name", "")))
-            rd_item = QTableWidgetItem(str(m.get("round", "")))
+            rd_item = QTableWidgetItem(str(m.get("round") or ""))    # ladder games have no round
             rd_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._table.setItem(ri, 2, rd_item)
             self._table.setItem(ri, 3, QTableWidgetItem(m.get("my_deck", "")))
