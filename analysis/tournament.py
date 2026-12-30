@@ -496,6 +496,38 @@ def ban_venue_shares(format_name: str, max_age_days: int = 90) -> dict:
     return out
 
 
+def lead_with_paper(scope, v: dict, min_lists: int = 300) -> bool:
+    """A prep screen should show the PAPER field first (an RC is a paper event) when
+    the app is on "All events" and there are enough paper lists since the ban for a
+    share to mean something (a 10% share over 300 lists is about +/-3.5)."""
+    return not scope and bool(v) and v.get("paper_lists", 0) >= min_lists
+
+
+def pooled_share(name: str, v: dict) -> float:
+    """A deck's share (0-1) of paper and online lists together, from venue_shares()."""
+    key = (name or "").strip().lower()
+    tot = v["paper_lists"] + v["online_lists"]
+    return ((v["paper"].get(key, 0.0) * v["paper_lists"]
+             + v["online"].get(key, 0.0) * v["online_lists"]) / tot) if tot else 0.0
+
+
+def field_line(scope, v: dict) -> str:
+    """Which field a prep screen is showing, in one line; "" without venue data."""
+    if not v:
+        return ""
+    p, o = v["paper_lists"], v["online_lists"]
+    switch = "Dashboard switch: All events / Paper / Online."
+    if scope == "paper":
+        return f"Field: paper events only, {p:,} lists since the {v['date']} ban. {switch}"
+    if scope == "online":
+        return f"Field: online events only, {o:,} lists since the {v['date']} ban. {switch}"
+    if lead_with_paper(scope, v):
+        return (f"Field: PAPER events since the {v['date']} ban, {p:,} lists (an RC is paper); "
+                f"all events ({p + o:,} lists) in brackets. {switch}")
+    return (f"Field: all events since the {v['date']} ban, {p + o:,} lists "
+            f"(paper {p:,}: too few to lead with). {switch}")
+
+
 def venue_gap_text(name: str, v: dict, min_gap: float = 2.0) -> str:
     """"paper 9.7" when a deck's paper share since the ban differs from its online
     share by `min_gap` points or more, else ""."""

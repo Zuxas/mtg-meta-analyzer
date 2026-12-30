@@ -55,3 +55,19 @@ def test_week_move_text():
     assert week_move_text("Ruby Storm", w) == ""            # under three points
     assert week_move_text("New Deck", w) == ""              # no since-ban share to compare
     assert week_move_text("Nobody", w) == "" and week_move_text("Eldrazi Tron", {}) == ""
+
+
+def test_paper_first_rules_and_field_line():
+    from analysis.tournament import lead_with_paper, pooled_share, field_line
+    v = {"paper": {"boros energy": 0.092, "domain zoo": 0.046}, "online": {"boros energy": 0.121, "domain zoo": 0.017},
+         "paper_lists": 391, "online_lists": 848, "date": "2026-11-30"}
+    assert lead_with_paper(None, v) and not lead_with_paper("online", v) and not lead_with_paper("paper", v)
+    assert not lead_with_paper(None, dict(v, paper_lists=120)) and not lead_with_paper(None, {})
+    assert round(pooled_share("Boros Energy", v) * 100, 1) == 11.2
+    assert round(pooled_share("Domain Zoo", v) * 100, 1) == 2.6
+    assert field_line(None, v).startswith("Field: PAPER events since the 2026-11-30 ban, 391 lists")
+    assert "1,239 lists" in field_line(None, v)
+    assert field_line("online", v).startswith("Field: online events only, 848 lists")
+    assert field_line("paper", v).startswith("Field: paper events only, 391 lists")
+    assert "too few to lead with" in field_line(None, dict(v, paper_lists=120))
+    assert field_line(None, {}) == ""
