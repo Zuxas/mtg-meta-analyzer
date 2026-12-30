@@ -750,7 +750,8 @@ def side_card_lines(cards, top: int = 10) -> list:
             for c in cards[:top]]
 
 
-def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bool = False) -> str:
+def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bool = False,
+                skipped: int = 0) -> str:
     """The builds of an opposing deck (analysis.variants), each with the list at its
     centre -- a deck someone registered, never an average. "" when the lists do not
     form even one build (too few), so the caller falls back to one recent list."""
@@ -781,8 +782,15 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
         on = sum(1 for m in v["members"] if m.get("online"))
         return f"{len(v['members'])} lists; paper {len(v['members']) - on} / online {on}"
 
-    parts = [f"<hr><h4 style='color:{theme.ACCENT}'>Builds of {opp} {window} ({out['total']} lists)</h4>"]
-    if by_paper:
+    left = paper_total - sum(paper(v["members"]) for v in vs)
+    unsettled = by_paper and left * 2 > paper_total
+    cut = f"; {skipped} incomplete list{'s' if skipped != 1 else ''} left out" if skipped else ""
+    parts = [f"<hr><h4 style='color:{theme.ACCENT}'>Builds of {opp} {window} ({out['total']} lists{cut})</h4>"]
+    if unsettled:
+        parts.append(f"<p style='color:{theme.WARN}'>Paper lists of {opp} are not settled: {left} of the "
+                     f"{paper_total} fit no build below. The builds are mostly the online picture; "
+                     "the most central paper list is at the end.</p>")
+    elif by_paper:
         parts.append(f"<p style='color:{dim}'>Ordered by paper lists ({paper_total} of the {out['total']} "
                      "are from paper events): an RC is a paper event.</p>")
     if len(vs) == 1:
@@ -803,13 +811,17 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
                          f"<span style='color:{dim}'>Average maindeck copies that set it apart: {tell}{side}</span></p>"
                          + deck_table(v["center"]))
     if out["outside"] >= 0.005:
-        left = paper_total - sum(paper(v["members"]) for v in vs)
         of_paper = f" ({left} of the {paper_total} paper lists)" if by_paper and left else ""
         parts.append(f"<p style='color:{dim}'>{out['outside']:.0%} of lists{of_paper} "
                      f"{'fit neither' if len(vs) == 2 else 'fit none of these' if len(vs) > 2 else 'are not this build'}"
                      f": more than {radius:g} maindeck cards from "
                      f"{'the list above' if len(vs) == 1 else 'every list above'}. "
                      "Each list shown is one somebody registered, not an average.</p>")
+    if unsettled:
+        pv = group_variants([m for m in lists if not m.get("online")], radius=radius,
+                            min_lists=1, min_share=0, max_variants=1)["variants"][0]
+        parts.append(f"<p><b>Most central paper list</b> ({len(pv['members'])} of the {paper_total} paper lists "
+                     f"are within {radius:g} maindeck cards of it)</p>" + deck_table(pv["center"]))
     return "".join(parts)
 
 
@@ -818,7 +830,7 @@ def _builds_for(fmt: str, opp: str) -> str:
     try:
         from datetime import date, timedelta
         from db.database import get_connection
-        from analysis.variants import archetype_lists
+        from analysis.variants import archetype_lists, complete
         since, window = date.today() - timedelta(weeks=8), "from the last 8 weeks"
         from analysis.tournament import newest_ban
         ban = newest_ban(fmt)
@@ -826,10 +838,12 @@ def _builds_for(fmt: str, opp: str) -> str:
             since = date.fromisoformat(ban[0]) + timedelta(days=1)
             window = f"since the {ban[0]} ban"
         with get_connection() as con:
-            lists = archetype_lists(con, fmt, opp, since)
+            every = archetype_lists(con, fmt, opp, since)
+        lists = complete(every)
         from analysis.win_rates import get_event_scope
         # the app is on "All events": lead with what paper players register
-        return builds_html(opp, lists, window, paper_first=not get_event_scope())
+        return builds_html(opp, lists, window, paper_first=not get_event_scope(),
+                           skipped=len(every) - len(lists))
     except Exception:
         return ""
 

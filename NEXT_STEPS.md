@@ -59,6 +59,16 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 61 (shipped):** builds block warns when most PAPER lists fit no build and shows
+the most central paper list at the end; heading states incomplete lists left out
+(`analysis.variants.complete`, `builds_html(skipped=)`). Items (a), (b) of the pass 60
+list done. Read My Decks > Match History: fine (large empty matchup table for a 2-match
+deck is the only wart). Next, in order: (1) Gauntlet tab: one deck per build instead of
+one per archetype, paper build first (representative_deck still picks the newest list;
+group_variants + complete give the centres); (2) read screens not looked at for many
+passes -- 16-21 Search, 32 Match Log, 38 Settings, 34 Guides -- and fix what a player
+would trip on; (3) Match History: shrink the matchup table to its rows.
+
 **Pass 60 (shipped):** builds block: ordered by paper lists when on "All events"
 (`builds_html(paper_first=)`), paper lists outside every build stated, sideboard cards
 that set each build apart. Pass 59 block SEEN on screen (reads fine). Items (b) and (d)
