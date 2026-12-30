@@ -71,3 +71,17 @@ def test_paper_first_rules_and_field_line():
     assert field_line("paper", v).startswith("Field: paper events only, 391 lists")
     assert "too few to lead with" in field_line(None, dict(v, paper_lists=120))
     assert field_line(None, {}) == ""
+
+
+def test_sample_shape():
+    from analysis.tournament import sample_shape, sample_shape_text, field_line
+    s = sample_shape([(4, 4), (8, 8), (16, 16), (4, 4), (32, 32), (0, 0)])
+    assert (s["events"], s["lists"], s["median"], s["deepest"]) == (5, 64, 8, 8)
+    assert abs(s["top3_share"] - 56 / 64) < 1e-9
+    short, long = sample_shape_text(s)
+    assert short == "5 events, median 8 lists each"
+    assert "the three largest events are 88% of the lists" in long and "top finishers" in long
+    assert sample_shape([]) == {} and sample_shape_text({}) == ("", "")
+    v = {"paper": {}, "online": {}, "paper_lists": 391, "online_lists": 848, "date": "2026-11-30"}
+    assert "Sample: 5 events, median 8 lists each" in field_line(None, v, short)
+    assert "Sample:" not in field_line("online", v, short)

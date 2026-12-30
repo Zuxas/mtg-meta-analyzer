@@ -199,6 +199,9 @@ class PrepChecklistTab(QWidget):
             f"border: 1px solid {theme.BORDER};"
         )
         self._plan_view.setPlainText("Pick a row to see its sideboard plan.")
+        self._plan_view.setOpenLinks(False)          # the "Sideboard overview" link is ours
+        self._plan_view.anchorClicked.connect(lambda _url: self._show_overview())
+        self._sb_use_html = ""
         splitter.addWidget(self._plan_view)
         splitter.setSizes([600, 320])
         lay.addWidget(splitter, 1)
@@ -282,6 +285,13 @@ class PrepChecklistTab(QWidget):
             except Exception:
                 venue = {}
             paper_first = lead_with_paper(scope, venue)
+            shape = ("", "")
+            if paper_first or scope == "paper":
+                try:
+                    from analysis.tournament import paper_sample_shape, sample_shape_text
+                    shape = sample_shape_text(paper_sample_shape(fmt))
+                except Exception:
+                    pass
             # paper first: the table is the paper top 12 (Domain Zoo is 4.6% of paper
             # and 1.7% online -- pooled, it does not make the list at all)
             standings = (recent_meta_standings(fmt, top=12, event_type="paper") if paper_first
@@ -350,7 +360,7 @@ class PrepChecklistTab(QWidget):
                     "p_since": ((ps.get("wins", 0), ps.get("losses", 0)) if ban_date else None),
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                     "pre_ban": pre_ban, "venue": venue, "week": week,
-                    "scope": scope, "paper_first": paper_first,
+                    "scope": scope, "paper_first": paper_first, "shape": shape,
                     "all_share": pooled_share(opp, venue) if paper_first else None,
                 })
             try:        # deck-wide: which sideboard cards the plans actually use
@@ -480,7 +490,7 @@ class PrepChecklistTab(QWidget):
             if stale:
                 plans = QTableWidgetItem(coverage_text(r.get("plans_cov") or (0, 0, 0.0)))
                 plans.setToolTip("Opposing decks in the field shown below for which this deck has a complete\n"
-                                 "sideboard plan (as many cards out as in), and the share of that field they are.")
+                                 "sideboard plan (as many cards out as in), and the share of the whole field they are.")
                 ws, ls = r.get("own_since") or (0, 0)
                 since = QTableWidgetItem(f"{ws + ls}  ({ws}-{ls})" if ws + ls else "none")
                 bench = QTableWidgetItem(
@@ -626,7 +636,9 @@ class PrepChecklistTab(QWidget):
                 gap_count += 1
 
         from analysis.tournament import field_line
-        fl = field_line(rows[0].get("scope"), rows[0].get("venue") or {}) if rows else ""
+        shape = (rows[0].get("shape") or ("", "")) if rows else ("", "")
+        fl = field_line(rows[0].get("scope"), rows[0].get("venue") or {}, shape[0]) if rows else ""
+        self._ban_lbl.setToolTip(shape[1])
         above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows)) if t)
         # nothing row-specific to say in any row: the column is dead width
         self._table.setColumnHidden(6, bool(rows) and not any(_why(r, common) for r in rows) and bool(common))
@@ -635,6 +647,18 @@ class PrepChecklistTab(QWidget):
         self._summary_lbl.setText(
             f"{ready_count} ready · {gap_count} gaps · {len(rows)} archetypes"
         )
+
+    def _show_overview(self):
+        """Back from one opponent to the deck-wide sideboard view."""
+        self._table.blockSignals(True)
+        self._table.clearSelection()
+        self._table.setCurrentCell(-1, -1)
+        self._table.blockSignals(False)
+        self._plan_view.setHtml(self._sb_use_html or "Pick a row to see its sideboard plan.")
+
+    def _back_link(self) -> str:
+        return (f"<p><a href='overview' style='color:{theme.ACCENT}'>&larr; Sideboard overview</a></p>"
+                if self._sb_use_html else "")
 
     def _on_row_changed(self, row: int, *_):
         if row < 0:
@@ -659,6 +683,7 @@ class PrepChecklistTab(QWidget):
         their_list = _opp_list_html(deck.get("format") or "", opp)
         if not match:
             self._plan_view.setHtml(
+                self._back_link() +
                 f"<h3 style='color:{theme.WARN}'>No sideboard plan for {opp}</h3>"
                 f"<p style='color:{theme.TEXT_DIM}'>Add one in the My Decks tab "
                 f"(select this deck → SB plans section).</p>"
@@ -666,7 +691,7 @@ class PrepChecklistTab(QWidget):
             )
             return
         html = _format_plan_html(match, opp)
-        self._plan_view.setHtml(html + their_list)
+        self._plan_view.setHtml(self._back_link() + html + their_list)
 
 
 def _varies_html(fmt: str, opp: str) -> str:
@@ -746,12 +771,12 @@ def sideboard_use(sideboard, plans, field, my_archetype: str = "", norm=None) ->
      most used first; "unused": cards no complete plan brings in; "no_plan":
      [(archetype, share)] opposing decks without a complete plan, biggest first}.
     `sideboard` = {card: copies}; `field` = [(archetype, share)]; the mirror is left
-    out and shares are of the remaining field. A card counts once per opposing deck
-    whichever of play / draw brings it in."""
+    out and shares are of the WHOLE field (the listed decks are only part of it). A
+    card counts once per opposing deck whichever of play / draw brings it in."""
     norm = norm or (lambda s: (s or "").strip().lower())
     mine = norm(my_archetype)
     rows = [(a, norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
-    tot = sum(sh for _, _, sh in rows) or 1.0
+    tot = 1.0
     by_opp = {norm(p.get("opponent_archetype")): p for p in plans or [] if _plan_complete(p)}
     used = {}
     no_plan = []
@@ -774,6 +799,13 @@ def sideboard_use_html(use: dict, deck_name: str = "") -> str:
     if not use or not (use["cards"] or use["unused"]):
         return ""
     dim = theme.TEXT_DIM
+    if not use["cards"]:        # no complete plan at all: fifteen card names would be noise
+        return (f"<h4 style='color:{theme.ACCENT}'>Is the sideboard earning its slots?</h4>"
+                f"<p style='color:{theme.WARN}'>{deck_name} has no complete sideboard plan yet.</p>"
+                f"<p style='color:{dim}'>Add plans in My Decks (select the deck, SB plans section). This pane "
+                "then shows how much of the field each sideboard card is brought in against, and which "
+                "cards no plan uses.</p>"
+                f"<p style='color:{dim}'>Pick a row on the left for that opponent's current lists.</p>")
     out = [f"<h4 style='color:{theme.ACCENT}'>Is the sideboard earning its slots?</h4>",
            f"<p style='color:{dim}'>{deck_name}: each sideboard card and how much of the field shown "
            "on the left your complete plans bring it in against.</p>"]
@@ -792,24 +824,23 @@ def sideboard_use_html(use: dict, deck_name: str = "") -> str:
 
 
 def plan_coverage(field, plans, my_archetype: str = "", norm=None) -> tuple:
-    """(decks with a complete plan, decks in the field, share of that field covered
-    0-1) for one saved deck. `field` = [(archetype, share)] as the opponent table
+    """(decks with a complete plan, decks listed, share of the WHOLE field those
+    planned-for decks are, 0-1) for one saved deck. `field` = [(archetype, share)] as the opponent table
     shows it; the deck's own archetype (the mirror) is left out, as it is there."""
     norm = norm or (lambda s: (s or "").strip().lower())
     mine = norm(my_archetype)
     done = {norm(p.get("opponent_archetype")) for p in plans or [] if _plan_complete(p)}
     rows = [(norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
-    tot = sum(sh for _, sh in rows)
     hit = [(a, sh) for a, sh in rows if a in done]
-    return len(hit), len(rows), (sum(sh for _, sh in hit) / tot if tot else 0.0)
+    return len(hit), len(rows), sum(sh for _, sh in hit)
 
 
 def coverage_text(cov) -> str:
-    """"3 of 11 decks - 41% of that field" / "none of 11 decks"."""
+    """"3 of 11 decks - 25% of the field" / "none of 11 decks"."""
     n, of, share = cov
     if not of:
         return "\u2014"
-    return f"none of {of} decks" if not n else f"{n} of {of} decks \u00b7 {share:.0%} of that field"
+    return f"none of {of} decks" if not n else f"{n} of {of} decks \u00b7 {share:.0%} of the field"
 
 
 def _plan_complete(plan: dict) -> bool:
