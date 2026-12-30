@@ -726,7 +726,7 @@ class PrepChecklistTab(QWidget):
              if norm_arch(p.get("opponent_archetype") or "").lower() == opp_norm),
             None,
         )
-        their_list = _opp_list_html(deck.get("format") or "", opp)
+        their_list = _opp_list_html(deck.get("format") or "", opp, has_plan=bool(match))
         if not match:
             self._plan_view.setHtml(
                 self._back_link() +
@@ -792,7 +792,7 @@ def side_card_lines(cards, top: int = 10) -> list:
 
 
 def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bool = False,
-                skipped: int = 0) -> str:
+                skipped: int = 0, plan_note: bool = False) -> str:
     """The builds of an opposing deck (analysis.variants), each with the list at its
     centre -- a deck someone registered, never an average. "" when the lists do not
     form even one build (too few), so the caller falls back to one recent list."""
@@ -827,6 +827,12 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
     unsettled = by_paper and left * 2 > paper_total
     cut = f"; {skipped} incomplete list{'s' if skipped != 1 else ''} left out" if skipped else ""
     parts = [f"<hr><h4 style='color:{theme.ACCENT}'>Builds of {opp} {window} ({out['total']} lists{cut})</h4>"]
+    if plan_note and len(vs) > 1:
+        # a plan is written against the archetype; these are different decks to board against
+        # (ChatGPT check 14). ponytail: a note only -- plans cannot name a build until the
+        # owner approves a column on saved sideboard plans.
+        parts.append(f"<p style='color:{theme.WARN}'>Your plan is for {opp} as a whole: it has not been "
+                     "checked against these builds. The cards that set each build apart are listed below.</p>")
     if unsettled:
         parts.append(f"<p style='color:{theme.WARN}'>Paper lists of {opp} are not settled: {left} of the "
                      f"{paper_total} fit no build below. The builds are mostly the online picture; "
@@ -866,7 +872,7 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
     return "".join(parts)
 
 
-def _builds_for(fmt: str, opp: str) -> str:
+def _builds_for(fmt: str, opp: str, has_plan: bool = False) -> str:
     """builds_html() from the database: lists since the newest ban, else 8 weeks."""
     try:
         from datetime import date, timedelta
@@ -884,15 +890,15 @@ def _builds_for(fmt: str, opp: str) -> str:
         from analysis.win_rates import get_event_scope
         # the app is on "All events": lead with what paper players register
         return builds_html(opp, lists, window, paper_first=not get_event_scope(),
-                           skipped=len(every) - len(lists))
+                           skipped=len(every) - len(lists), plan_note=has_plan)
     except Exception:
         return ""
 
 
-def _opp_list_html(fmt: str, opp: str) -> str:
+def _opp_list_html(fmt: str, opp: str, has_plan: bool = False) -> str:
     """The builds of the opposing deck, or one recent list when there are too few
     lists to group, to write the plan against."""
-    built = _builds_for(fmt, opp)
+    built = _builds_for(fmt, opp, has_plan)
     if built:
         return built + _varies_html(fmt, opp, short=True)
     try:
