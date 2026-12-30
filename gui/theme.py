@@ -426,6 +426,12 @@ def _build_stylesheet(heading: str) -> str:
         background: rgba(94, 181, 207, 0.15);
         color: {ACCENT_LT};
     }}
+    /* the same when the table does not have focus: without this Qt paints the
+       palette's solid highlight under pale text and the selected row is unreadable */
+    QTableWidget::item:selected:!active {{
+        background: rgba(94, 181, 207, 0.15);
+        color: {ACCENT_LT};
+    }}
     QHeaderView::section {{
         background: {INPUT};
         color: {TEXT_DIM};
