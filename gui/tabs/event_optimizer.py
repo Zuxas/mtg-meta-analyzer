@@ -271,6 +271,9 @@ class EventWidget(QWidget):
             "Sideboard guides on file for this pairing: up-arrow = written from\n"
             "your deck's side, down-arrow = from the opponent's side.\n"
             "'none' = no guide, so games 2-3 just reuse the game-1 number.")
+        self._table.horizontalHeaderItem(7).setToolTip(
+            "Favored / Unfavored: the range around the game-1 win rate is wholly\n"
+            "above / below 50%. Close: the range includes 50%. No data: an estimate.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for i in range(1, 8):
@@ -809,7 +812,10 @@ class EventWidget(QWidget):
             delta     = flip.get("delta", 0.0)
             flipped   = flip.get("flipped", False)
 
-            g1_color  = theme.WIN if g1_wr >= 0.52 else (theme.LOSS if g1_wr <= 0.48 else None)
+            # colour and verdict follow the range, not the middle number:
+            # 52% from 1,157 matches still reaches 50%
+            edge      = m.get("edge", "")
+            g1_color  = theme.WIN if edge == "ahead" else (theme.LOSS if edge == "behind" else None)
 
             if not has_data:
                 g23_txt   = "—"
@@ -841,12 +847,14 @@ class EventWidget(QWidget):
                 verdict, vc = "⚠ FLIP", theme.LOSS
             elif flipped and delta > 0:
                 verdict, vc = "↑ Flip+", theme.WIN
-            elif m["favored"]:
+            elif edge == "ahead":
                 verdict, vc = "Favored", theme.WIN
-            elif m["unfavored"]:
+            elif edge == "behind":
                 verdict, vc = "Unfavored", theme.LOSS
+            elif not m.get("wr_n"):
+                verdict, vc = "No data", theme.TEXT_DIM
             else:
-                verdict, vc = "Even", None
+                verdict, vc = "Close", None
 
             # Encounter probability
             enc = m.get("encounter", {})

@@ -121,7 +121,7 @@ class DeckEvWidget(QWidget):
         self._tbl.setAlternatingRowColors(False)
         hh = self._tbl.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for ci in range(1, 8):
+        for ci in range(1, 9):
             hh.setSectionResizeMode(ci, QHeaderView.ResizeMode.ResizeToContents)
         root.addWidget(self._tbl, 1)
 
