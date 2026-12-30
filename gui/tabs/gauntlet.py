@@ -247,7 +247,7 @@ class GauntletTab(QWidget):
         self._summary.setText(
             f"{g['format'].capitalize()} · {g['window']['since']} to {g['window']['until']} · "
             f"field share from {src} ({n}) · {sum(e['selected'] for e in g['entries'])} selected"
-            + (("\n" + self._size_note + " The shares below pool every event.")
+            + (("\n" + self._size_note + " The shares below count events of every size.")
                if getattr(self, "_size_note", "") else ""))
         self._status.setText("; ".join(g["warnings"]))
 

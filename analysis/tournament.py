@@ -675,10 +675,12 @@ def event_size_text(format_name: str) -> str:
                             for _d, r in _field_rows(format_name, "paper", floor, None, False))
     if not f:
         return ""
-    return (f"Larger paper events ({f['cut']}+ lists posted: {f['big_events']} events, {f['big_lists']} lists) "
-            "against smaller ones: "
+    # Named for what is measured (posted lists), not "larger events": attendance is not
+    # on file, and 8 posted lists can also mean fuller reporting (ChatGPT check 16).
+    return (f"Paper events with {f['cut']}+ posted lists ({f['big_events']} events, {f['big_lists']} lists) "
+            "against the rest: "
             + ", ".join(f"{d} {b:.1f}% vs {s:.1f}%" for d, b, s in f["diffs"])
-            + ". An RC is a large event.")
+            + ". Posted lists stand in for event size (attendance is not on file); an RC is a large event.")
 
 
 def spread_text(name: str, sp: dict) -> str:
