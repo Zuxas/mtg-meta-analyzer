@@ -366,6 +366,7 @@ class PrepChecklistTab(QWidget):
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                     "pre_ban": pre_ban, "venue": venue, "week": week,
                     "scope": scope, "paper_first": paper_first, "shape": shape,
+                    "seats": any(x.get("_source") == "matches" for x in standings),
                     "spread": spread,
                     "all_share": pooled_share(opp, venue) if paper_first else None,
                 })
@@ -680,6 +681,9 @@ class PrepChecklistTab(QWidget):
         from analysis.tournament import field_line
         shape = (rows[0].get("shape") or ("", "")) if rows else ("", "")
         fl = field_line(rows[0].get("scope"), rows[0].get("venue") or {}, shape[0]) if rows else ""
+        if rows and rows[0].get("seats"):     # get_meta_standings fell back to the matches table
+            from analysis.tournament import SEATS_NOTE
+            fl = SEATS_NOTE
         self._ban_lbl.setToolTip(shape[1])
         above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows)) if t)
         # nothing row-specific to say in any row: the column is dead width

@@ -511,6 +511,10 @@ def from_matches(rows) -> bool:
     return any(r.get("_source") == "matches" for r in rows or [])
 
 
+SEATS_NOTE = ("Field: too few decklists in this window, so these shares are match seats from "
+              "tournament results (melee.gg), not posted lists, and are not split by paper / online.")
+
+
 def venue_window(v: dict) -> str:
     """"since the 2026-11-30 ban" / "in the last 28 days" for a venue_shares dict."""
     return v.get("window") or (f"since the {v['date']} ban" if v.get("date") else "recently")
