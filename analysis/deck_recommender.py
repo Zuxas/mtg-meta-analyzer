@@ -102,6 +102,28 @@ def recommend_deck(format_name: str = "standard", top: int = 10,
 
     recs.sort(key=lambda r: -r["score"])
 
+    # Unknown is not even: with most matchups defaulting to 50% the scores differ by
+    # noise, and a ranking would be made up. List the field instead.
+    known = sum(m.get("pairs_known", 0) for m in matchup_results.values()) // 2
+    pairs = len(standings) * (len(standings) - 1) // 2
+    if insufficient_evidence(known, pairs):
+        recs.sort(key=lambda r: -r["meta_share"])
+        for r in recs:
+            r["score"] = None
+            r["matchup_wr"] = None
+            r["verdict"] = "Not ranked: too few match results between these decks."
+        return {
+            "format": format_name,
+            "recommendations": recs,
+            "insufficient": True,
+            "meta_snapshot": (
+                f"Not enough evidence to rank decks: {known} of {pairs} matchups between these decks "
+                "have 10 or more recorded matches"
+                + (f" since the {ban_date} ban" if ban_date else f" in the last {weeks} weeks")
+                + f". Listed by how much each is played ({total_apps:,} decklists); "
+                "this is the field, not a recommendation."),
+        }
+
     return {
         "format": format_name,
         "recommendations": recs,
@@ -111,6 +133,12 @@ def recommend_deck(format_name: str = "standard", top: int = 10,
             "matchup counts as even, so this ranks mostly on placings and trend."
             if ban_date else f"Based on {weeks}-week meta ({total_apps:,} decks)"),
     }
+
+
+def insufficient_evidence(pairs_known: int, pairs: int) -> bool:
+    """True when under half of the matchups between the listed decks have real
+    results: the rest would count as 50%, and the ranking would be invented."""
+    return pairs > 0 and pairs_known * 2 < pairs
 
 
 def _get_matchup_scores(field: dict, format_name: str, since) -> dict:
@@ -133,6 +161,7 @@ def _get_matchup_scores(field: dict, format_name: str, since) -> dict:
             continue
 
         weighted_sum = 0.0
+        known = 0
         strengths = []
         weaknesses = []
 
@@ -151,6 +180,7 @@ def _get_matchup_scores(field: dict, format_name: str, since) -> dict:
                 mu = real[b][a]
                 wr = (1.0 - mu["win_rate"]) if b == arch else mu["win_rate"]
 
+            known += wr is not None
             if wr is None:
                 wr = 0.5  # no data, assume even
 
@@ -163,6 +193,7 @@ def _get_matchup_scores(field: dict, format_name: str, since) -> dict:
 
         results[arch] = {
             "weighted_win_rate": weighted_sum,
+            "pairs_known": known,
             "strengths": strengths,
             "weaknesses": weaknesses,
         }
