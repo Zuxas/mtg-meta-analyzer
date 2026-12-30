@@ -12,6 +12,22 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 
+import gc                                       # noqa: E402
+gc.disable()        # see _collect_on_the_main_thread
+
+
+@pytest.fixture(autouse=True)
+def _collect_on_the_main_thread():
+    """Cyclic garbage collection happens here, on the main thread, never in a
+    worker thread. A collection that started in a DataLoadWorker thread destroyed
+    Qt objects left by earlier tests off the GUI thread, and a LATER Qt test died
+    in processEvents with an access violation (about one run in four,
+    2026-12-30). See gui/main_thread_gc.py -- the app does the same."""
+    from gui.main_thread_gc import collect_if_due
+    collect_if_due()
+    yield
+
+
 @pytest.fixture(autouse=True)
 def _no_leaked_ui_state_saves():
     """Cancel any debounced UIState save left pending by a test.

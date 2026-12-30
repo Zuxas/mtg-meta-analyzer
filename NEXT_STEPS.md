@@ -59,6 +59,24 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 46 (shipped):** garbage collection moved to the GUI thread (`gui/main_thread_gc.py`,
+installed by MainWindow; conftest does the same) -- the cause of the flaky test crash and the
+likely cause of the app's no-traceback crashes. Evidence in the CHANGELOG entry. Pass 45's
+screen changes seen.
+Seen: a second capture run from the branch before merging -- 40/40 screens, nothing new in
+_cap.err, table counts unchanged, screens populated.
+Next, in order: (1) counts, capture, counts as usual. If the app ever misbehaves (memory,
+stalls), the switch is the one `main_thread_gc.install()` line in MainWindow.__init__. (2) Any code that calls
+gc.collect() or gc.enable() from a worker thread would undo the fix: none today (grep before
+adding). Threads that are not DataLoadWorker (threading.Thread in scrapers / MTGA watcher /
+UIState timers) are covered too, since automatic collection is off process-wide once the
+window exists -- but `run_fill_from_prefs.py` and other non-GUI entry points never install
+it and keep normal collection, which is correct there. (3) WIN RATE panel "Change" cell:
+"none since ban" on a straddling window (carried over). (4) Charts tab: tall empty band
+above the title (legend outside the axes), seen in 39_. (5) Scratch diagnostics kept in
+C:\mtg-shots: _gcplug.py (logs off-main-thread collections; `-p _gcplug` on the command
+line with PYTHONPATH=C:\mtg-shots), _qtflush.py.
+
 **Pass 45 (shipped):** Dashboard POPULAR "none since ban"; ban marker label inside the plot;
 pass-44 chart fix seen on screen (Dashboard and Charts tab). Capture now 40 screens
 (39_X_CHARTS_modern_8w is the new last one).
