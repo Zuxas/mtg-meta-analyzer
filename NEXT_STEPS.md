@@ -59,6 +59,31 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 53 (shipped):** Prep Checklist leads with the paper field when on "All events" and
+300+ paper lists since the ban (`lead_with_paper`, `field_line`, `pooled_share`); header
+"Historical benchmark (pre-ban results)"; "Why this high" hidden when empty. ChatGPT check
+10 fully done. Seen off-screen (C:\mtg-shots\_prep_probe.py prints the table); NOT yet seen
+in the app window (24_).
+Loose ends seen while doing it:
+ - "Since ban" (+3.3) and "(falling: 5.6 last 7 days)" are ALL-EVENTS figures beside a
+   paper share: either say "all events" in the header tooltip (done only in the cell
+   tooltips) or compute them for the shown field (`ban_share_shift` / `ban_week_shift`
+   take no event_type yet; 391 paper lists is thin for a 7-day slice -- probably keep
+   pooled and label it).
+ - The intro line under the title still says "most worth practising first: common, bad for
+   you, no sideboard plan, few of your own matches" -- "bad for you" is no longer true when
+   the matchup numbers are mostly pre-ban.
+ - The saved-decks table ("Your decks vs this field") uses the pooled field for "Field with
+   data" and "Worst common matchup" while the table below it is paper.
+ - Event Optimizer "Use Meta Distribution" fills the field from pooled standings: for an
+   RC it should offer / default to the paper field too (same `lead_with_paper` rule).
+ - Paper share in the cell (9.5%) comes from standings with min_appearances=2; the tooltip
+   (9.2%) from all lists: two numbers for one thing, 0.3 apart.
+Next, in order: (1) capture; read 24_. (2) The loose ends above, cheapest first (intro
+wording; tooltip / cell share from one source; header tooltips "all events"). (3) Event
+Optimizer field from the paper standings under the same rule, with the field line shown.
+(4) ChatGPT check 11 after that: same six-line format, ask for the next five.
+
 **Pass 52 (shipped):** "Since ban" cell shows last-7-day movers (`ban_week_shift`); Event
 Optimizer wording on mostly pre-ban evidence ("Historical matchup benchmark", "Historically
 favored", With SB column hidden, "Record that usually makes the cut"); sideboard lines

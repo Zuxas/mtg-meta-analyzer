@@ -267,7 +267,19 @@ class PrepChecklistTab(QWidget):
             from db.match_log import get_matchup_stats
             from db.saved_decks import get_sb_plans
 
-            standings = recent_meta_standings(fmt, top=12)
+            from analysis.win_rates import get_event_scope
+            from analysis.tournament import lead_with_paper, pooled_share
+            scope = get_event_scope()
+            try:        # an RC is paper: where the paper field differs from online
+                from analysis.tournament import ban_venue_shares
+                venue = ban_venue_shares(fmt)
+            except Exception:
+                venue = {}
+            paper_first = lead_with_paper(scope, venue)
+            # paper first: the table is the paper top 12 (Domain Zoo is 4.6% of paper
+            # and 1.7% online -- pooled, it does not make the list at all)
+            standings = (recent_meta_standings(fmt, top=12, event_type="paper") if paper_first
+                         else recent_meta_standings(fmt, top=12))
             try:        # read on this worker thread; shown when the table is filled
                 from analysis.tournament import ban_evidence_text
                 self._ban_text = ban_evidence_text(archetype, fmt)
@@ -292,11 +304,6 @@ class PrepChecklistTab(QWidget):
                 week = ban_week_shift(fmt)
             except Exception:
                 week = {}
-            try:        # an RC is paper: where the paper field differs from online
-                from analysis.tournament import ban_venue_shares
-                venue = ban_venue_shares(fmt)
-            except Exception:
-                venue = {}
             personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
             # the player's own record since the ban: the part of it that is the current format
             ban_date = (shift.get("_meta") or {}).get("date")
@@ -334,6 +341,8 @@ class PrepChecklistTab(QWidget):
                     "p_since": ((ps.get("wins", 0), ps.get("losses", 0)) if ban_date else None),
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
                     "pre_ban": pre_ban, "venue": venue, "week": week,
+                    "scope": scope, "paper_first": paper_first,
+                    "all_share": pooled_share(opp, venue) if paper_first else None,
                 })
             return sorted(rows, key=_priority, reverse=True)
 
@@ -392,7 +401,7 @@ class PrepChecklistTab(QWidget):
         from analysis.tournament import mostly_pre_ban
         stale = any(mostly_pre_ban(r.get("ban_ev")) for _, _, r in rows)
         self._reg.horizontalHeaderItem(1).setText(
-            "Win rate vs field (pre-ban results)" if stale else "Win rate vs field")
+            "Historical benchmark (pre-ban results)" if stale else "Win rate vs field")
         for ri, (did, name, r) in enumerate(rows):
             n = QTableWidgetItem(name)
             n.setData(Qt.ItemDataRole.UserRole, did)
@@ -460,7 +469,9 @@ class PrepChecklistTab(QWidget):
                 from analysis.tournament import venue_gap_text
                 key = r["opp"].strip().lower()
                 gap = venue_gap_text(r["opp"], v)
-                if gap:         # shown only where the paper field is a different field
+                if r.get("paper_first"):        # the paper share leads; pooled in brackets
+                    meta_item.setText(f"{meta_pct:.1f}% paper  ({(r.get('all_share') or 0) * 100:.1f} all)")
+                elif gap and not r.get("scope"):    # only where paper is a different field
                     meta_item.setText(f"{meta_pct:.1f}%  ({gap})")
                 meta_item.setToolTip(
                     f"Since the {v['date']} ban: paper {v['paper'].get(key, 0) * 100:.1f}% of "
@@ -548,7 +559,11 @@ class PrepChecklistTab(QWidget):
             elif ready == "GAP":
                 gap_count += 1
 
-        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), common_reasons_text(rows)) if t)
+        from analysis.tournament import field_line
+        fl = field_line(rows[0].get("scope"), rows[0].get("venue") or {}) if rows else ""
+        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows)) if t)
+        # nothing row-specific to say in any row: the column is dead width
+        self._table.setColumnHidden(6, bool(rows) and not any(_why(r, common) for r in rows) and bool(common))
         self._ban_lbl.setText(above)
         self._ban_lbl.setVisible(bool(above))
         self._summary_lbl.setText(
