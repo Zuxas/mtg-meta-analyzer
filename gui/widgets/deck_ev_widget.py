@@ -106,7 +106,7 @@ class DeckEvWidget(QWidget):
         self._tbl = QTableWidget(0, 9)
         self._tbl.setHorizontalHeaderLabels([
             "Opponent", "Field %", "Pre-board WR", "Post-board WR",
-            "Diff", "Source", "N", "Contrib", "Post-board to break even"
+            "Diff", "Source", "N", "Contrib", "Post-board need"
         ])
         self._tbl.horizontalHeaderItem(8).setToolTip(
             "How often you must win sideboarded GAMES for this matchup to be an even MATCH.\n"
