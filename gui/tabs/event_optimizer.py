@@ -563,6 +563,9 @@ class EventWidget(QWidget):
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
                 "few). Shares are of decks that placed: posted lists are top finishers. "
                 "The Dashboard switch changes the field." if paper else "")
+            if any(x.get("_source") == "matches" for x in standings):
+                from analysis.tournament import SEATS_NOTE   # matches-table fallback
+                self._field_note = SEATS_NOTE.replace("Field:", "Field loaded:", 1)
             return field_lines(standings, player_ct)
 
         tf_label = theme.TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
@@ -990,6 +993,8 @@ class EventWidget(QWidget):
             elif p1_plus >= 0.6 and m["favored"]:
                 enc_color = theme.WIN
 
+            if _stale:      # pre-ban history: no green / red, it is not a forecast
+                enc_color = g1_color = g23_color = None
             self._table.setItem(row, 0, _item(m["archetype"], align=Qt.AlignmentFlag.AlignLeft))
             self._table.setItem(row, 1, _item(m["count"]))
 
@@ -1015,6 +1020,7 @@ class EventWidget(QWidget):
             self._table.setItem(row, 6, _item(guide_txt, guide_color))
             if _stale and verdict in ("Favored", "Unfavored"):
                 verdict = "Historically " + verdict.lower()
+                vc = theme.TEXT_DIM
             self._table.setItem(row, 7, _item(verdict, vc))
 
         # Store result and render the full recommendations panel

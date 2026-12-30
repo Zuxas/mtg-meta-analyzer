@@ -105,6 +105,17 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 82 (shipped):** Event Optimizer seats note + no colour on pre-ban history; Pauper
+checked. Not yet seen in the app window: pass 76 plan-vs-builds note, pass 78 Standard
+venue text, pass 81/82 seats notes (need Pioneer + Paper scope), pass 82 uncoloured cells.
+Loose ends: Pauper Gauntlet row "Mono White Aggro" has no centre-of-build note (probably
+under 5 complete lists in the window: check `central_deck` returns None honestly);
+Prep Checklist "Matchup WR" 40% (5) for Rakdos Delirium is shown like the 400-match rows
+(dim it or mark small samples under ~20).
+Next, in order: (1) that small-sample marking in the Prep Checklist opponent table;
+(2) the Mono White Aggro check; (3) capture-and-read Dashboard 00_ / Charts for Modern
+(not read since pass 46) plus 26_ to confirm the uncoloured cells.
+
 **Pass 81 (shipped):** seats audit: only Pioneer paper falls back (scratch:
 C:\mtg-shots\_seats_look.py prints lists / SEATS per format and slice); Prep Checklist
 says so (`SEATS_NOTE`). Known and left: the seats rows carry raw melee labels ("Izzet",
