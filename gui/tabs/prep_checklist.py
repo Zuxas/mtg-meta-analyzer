@@ -306,6 +306,11 @@ class PrepChecklistTab(QWidget):
                 self._ban_text = ban_evidence_text(archetype, fmt)
             except Exception:
                 self._ban_text = ""
+            try:        # larger paper events against smaller ones (an RC is a large one)
+                from analysis.tournament import event_size_text
+                self._size_text = event_size_text(fmt)
+            except Exception:
+                self._size_text = ""
             try:        # mostly pre-ban results must not set the practice order
                 from analysis.tournament import ban_evidence, mostly_pre_ban
                 pre_ban = mostly_pre_ban(ban_evidence(archetype, fmt))
@@ -689,6 +694,8 @@ class PrepChecklistTab(QWidget):
         if rows and rows[0].get("seats"):     # get_meta_standings fell back to the matches table
             from analysis.tournament import SEATS_NOTE
             fl = SEATS_NOTE
+        elif rows and rows[0].get("paper_first") and getattr(self, "_size_text", ""):
+            fl += "\n" + self._size_text
         self._ban_lbl.setToolTip(shape[1])
         above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows)) if t)
         # nothing row-specific to say in any row: the column is dead width
