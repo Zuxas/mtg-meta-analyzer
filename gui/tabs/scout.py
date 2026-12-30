@@ -209,6 +209,9 @@ class ScoutTab(QWidget):
         n_finishes = len(rows)
         n_pilots = len(pilots)
         n_known = sum(1 for v in pilots if v.get("handle"))
+        # no handle on file for anyone: two empty "Handle" columns only take room
+        self._pilot_tbl.setColumnHidden(4, not n_known)
+        self._fin_tbl.setColumnHidden(6, not n_known)
 
         self._summary_lbl.setText(
             f"<b>{n_finishes}</b> top-{self._top.value()} finishes "
