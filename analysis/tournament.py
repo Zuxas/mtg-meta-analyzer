@@ -401,6 +401,22 @@ def matchup_edge(wr: float, n: int) -> str:
     return "ahead" if lo > 0.50 else ("behind" if hi < 0.50 else "")
 
 
+def matchup_verdict(wr: float, n: int) -> str:
+    """Word for a pairing: "Favored" / "Unfavored" when the 95% range clears 50%;
+    "Close" only when the whole range sits inside 44-56% (enough matches to say
+    it really is near even); "Unclear" when the range includes 50% but is wider
+    than that (a poorly sampled 61% may be lopsided: not the same as close);
+    "No data" with no matches."""
+    if not n:
+        return "No data"
+    edge = matchup_edge(wr, n)
+    if edge:
+        return "Favored" if edge == "ahead" else "Unfavored"
+    from analysis.wilson import wilson_bounds
+    lo, hi = wilson_bounds(round(wr * n), n)
+    return "Close" if lo >= 0.44 and hi <= 0.56 else "Unclear"
+
+
 def rcq_equity(
     my_archetype: str,
     field: dict,

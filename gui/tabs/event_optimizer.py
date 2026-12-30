@@ -265,15 +265,25 @@ class EventWidget(QWidget):
         rv.addWidget(QLabel("Matchup breakdown:"))
         self._table = QTableWidget(0, 8)
         self._table.setHorizontalHeaderLabels(
-            ["Archetype", "Count", "Encounter %", "G1 WR%", "G2/G3 WR%", "Exp. Rds", "Guides", "Verdict"]
+            ["Archetype", "Count", "Encounter %", "Match WR", "With SB (est.)", "Exp. Rds", "Guides", "Verdict"]
         )
         self._table.horizontalHeaderItem(6).setToolTip(
             "Sideboard guides on file for this pairing: up-arrow = written from\n"
             "your deck's side, down-arrow = from the opponent's side.\n"
             "'none' = no guide, so games 2-3 just reuse the game-1 number.")
+        self._table.horizontalHeaderItem(3).setToolTip(
+            "Win rate in recorded tournament MATCHES (best of three) between the two\n"
+            "decks, with the match count. ~ = an estimate, no matches on file.")
+        self._table.horizontalHeaderItem(4).setToolTip(
+            "A model, not a measurement: the match win rate shifted by how many\n"
+            "sideboard cards each side's guide brings in. Same as Match WR when\n"
+            "there is no guide for the pairing.")
         self._table.horizontalHeaderItem(7).setToolTip(
-            "Favored / Unfavored: the range around the game-1 win rate is wholly\n"
-            "above / below 50%. Close: the range includes 50%. No data: an estimate.")
+            "Favored / Unfavored: the range around the match win rate is wholly\n"
+            "above / below 50%.\n"
+            "Close: enough matches to say it is near even (range inside 44-56%).\n"
+            "Unclear: the range includes 50% but is wide -- it may still be lopsided.\n"
+            "No data: an estimate.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for i in range(1, 8):
@@ -743,7 +753,9 @@ class EventWidget(QWidget):
         }
         gc = grade_colors.get(grade, theme.TEXT)
 
-        self._grade_lbl.setText(grade)
+        # no letter when the range includes 50%: a "B" beside "No clear edge"
+        # claims a confidence the numbers do not have
+        self._grade_lbl.setText(grade if r.get("edge_clear", True) else "\u2013")
         self._grade_lbl.setStyleSheet(
             f"color: {gc}; font-size: 36px; font-weight: bold;"
         )
@@ -792,6 +804,11 @@ class EventWidget(QWidget):
                 f"after {day1_rds} rounds): {d2_prob*100:.1f}%"
             )
         self._top8_lbl.setText(top8_text)
+        self._top8_lbl.setToolTip(
+            "Chance of reaching the needed record if every round were an independent\n"
+            "match at the weighted win rate. No intentional draws, no tiebreakers, no\n"
+            "pairing by record (later rounds are against stronger records).\n"
+            "The range is the same sum at the low and high end of the win rate.")
 
         def _item(txt, color=None, align=Qt.AlignmentFlag.AlignCenter):
             it = QTableWidgetItem(str(txt))
@@ -853,10 +870,10 @@ class EventWidget(QWidget):
                 verdict, vc = "Unfavored", theme.LOSS
             elif str(m["archetype"]).strip().lower() == str(r["my_archetype"]).strip().lower():
                 verdict, vc = "Mirror", theme.TEXT_DIM
-            elif not m.get("wr_n"):
-                verdict, vc = "No data", theme.TEXT_DIM
             else:
-                verdict, vc = "Close", None
+                from analysis.tournament import matchup_verdict
+                verdict = matchup_verdict(m["matchup_wr"], m.get("wr_n") or 0)
+                vc = None if verdict == "Close" else theme.TEXT_DIM
 
             # Encounter probability
             enc = m.get("encounter", {})
@@ -965,12 +982,12 @@ class EventWidget(QWidget):
                 f'<th>Assessment</th></tr>'
             )
             _edge  = m.get("edge", "")
-            g1_ass = {"ahead": "Favored", "behind": "Unfavored"}.get(
-                _edge, "Close" if m.get("wr_n") else "No data (estimate)")
+            from analysis.tournament import matchup_verdict
+            g1_ass = matchup_verdict(g1, m.get("wr_n") or 0)
             g1_c   = theme.WIN if _edge == "ahead" else (theme.LOSS if _edge == "behind" else theme.HILITE)
             parts.append(
                 f'<tr>'
-                f'<td style="padding-right:20px; color:{theme.TEXT};">Game 1</td>'
+                f'<td style="padding-right:20px; color:{theme.TEXT};">Recorded matches</td>'
                 f'<td style="color:{g1_c}; padding-right:20px; font-weight:bold;">{g1*100:.0f}%</td>'
                 f'<td style="color:{g1_c};">{g1_ass}</td>'
                 f'</tr>'
