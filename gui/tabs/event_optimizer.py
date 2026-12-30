@@ -581,6 +581,14 @@ class EventWidget(QWidget):
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
                 "few). Shares are of decks that placed: posted lists are top finishers. "
                 "The Dashboard switch changes the field." if paper else "")
+            scope = get_event_scope()
+            if scope and not paper and standings:
+                # the Dashboard switch chose the venue: say so, and how many lists that is
+                n = standings[0].get("total_field")
+                self._field_note = (
+                    f"Field loaded from {scope.upper()} events only (the Dashboard switch), {tf_label}"
+                    + (f": {n:,} decklists" if n else "")
+                    + (". A small sample: treat the counts as rough." if n and n < 200 else "."))
             if not paper and venue and not get_event_scope():
                 # all events pooled, because there are too few paper lists to lead with:
                 # say how paper differs, so an online-heavy deck is not prepared for blindly

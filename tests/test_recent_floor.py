@@ -21,3 +21,11 @@ def test_old_or_missing_ban_means_the_last_28_days(monkeypatch):
 def test_spread_text_uses_the_window_words():
     sp = {"events": 4, "by_deck": {"boros energy": 2}, "window": "in the last 28 days"}
     assert T.spread_text("Boros Energy", sp) == "In 2 of 4 paper events in the last 28 days."
+
+
+def test_stale_matches_text_only_when_old():
+    from datetime import date
+    today = date(2026, 12, 30)
+    assert T.stale_matches_text(date(2026, 10, 28), today) == " Match results on file stop at 2026-10-28 (63 days ago)."
+    assert T.stale_matches_text(date(2026, 12, 20), today) == ""
+    assert T.stale_matches_text(None, today) == ""
