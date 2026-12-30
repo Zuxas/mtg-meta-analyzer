@@ -891,6 +891,15 @@ class MyDecksTab(QWidget):
         w.start()
         self._workers.append(w)
 
+    def _plan_issues(self, plan) -> list:
+        """What stops this plan being carried out with the selected deck's 75 ([] = sound)."""
+        try:
+            from gui.tabs.prep_checklist import plan_issues
+            d = self._current_deck or {}
+            return plan_issues(plan, d.get("mainboard") or {}, d.get("sideboard") or {})
+        except Exception:
+            return []
+
     def _on_sb_plans_loaded(self, plans: list):
         self._sb_plans_data = plans
         self._sb_table.setRowCount(len(plans))
@@ -907,6 +916,10 @@ class MyDecksTab(QWidget):
             name_item = QTableWidgetItem(opp)
             if (p.get("notes", "") or "").strip():
                 name_item.setToolTip("Has notes \u2014 select to view in detail panel")
+            iss = self._plan_issues(p)
+            if iss:         # cannot be done with the saved 75: this is where it gets fixed
+                name_item.setForeground(QColor(theme.WARN))
+                name_item.setToolTip("Cannot be done with the saved 75:\n  " + "\n  ".join(iss))
             self._sb_table.setItem(row, 0, name_item)
 
             # Col 1: difficulty (colored, centered)
@@ -1007,6 +1020,13 @@ class MyDecksTab(QWidget):
         header_wrap = QWidget()
         header_wrap.setLayout(header)
         self._sb_detail_layout.addWidget(header_wrap)
+
+        iss = self._plan_issues(plan)
+        if iss:
+            bad = QLabel("Cannot be done with the saved 75: " + "; ".join(iss) + ".")
+            bad.setWordWrap(True)
+            bad.setStyleSheet(f"color: {theme.ERR}; font-size: 12px;")
+            self._sb_detail_layout.addWidget(bad)
 
         # Imbalance warning row
         p_imb = len(play_in) - len(play_out)

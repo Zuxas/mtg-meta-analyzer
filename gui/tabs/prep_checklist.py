@@ -513,6 +513,13 @@ class PrepChecklistTab(QWidget):
         for ri, (did, name, r) in enumerate(rows):
             n = QTableWidgetItem(name)
             n.setData(Qt.ItemDataRole.UserRole, did)
+            bad_plans = r.get("plan_issues") or []
+            if bad_plans and not stale:     # this layout has no plans cell: say it on the name
+                n.setText(f"{name}\n{len(bad_plans)} plan{'s' if len(bad_plans) != 1 else ''} "
+                          "cannot be done with this 75 (hover)")
+                n.setForeground(QColor(theme.WARN))
+                n.setToolTip("Plans that do not fit the saved 75:\n"
+                             + "\n".join(f"  vs {o}: " + "; ".join(i) for o, i in bad_plans))
             wr = r["field_weighted_wr"]
             if ok(r):
                 half = ev_range(r)
