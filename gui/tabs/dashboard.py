@@ -1220,7 +1220,8 @@ class DashboardTab(QWidget):
             self._personal.set("play", pct(k["play_wr"]), f"n={k['play_n']}")
             self._personal.set("draw", pct(k["draw_wr"]), f"n={k['draw_n']}")
             deck, n = k["top_deck"] or ("--", 0)
-            self._personal.set("deck", deck, f"{n} matches" if n else "")
+            # a bare dash beside "5-4, 9 matches" looked broken: say why there is no deck
+            self._personal.set("deck", deck, f"{n} matches" if n else "no deck on these matches")
             self._personal.setVisible(True)
         except Exception:  # never raise inside a slot (PyQt6 aborts)
             self._personal.setVisible(False)

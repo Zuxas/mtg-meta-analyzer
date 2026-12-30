@@ -59,6 +59,19 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 67 (shipped):** Dashboard "Most played" reason; Scout Handle columns hidden when
+no handle is known. Pass 66's two changes SEEN. Ladder and Scout read. Matchup Data
+small-sample tint is by design (matchup_cell_neutral): closed.
+NOT yet seen: this pass's two (00_ crop 2080 100 2560 190; 28_ crop 200 170 2560 520).
+Seen, not fixed: Ladder > Mythic leaderboard colours "100.0%" green for players with 1,
+3 or 5 matches (same idea as edge_fg: no colour under a sample floor).
+Next, in order: (1) that Ladder colour; (2) read 02_ Charts (cropped this pass, not
+read), 05_ Simulate, 07_ Calibration, 27_ Event Hub, 29_ Breaker Math; (3) the usability
+list is getting thin -- after (2), go back to NEXT_STEPS' older "Next, in order" lists
+and the ChatGPT check notes for anything unbuilt, and consider ChatGPT check 13 in the
+separate "RC Prep Tool Review" chat with fresh screenshots of the Prep Checklist builds
+block and the Gauntlet.
+
 **Pass 66 (shipped):** EV vs Field boxes uncoloured when stale; chart "last change
 before this window" note. Pass 65's two changes SEEN. Dashboard / Matchup Data /
 Predictions read. NOT yet seen: this pass's two (14_ crop 990 300 2560 500; 00_ crop
