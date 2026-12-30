@@ -926,3 +926,16 @@ def friendly_error(e) -> str:
     if len(msg) > 120:
         msg = msg[:117] + "..."
     return msg
+
+
+def edge_fg(wr, n):
+    """Colour for a matchup win rate with a match count: green / red only when
+    the 95% range around it sits wholly above / below 50% (52% from 1,157
+    matches still reaches 50%); dim under 20 matches; plain text otherwise.
+    One rule for every screen -- see analysis.tournament.matchup_edge."""
+    from PyQt6.QtGui import QColor
+    from analysis.tournament import matchup_edge
+    edge = matchup_edge(wr, n) if wr is not None else ""
+    if edge:
+        return QColor(WIN if edge == "ahead" else LOSS)
+    return QColor(TEXT_DIM if (n or 0) < 20 else TEXT)

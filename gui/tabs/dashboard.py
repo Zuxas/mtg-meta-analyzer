@@ -1751,7 +1751,7 @@ class DashboardTab(QWidget):
                     it = _SortItem(txt)
                     it.setData(_SORT_ROLE, val)
                     it.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
-                    it.setForeground(QColor(theme.TEXT_DIM) if n < 20 else theme.winrate_fg(val))
+                    it.setForeground(theme.edge_fg(wr, n))   # by the range, not the middle number
                     it.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                     if wr is not None:
                         it.setToolTip(f"Recorded: {wr:.0%} over {n} matches (paper and online pooled).\n"

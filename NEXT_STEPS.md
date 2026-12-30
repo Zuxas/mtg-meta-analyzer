@@ -45,6 +45,22 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 32 (shipped):** `theme.edge_fg(wr, n)` -- one colour rule (range vs 50%) on Dashboard
+"Vs mine", Prep Checklist cells and register, EV vs Field win rates, Event Optimizer detail;
+mirror verdict "Mirror"; EV vs Field top matchups in plain words. Seen on screen: all of pass
+31 (Verdict column, "all dates" line, Calibration hint). Puzzles card art is by design
+(background download). NOT yet seen: pass 32 itself (Dashboard "Vs mine" colours, Prep
+Checklist colours, EV vs Field plain-words lists and full "Post-board need" header, new My
+Deck vs Field status line).
+Next, in order: capture and read 00_, 24_ (Prep Checklist), 14_, 21_, 05_ (Matchup Data);
+ask ChatGPT ("RC Prep Tool Review") once: describe Event Optimizer + My Deck vs Field + Prep
+Checklist as they now read and ask what a Modern RC player would still distrust; Matchup Data
+grid still colours by the middle number (`winrate_fg` / `winrate_bg`, pinned by tests) --
+decide with ChatGPT whether a low-n tint is enough there; Event Optimizer G2/G3 WR% column is
+a model output coloured green at 54% -- dim it or mark it "est."; Head-to-Head placings table
+(search.py ~1052) still colours "Placed Higher" by 52/48; Dashboard "Vs" column mostly dashes
+for Standard.
+
 **Pass 31 (shipped):** My Deck vs Field 5.6 s -> 0.5 s (one read of the format's appearances,
 output identical row for row); `matchup_edge` = "Favored" only when the range clears 50%, used
 by Event Optimizer colours / Verdict and My Deck vs Field colours / status line; EV vs Field

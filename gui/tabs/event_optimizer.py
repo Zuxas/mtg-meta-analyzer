@@ -851,6 +851,8 @@ class EventWidget(QWidget):
                 verdict, vc = "Favored", theme.WIN
             elif edge == "behind":
                 verdict, vc = "Unfavored", theme.LOSS
+            elif str(m["archetype"]).strip().lower() == str(r["my_archetype"]).strip().lower():
+                verdict, vc = "Mirror", theme.TEXT_DIM
             elif not m.get("wr_n"):
                 verdict, vc = "No data", theme.TEXT_DIM
             else:
@@ -962,8 +964,10 @@ class EventWidget(QWidget):
                 f'<th style="padding-right:20px;">Win Rate</th>'
                 f'<th>Assessment</th></tr>'
             )
-            g1_ass = ("Favored" if g1 >= 0.52 else ("Unfavored" if g1 <= 0.48 else "Even"))
-            g1_c   = theme.WIN if g1 >= 0.52 else (theme.LOSS if g1 <= 0.48 else theme.HILITE)
+            _edge  = m.get("edge", "")
+            g1_ass = {"ahead": "Favored", "behind": "Unfavored"}.get(
+                _edge, "Close" if m.get("wr_n") else "No data (estimate)")
+            g1_c   = theme.WIN if _edge == "ahead" else (theme.LOSS if _edge == "behind" else theme.HILITE)
             parts.append(
                 f'<tr>'
                 f'<td style="padding-right:20px; color:{theme.TEXT};">Game 1</td>'
