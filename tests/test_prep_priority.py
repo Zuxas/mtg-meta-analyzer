@@ -43,3 +43,16 @@ def test_plan_needs_as_many_out_as_in():
     assert not _plan_complete({"play_in": ["Wrath"], "play_out": []})
     assert _plan_complete({"play_in": [{"name": "Wrath", "qty": 2}], "play_out": ["A", "B"]})
     assert not _plan_complete({})
+
+
+def test_pre_ban_matchups_do_not_set_the_order():
+    def row(share, wr, since=(0, 0), plan=False):
+        return {"meta_share": share, "real_wr": wr, "real_sample": 400, "has_plan": plan,
+                "p_n": 20, "p_since": since, "pre_ban": True}
+    bad_small, even_big = row(0.06, 0.30), row(0.09, 0.60)
+    assert _priority(even_big) > _priority(bad_small)          # share, not the old matchup
+    assert _priority(row(0.09, 0.30)) == _priority(row(0.09, 0.70))
+    assert _priority(row(0.09, 0.5)) > _priority(row(0.09, 0.5, since=(3, 2)))
+    assert _why(bad_small) == "6% of field \u00b7 no plan \u00b7 no matches of yours since the ban"
+    assert _why(row(0.09, 0.3, since=(1, 1), plan=True)) == "9% of field \u00b7 2 of your matches since the ban"
+    assert _why(row(0.09, 0.3, since=(4, 2), plan=True)) == "9% of field"

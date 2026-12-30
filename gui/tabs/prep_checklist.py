@@ -273,6 +273,11 @@ class PrepChecklistTab(QWidget):
                 self._ban_text = ban_evidence_text(archetype, fmt)
             except Exception:
                 self._ban_text = ""
+            try:        # mostly pre-ban results must not set the practice order
+                from analysis.tournament import ban_evidence, mostly_pre_ban
+                pre_ban = mostly_pre_ban(ban_evidence(archetype, fmt))
+            except Exception:
+                pre_ban = False
             # Real results first, the scraped MTGDecks table where there are none.
             # The lookup below is lower-case; the raw tables are not, so before
             # 2026-12-29 this column never found a single number.
@@ -318,6 +323,7 @@ class PrepChecklistTab(QWidget):
                     "p_wr": p_wr, "p_n": p_n,
                     "p_since": ((ps.get("wins", 0), ps.get("losses", 0)) if ban_date else None),
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
+                    "pre_ban": pre_ban,
                 })
             return sorted(rows, key=_priority, reverse=True)
 
@@ -465,6 +471,10 @@ class PrepChecklistTab(QWidget):
                 mu.setToolTip(("Real tournament match results (paper)." if real else
                                "MTGDecks win-rate table: paper and online pooled, its own time window.")
                               + ("\n" + mu.toolTip() if mu.toolTip() else ""))
+            if r.get("pre_ban") and r["real_sample"]:
+                mu.setForeground(QColor(theme.TEXT_DIM))
+                mu.setToolTip((mu.toolTip() + "\n" if mu.toolTip() else "")
+                              + "Mostly pre-ban results: shown as history, not used for the order.")
             self._table.setItem(ri, 2, mu)
             own = _wr_item(r["p_wr"], r["p_n"])
             if r.get("p_since") is not None and r["p_n"]:
@@ -644,13 +654,32 @@ def ev_range(r: dict) -> float:
 def _priority(r: dict) -> float:
     """How much an hour against this deck is worth: field share, scaled up when
     the matchup is bad, there is no sideboard plan, or you have barely played it."""
+    if r.get("pre_ban"):
+        # The matchup numbers are mostly the format as it was before the ban: they
+        # stay on screen as history but do not rank anything. What counts is how
+        # much of the field the deck is now, the plan, and your own post-ban matches.
+        return (r["meta_share"] * (1.0 if r["has_plan"] else 1.5)
+                * (1.3 if _since_n(r) < 5 else 1.0))
     wr = _shrunk(r)
     return (r["meta_share"] * (1.5 - wr) * (1.0 if r["has_plan"] else 1.5)
             * (1.3 if (r["p_n"] or 0) < 5 else 1.0))
 
 
+def _since_n(r: dict) -> int:
+    """Your own matches against this deck since the newest ban."""
+    return sum(r.get("p_since") or (0, 0))
+
+
 def _why(r: dict) -> str:
     bits = [f"{r['meta_share']:.0%} of field"]
+    if r.get("pre_ban"):
+        if not r["has_plan"]:
+            bits.append("plan unfinished" if r.get("draft") else "no plan")
+        n = _since_n(r)
+        if n < 5:
+            bits.append("no matches of yours since the ban" if not n
+                        else f"{n} of your matches since the ban")
+        return " \u00b7 ".join(bits)
     if _shrunk(r) < 0.47:
         # 44% over 200 matches still reaches 50%: likely bad, not established
         from analysis.tournament import matchup_edge
