@@ -54,8 +54,15 @@ def _load_format_events() -> dict:
 
 
 def _draw_event_markers(ax, x_labels: list[str], sorted_keys: list[str],
-                        format_name: str):
-    """Overlay vertical dashed lines for format events that fall within the chart range."""
+                        format_name: str, date_axis: bool = False):
+    """Overlay vertical dashed lines for format events that fall within the chart range.
+
+    date_axis: the chart's x axis is real datetimes (the Dashboard chart since
+    2026-05-14), so a marker goes at the event's own date. Without it the marker
+    was drawn at a bucket INDEX on a date axis -- x = 4 is early January 1970 --
+    which stretched the axis across 56 years and crushed the lines into the right
+    edge (seen 2026-12-29 on Modern / 8 weeks, the first window to contain a ban)."""
+    from datetime import datetime as _dt
     events = _load_format_events().get(format_name.lower(), [])
     if not events or not sorted_keys:
         return
@@ -78,7 +85,8 @@ def _draw_event_markers(ax, x_labels: list[str], sorted_keys: list[str],
     if most_recent_before and not in_range:
         color = _EVENT_COLORS.get(most_recent_before.get("type"), "#888888")
         ax.annotate(f'{most_recent_before.get("short", "")} ({most_recent_before["date"][5:]})',
-                    xy=(0, 1.0), xycoords=("data", "axes fraction"),
+                    xy=((_dt.strptime(first_date, "%Y-%m-%d") if date_axis else 0), 1.0),
+                    xycoords=("data", "axes fraction"),
                     fontsize=7, color=color, ha="left", va="bottom",
                     clip_on=False, alpha=0.5)
 
@@ -89,10 +97,11 @@ def _draw_event_markers(ax, x_labels: list[str], sorted_keys: list[str],
             if k <= d:
                 best_idx = i
         color = _EVENT_COLORS.get(ev.get("type"), "#888888")
-        ax.axvline(x=best_idx, color=color, linestyle="--",
+        x = _dt.strptime(d, "%Y-%m-%d") if date_axis else best_idx
+        ax.axvline(x=x, color=color, linestyle="--",
                    linewidth=1, alpha=0.6, zorder=1)
         ax.annotate(ev.get("short", ""),
-                    xy=(best_idx, 1.0),
+                    xy=(x, 1.0),
                     xycoords=("data", "axes fraction"),
                     rotation=45, fontsize=8, fontweight="bold", color=color,
                     ha="left", va="bottom", clip_on=False, alpha=0.85)
@@ -662,7 +671,7 @@ class ChartCanvas(QWidget):
             # datetime-axis format so the markers land in the right place.
             x_labels = [d.strftime(date_fmt) for d in sorted_dates]
             _draw_event_markers(ax, x_labels, sorted_weeks,
-                                data.get("format_name", "standard"))
+                                data.get("format_name", "standard"), date_axis=True)
         self._canvas.draw()
 
     # ------------------------------------------------------------------

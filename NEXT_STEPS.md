@@ -59,6 +59,23 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 44 (shipped):** Dashboard chart event markers on the date axis (the chart collapsed
+on any window containing a ban, since pass 36 added the dates); Prep Checklist "Your WR"
+since-ban tooltip; chip "pre-ban window" seen on screen. LESSON: adding data that switches on
+a dormant code path (event markers had never been in range) needs the screen checked in the
+same pass.
+NOT yet seen: the fixed chart (capture's extra shot 38_X_DASH_modern_8w shows it), the Your
+WR tooltip (tooltips do not show in captures).
+Next, in order: (1) capture, read 38_X_DASH_modern_8w FIRST (chart must show ~8 weekly points
+with a "B&R Nov26" line near the right third) and 00_; also look at the Dashboard's Modern /
+8-week panels there: WIN RATE panel "Vs Dimir Midrange" column and "Broodscale Combo 5.5%"
+in POPULAR with Change -11.8% -- the 8-week window straddles the ban, the chip says so, but
+the POPULAR table could mark decks with no lists since the ban ("gone since ban") using
+`ban_share_shift` (decks in `before` only: extend `share_shift` or compute the set in the
+dashboard worker). (2) Charts tab (category axis) with a ban in range: check 01_/02_ CHARTS
+shots for the marker position after switching Charts to Modern / 8 weeks (extend the capture
+the same way, restoring combos). (3) EV vs Field async (needs a test rewrite): low priority.
+
 **Pass 43 (shipped):** Brawl removal recorded; `set_analysis.py` workers no longer deleted on
 signals emitted inside run() (`_retire`); Prep Checklist "new: no results yet"; My Deck vs
 Field "Since ban" column (seen on screen). The pass-42 capture crash itself is unexplained
