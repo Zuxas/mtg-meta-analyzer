@@ -59,6 +59,11 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Arena import skips Brawl (shipped, owner's yes 2026-12-30):** `is_brawl` in
+`scrapers/mtga_log_parser.py`. That open question is CLOSED -- drop it from the closing
+reports. Still open for the owner: Arena format fix + re-tag of 72 rows; scraper
+event_type fix + backfill; predictions on the daily job; old March-August prediction rows.
+
 **Pass 64 (shipped):** EV vs Field headline + boxes and My Deck vs Field verdicts say
 "historical" when the deck's matches are mostly pre-ban; Match History matchup table fits
 its rows. Gauntlet centre note SEEN on screen. NOT yet seen in the app window: all three

@@ -604,6 +604,13 @@ def classify_opponent_deck(opp_card_ids: list[int], format_name: str = "standard
 # DB integration
 # ---------------------------------------------------------------------------
 
+def is_brawl(event_name) -> bool:
+    """Brawl queues and Brawl midweek events ("Play_Brawl", "MWM_SlowStartBrawl_20261229").
+    Singleton 100-card games say nothing about a 60-card deck: the import leaves
+    them out (owner's call, 2026-12-30)."""
+    return "brawl" in (event_name or "").lower()
+
+
 def save_matches_to_db(matches: list[dict], format_name: str = "standard",
                        my_deck: str = "") -> int:
     """Save parsed matches to match_log table. Skips duplicates by arena_match_id.
@@ -635,6 +642,8 @@ def save_matches_to_db(matches: list[dict], format_name: str = "standard",
     saved = 0
     for m in matches:
         if m["match_id"] in existing_ids:
+            continue
+        if is_brawl(m.get("event_name")):      # before any deck is auto-created for it
             continue
 
         # Build notes from extra data
