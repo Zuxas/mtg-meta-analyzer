@@ -911,14 +911,14 @@ class SearchTab(QWidget):
         v.addLayout(dl_row)
 
         # Matchup table
-        self._vsf_table = QTableWidget(0, 8)
+        self._vsf_table = QTableWidget(0, 9)
         self._vsf_table.setHorizontalHeaderLabels(
             ["Opponent Archetype", "Placed Higher", "Verdict", "Confidence", "Shared Events",
-             "Match WR", "Matches", "In field"]
+             "Match WR", "Matches", "In field", "Since ban"]
         )
         hh = self._vsf_table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i in range(1, 8):
+        for i in range(1, 9):
             hh.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         # matches actually played come first on screen; the placings columns follow
         hh.moveSection(5, 1)
@@ -932,6 +932,11 @@ class SearchTab(QWidget):
         self._vsf_table.horizontalHeaderItem(7).setToolTip(
             "This deck's share of decklists posted in the last 4 weeks.\n"
             "Blank = not in the current field (it may have been banned out).")
+        hh.moveSection(hh.visualIndex(8), 2)        # "Since ban" after "In field"
+        self._vsf_table.horizontalHeaderItem(8).setToolTip(
+            "How this deck's share of posted decklists moved across the format's newest ban:\n"
+            "share since the ban minus share in the 28 days before it, in points.\n"
+            "'new' = lists only since the ban. Blank = no ban in the last 90 days.")
         hh.sortIndicatorChanged.connect(lambda *_: self._vsf_apply_filter())
         self._vsf_table.horizontalHeaderItem(2).setToolTip(
             "From matches played: Favored / Unfavored when the range around the match\n"
@@ -1100,6 +1105,13 @@ class SearchTab(QWidget):
                     m["field_share"] = share.get(str(m["opponent"]).strip().lower())
             except Exception:
                 pass
+            try:        # which of them rose, fell or appeared since the newest ban
+                from analysis.tournament import ban_share_shift
+                shift = ban_share_shift(fmt)
+                for m in rows:
+                    m["ban_shift"] = shift.get(str(m["opponent"]).strip().lower())
+            except Exception:
+                pass
             return rows
 
         def _show(matchups):
@@ -1147,6 +1159,12 @@ class SearchTab(QWidget):
                 self._vsf_table.setItem(r, 6, _NumItem(str(mn)))
                 fs = m.get("field_share")
                 self._vsf_table.setItem(r, 7, _NumItem(f"{fs*100:.1f}%" if fs else ""))
+                sh = m.get("ban_shift")
+                sh_item = _NumItem("" if sh is None else ("new" if sh == "new" else f"{sh:+.1f}"))
+                sh_item.setForeground(QColor(
+                    theme.ACCENT if sh == "new" or (isinstance(sh, (int, float)) and abs(sh) >= 2.0)
+                    else theme.TEXT_DIM))
+                self._vsf_table.setItem(r, 8, sh_item)
 
             self._vsf_matchups = matchups
             self._vsf_table.setSortingEnabled(True)
