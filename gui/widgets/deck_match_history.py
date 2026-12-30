@@ -380,6 +380,13 @@ class DeckMatchHistory(QWidget):
         self._mu_tbl.setUpdatesEnabled(False)
         self._mu_tbl.setSortingEnabled(False)
         self._mu_tbl.setRowCount(len(rows))
+        # a deck with two opponents does not need half the pane: fit the table to
+        # its rows (up to 8), and give the space to the recent matches below
+        few = len(rows) <= 8
+        self._mu_tbl.setMaximumHeight(
+            self._mu_tbl.horizontalHeader().height() + 6
+            + max(len(rows), 1) * self._mu_tbl.verticalHeader().defaultSectionSize()
+            if few else 16777215)
         for ri, (opp, n, w, l, wr) in enumerate(rows):
             self._mu_tbl.setItem(ri, 0, QTableWidgetItem(opp))
             for ci, v in ((1, n), (2, w), (3, l)):
