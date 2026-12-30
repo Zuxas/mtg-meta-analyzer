@@ -1115,9 +1115,7 @@ class SearchTab(QWidget):
                 self._vsf_table.setItem(r, 0, opp_item)
 
                 wr_item = _NumItem(f"{wr*100:.0f}%")
-                wr_color = theme.WIN if wr >= 0.52 else (theme.LOSS if wr <= 0.48 else None)
-                if wr_color:
-                    wr_item.setForeground(QColor(wr_color))
+                wr_item.setForeground(QColor(theme.TEXT_DIM))     # placings: context, not the verdict
                 self._vsf_table.setItem(r, 1, wr_item)
 
                 from analysis.tournament import matchup_verdict

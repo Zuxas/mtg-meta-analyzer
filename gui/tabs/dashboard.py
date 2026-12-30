@@ -1156,6 +1156,17 @@ class DashboardTab(QWidget):
             fresh = fresh.get(fmt.lower())
         text, color, tip = self._freshness_chip(fmt, fresh, recency)
         tip += self._inputs_tooltip(inputs)
+        try:        # a window that starts before the newest ban still lists the decks it removed
+            from analysis.tournament import newest_ban
+            ban = None if is_all_formats(fmt) else newest_ban(fmt)
+            since = self._since_dt()
+            if ban and (since is None or since.strftime("%Y-%m-%d") < ban[0]):
+                text += "  \u00b7  pre-ban window"
+                tip = (f"The selected timeframe starts before the {ban[0]} ban ({ban[1]}):\n"
+                       "decks it removed may still be listed, and win rates mix both formats.\n"
+                       "Pick a timeframe that starts after it for the current format.\n\n") + tip
+        except Exception:
+            pass
         self._fresh_chip.setText(text)
         self._fresh_chip.setToolTip(tip)
         self._fresh_chip.setStyleSheet(
