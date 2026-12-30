@@ -19,6 +19,16 @@ from gui.worker_threads import DataLoadWorker
 import gui.theme as theme
 
 
+def pre_ban_headline(ban, since: int, total: int) -> str:
+    """"7 of 7,612 matches are since the 2026-11-30 ban" when under half of the
+    matches behind an analysis were played after the format's newest ban, else "".
+    While it is non-empty the letter grade and the top-cut percentage are not shown:
+    a forecast built on the old format misleads whatever is written beside it."""
+    if not ban or not total or since >= total / 2:
+        return ""
+    return f"{since:,} of {total:,} matches are since the {ban['date']} ban"
+
+
 def _skip_if_widgets_deleted(fn):
     """Drop a worker result that arrives after its widgets are gone.
 
@@ -795,13 +805,20 @@ class EventWidget(QWidget):
             pass
         # amber, not dim, when the evidence is mostly pre-ban: it changes how
         # far every number above can be trusted
-        _stale = bool(ban) and tot and new < tot / 2
+        _pre = pre_ban_headline(ban, new, tot)
+        _stale = bool(_pre)
+        if _stale:      # no letter, no label: the estimate is not made
+            self._grade_lbl.setText("\u2013")
+            self._grade_lbl.setStyleSheet(
+                f"color: {theme.TEXT_DIM}; font-size: 36px; font-weight: bold;")
+            self._equity_lbl.setText(f"Not graded: {_pre}  -  {r['my_archetype']}")
         self._dates_note.setStyleSheet(
             f"color: {theme.WARN if _stale else theme.TEXT_DIM}; font-size: 11px;")
         self._top8_lbl.setStyleSheet(f"color: {theme.TEXT_DIM if _stale else theme.ACCENT};")
         if _stale:
-            note.append("The win rate and top-cut estimate above are built on those results: "
-                        "history, not a forecast for this event.")
+            note.append("The win rate above is built on those results: history, not a forecast "
+                        "for this event. No grade or top-cut chance is given until the "
+                        "post-ban results outnumber the old ones.")
         self._dates_note.setText("\n".join(note))
         self._dates_note.setWordWrap(True)
         self._dates_note.setVisible(bool(note))
@@ -819,11 +836,14 @@ class EventWidget(QWidget):
             f"(range {r.get('top_prob_lo', top)*100:.0f}-{r.get('top_prob_hi', top)*100:.0f}%)   "
             f"({rounds}-round Swiss, {r['players']} players)"
         )
+        if _stale:
+            top8_text = (f"Top-{struct['top_cut']} chance not estimated: {_pre}.   "
+                         f"({rounds}-round Swiss, {r['players']} players)")
         max_losses = x_loss_cutoff(r["players"], rounds, struct["top_cut"])
         min_wins   = rounds - max_losses
         top8_text += f"\nMinimum record: {min_wins}-{max_losses}"
         # For large events (likely 2-day), show day-2 conversion info
-        if rounds >= 9 and r["players"] >= 200:
+        if rounds >= 9 and r["players"] >= 200 and not _stale:
             day1_rds   = min(8, rounds)
             day2_cut   = day1_rds - 2  # typically 6-2 or better for day 2
             d2_prob    = day2_conversion_probability(wwr, day1_rds, day2_cut)
@@ -1197,9 +1217,17 @@ def _build_prep_html(pkg: dict) -> str:
 
     # Grade + summary
     parts.append(f'<div class="summary">')
-    parts.append(f'<span class="grade">{r["grade"]}</span> {r["grade_label"]}<br>')
-    parts.append(f'Weighted WR vs field: <b>{r["weighted_wr"]*100:.1f}%</b> &bull; '
-                 f'Top-{struct["top_cut"]} probability: <b>{r["top_prob"]*100:.1f}%</b>')
+    _pre = pre_ban_headline(r.get("ban"),
+                            sum(m.get("n_since_ban") or 0 for m in r["matchups"]),
+                            sum(m.get("wr_n") or 0 for m in r["matchups"]))
+    if _pre:
+        parts.append(f'Not graded: {_pre}.<br>')
+        parts.append(f'Weighted WR vs field (history, not a forecast): '
+                     f'<b>{r["weighted_wr"]*100:.1f}%</b>')
+    else:
+        parts.append(f'<span class="grade">{r["grade"]}</span> {r["grade_label"]}<br>')
+        parts.append(f'Weighted WR vs field: <b>{r["weighted_wr"]*100:.1f}%</b> &bull; '
+                     f'Top-{struct["top_cut"]} probability: <b>{r["top_prob"]*100:.1f}%</b>')
     parts.append(f'</div>')
 
     # Decklist (if loaded)

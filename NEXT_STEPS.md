@@ -59,6 +59,40 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 49 (shipped):** Event Optimizer gives no grade / top-cut chance while the evidence is
+mostly pre-ban (`pre_ban_headline`); Prep Checklist order ignores pre-ban matchup numbers
+(`_priority` / `_why` with row key "pre_ban", `_since_n`). Check 9 items 1 and 4 done.
+Seen: Event Optimizer texts via an off-screen probe (C:\mtg-shots\_eo_probe.py <format>
+"<archetype>" prints the header labels; reads only). NOT yet seen in the app window: 24_
+(Prep Checklist order / dim Matchup WR / new "Why" text) and 25_ (Event Optimizer header).
+NOTE for the owner's report: Standard is "not graded" as well -- 41 of 7,358 matches behind
+Izzet Prowess are since the 2026-08-10 ban. The real-match feed (Melee) has almost nothing
+recent in any format; that is the "matches behind" on the Dashboard chip.
+**Check 9 item 2, numbers (read-only, 2026-12-30):** Modern events with an ISO date in
+December 2026: 141 events, 1,274 lists, ALL with event_type empty (the scraper bug the owner
+has not approved fixing). By event NAME (MTGO / League / Challenge / Preliminary / Showcase):
+online 72 events, 894 lists -- Boros Energy 11.3, Eldrazi Tron 8.5, Izzet Affinity 7.2, Dimir
+Midrange 6.7, Izzet Prowess 5.4, Ruby Storm 4.9, Amulet Titan 4.7, Azorius Chant 4.6;
+everything else (paper, mostly small: "Liga", "Torneo", "Free entry Event") 69 events, 380
+lists -- Boros Energy 9.7, Izzet Affinity 8.4, Eldrazi Tron 7.1, Rakdos Delirium 5.0, Domain
+Zoo 4.7, Dimir Midrange 4.7, Izzet Prowess 4.5, Living End 4.2. So a paper / online split is
+possible TODAY at read time from the event name, with no DB write and no scraper change
+(a pure classifier in analysis/, e.g. `event_venue(name, event_type)` -> "online" / "paper",
+using event_type when present). 380 paper lists is thin: show counts beside shares.
+Also: 5,209 Modern events carry non-ISO dates (DD/MM/YY); a plain `date >= '2026-12-01'`
+string filter matches thousands of them wrongly -- always go through the app's date
+normalisation (as get_meta_standings does), never raw string compares in ad-hoc SQL.
+Next, in order: (1) capture; read 24_ and 25_. (2) Check 9 item 2: build the read-time
+paper / online split -- pure `event_venue` + test; then where a player sees it: Prep
+Checklist "Meta %" tooltip or two small columns "Paper" / "Online" share since the ban with
+list counts (worker thread; reuse get_meta_standings if it can filter by event ids, else a
+dedicated query that uses the same date normalisation and archetype crosswalk). Look at how
+the Dashboard "All events" scope combo filters (gui/tabs/dashboard.py `_scope`) -- it may
+already split by event_type and silently lose every untyped (= every recent) event; if so
+that is a real bug to fix with the same classifier. (3) Check 9 item 3: sideboard card
+frequencies per opposing archetype in the Prep Checklist plan pane (`_varies_html`).
+(4) Check 9 item 5: weekly since-ban share per deck (sparkline or "last week vs since ban").
+
 **Pass 48 (shipped):** Dashboard chart subtitle says "<timeframe> is too short to chart:
 showing 8 weeks". Pass 47's two changes seen on screen. Prep Checklist plan pane is fine.
 NOT yet seen in the app window: the new subtitle (00_ Dashboard on Standard / 2 weeks).
