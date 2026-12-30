@@ -44,6 +44,25 @@ Needs the owner (nothing below was changed):
 - KNN is not trusted for writing labels until re-validated on clean labels with a nearest-neighbour distance gate.
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
+
+**Pass 29 (shipped):** Event Optimizer headline carries a range ("52.7% +/-7"), says "No clear
+edge" and dims the letter when the range includes 50%, top-cut chance is a low-high, the table
+shows all rows, tooltips on the letter / win-rate line / Guides. Seen on screen: layout of the
+new headline (before the field-cover change, so it read +/-2), Predictions old-scores note.
+NOT yet seen: the final +/-7 headline with the dim letter, My Deck vs Field (captured while
+still loading), Puzzles "All time:", EV vs Field "Post-board need", Calibration hint.
+CORRECTION to pass 28's note: Modern is not at zero recent matches -- 263 since 11/07, newest
+12/20 -- but no pairing has 20, so the 8-week table is empty. Monthly volume: Sep 12,804,
+Oct 11,645, Nov 388, Dec 73. Whether that is the scraper or just few Modern events on Melee
+is not known; scrapers are off limits. Standard `matches`: 10,266 rows dated DD/MM/YY sort
+after every ISO date in a text comparison (owner question, data write).
+Next, in order: capture and read Event Optimizer (25_), My Deck vs Field (21_ -- make the
+capture wait for the load), Puzzles (35_), EV vs Field (14_), Calibration (07_); Event
+Optimizer: the "Sideboard recommendations" box says "Don't over-board vs X -- already favored
+at 54%" for a 54% (+/-4) matchup -- soften or drop under 55%; "deck strength: 48.5% est. MWP"
+sits beside a 52.7% headline with no explanation -- tooltip or remove; the Prep Checklist and
+the Event Optimizer should lower the 20-match floor inside a short window or say "all dates"
+on screen, not only in the tooltip; Dashboard "Vs" column mostly dashes for Standard.
 - Method: `python C:\mtg-shots\_capture_ui.py` (real window, 2560px, writes PNGs to `C:\mtg-shots\auto`; offscreen Qt clamps to 800px and is useless), then read each PNG as a player.
 - Done 12/29: centered win rates, Dashboard column/width/role fixes, Matchup Data sample sizes + mirrored cells + low-N dimming, Prep Checklist auto-selects a deck.
 - Done 12/29 pass 2: My Decks size check, color dots from cards, onboarding banner hidden for existing users, Predictions wording, Head-to-Head autocomplete.
