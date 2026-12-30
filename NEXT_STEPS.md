@@ -105,6 +105,18 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 80 (shipped):** `ban_venue_shares` refuses the matches-table fallback
+(`from_matches`). Pioneer / Legacy checked with `python C:\mtg-shots\_std_look.py
+<format>` (prints ban, venue, field line, builds, gauntlet; each step guarded). Pass 79
+SEEN. Same fallback can still leak elsewhere: any caller that reads "appearances" /
+"meta_share" from get_meta_standings as LISTS -- check `ban_week_shift`,
+`ban_share_shift`, `recent_meta_standings(event_type="paper")` users (prep_checklist
+opponent table when paper_first, event_optimizer `_auto_populate_field`, gauntlet
+field_shares) for a `_source == "matches"` guard or a visible label; the Dashboard already
+warns on that marker.
+Next: that audit (read-only look with `_std_look.py pioneer` plus a grep for
+`_source`), fix what presents seats as lists; then Pauper once through `_std_look.py`.
+
 **Pass 79 (shipped):** `format_since` / thin-format sentence in the ban line; "Since
 ban" column hidden when blank. Standard item (c) answered: 9 Standard Traditional_Ladder
 rows since 2026-08-11 have my_deck '' and my_deck_id NULL (orphans) -- only the owner's

@@ -489,14 +489,26 @@ def ban_venue_shares(format_name: str, max_age_days: int = 90) -> dict:
     recent_ban = bool(ban_dt) and (datetime.now() - ban_dt).days <= max_age_days
     since = ban_dt + timedelta(days=1) if recent_ban else datetime.now() - timedelta(days=28)
     kw = dict(top=300, min_appearances=1, sort_by="appearances", since=since)
-    out = venue_shares(get_meta_standings(format_name, event_type="paper", **kw),
-                       get_meta_standings(format_name, event_type="online", **kw))
+    paper = get_meta_standings(format_name, event_type="paper", **kw)
+    online = get_meta_standings(format_name, event_type="online", **kw)
+    if from_matches(paper) or from_matches(online):
+        # Under 100 decklists on a side, get_meta_standings answers from the matches
+        # table instead: match seats, not lists, and not split by venue. Pioneer on
+        # 2026-12-30 read "PAPER events, 464 lists" with 12 paper events on file.
+        return {}
+    out = venue_shares(paper, online)
     if not out["paper_lists"] or not out["online_lists"]:
         return {}
     if recent_ban:
         out["date"] = ban[0]
     out["window"] = f"since the {ban[0]} ban" if recent_ban else "in the last 28 days"
     return out
+
+
+def from_matches(rows) -> bool:
+    """True when a meta-standings list is get_meta_standings' matches-table fallback
+    (rows marked `_source: "matches"`): its "appearances" are match seats."""
+    return any(r.get("_source") == "matches" for r in rows or [])
 
 
 def venue_window(v: dict) -> str:
