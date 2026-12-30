@@ -55,6 +55,8 @@ def open_full_replay_viewer(arena_match_id: str, opp_name: str = "",
 
 # Under this many matches a percentage says nothing (same rule as the Match Log spread).
 MIN_FOR_RATE = 5
+MULL_RATE_N = 10        # games at a hand size before a win rate is printed for it
+MULL_COLOUR_N = 20      # ... and before it is coloured green / red
 
 class DeckMatchHistory(QWidget):
     """Match history view for a single saved deck."""
@@ -343,7 +345,8 @@ class DeckMatchHistory(QWidget):
             if n == 0:
                 continue
             sub_wr = (100.0 * w / (w + l)) if (w + l) else 0.0
-            parts.append(f"{labels[key]} {w}-{l} ({sub_wr:.0f}%)")
+            # same floor as the headline: no percentage from a handful of matches
+            parts.append(f"{labels[key]} {w}-{l}" + (f" ({sub_wr:.0f}%)" if w + l >= MIN_FOR_RATE else ""))
         breakdown = " | ".join(parts) if parts else "no category breakdown"
 
         head = (f"<b style='color:{theme.ACCENT};font-size:14px;'>"
@@ -498,8 +501,8 @@ class DeckMatchHistory(QWidget):
             wr = b.get("wr", 0)
             wr_pct = wr * 100
             # Wilson-flavored color: small n means low confidence
-            if n < 5:
-                color = "#9aa3b8"  # gray (low n)
+            if n < MULL_COLOUR_N:
+                color = "#9aa3b8"  # gray: a 2-3 record is not a signal
             elif wr >= 0.55:
                 color = "#80c890"  # green
             elif wr <= 0.45:
@@ -508,8 +511,9 @@ class DeckMatchHistory(QWidget):
                 color = "#c8c8c8"  # neutral
             rows.append(
                 f"<span style='color:{color};'>"
-                f"{label}: <b>{w}-{n-w}</b> ({wr_pct:.0f}% WR, n={n})"
-                f"</span>"
+                f"{label}: <b>{w}-{n-w}</b> "
+                + (f"({wr_pct:.0f}% WR, n={n})" if n >= MULL_RATE_N else f"(n={n}, too few for a rate)")
+                + "</span>"
             )
         parts.append(" &nbsp;&middot;&nbsp; ".join(rows))
 

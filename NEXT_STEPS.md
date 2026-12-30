@@ -105,6 +105,23 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 97 (shipped):** Match History small-sample rates. Scratch: C:\mtg-shots\_sel2.py
+renders the Prep Checklist and Match Log tables with a selected row.
+Process lesson (this pass committed a file with a syntax error to the feature branch
+before the fix; it never reached main): a patch script that fails half-way has already
+changed files -- ALWAYS run `python -m compileall -q gui analysis` and stop on any
+output before `git add`, and make the ship command conditional on it.
+Known and left: a selected table row shows every cell in the selection text colour, so
+coloured cells (GAP red, WIN green) lose their colour while selected. Keeping per-cell
+colours under selection needs an item delegate -- try one in
+`gui/widgets/table_helpers.py` only if it stays small.
+Test Hand: "2 lands, 0 cantrips, 4 threats -- standard keep" on the play for Dimir
+Midrange is the primer-rule evaluator's call; not changed.
+Next, in order: (1) ChatGPT check 17 in "RC Prep Tool Review": list what the tool now
+tells a player preparing for a Modern RC (fields labelled, robustness, builds, gone
+decks, insufficient-evidence Best Deck) and ask for the top two remaining gaps that need
+no new data and no schema change; (2) build them; (3) full suite.
+
 **Pass 96 (shipped):** real fix for the selected-row bar (theme `QTableWidget`
 selection-background-color); EV vs Field names its field. Scratch: C:\mtg-shots\
 _sel_look.py <out.png> renders the My Decks table off-screen with row 0 selected --
