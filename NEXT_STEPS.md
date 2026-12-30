@@ -105,6 +105,19 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 89 (shipped):** larger-events sentence on Event Optimizer + Gauntlet (notes only).
+Open: My Deck vs Field still shows "Placings sample" in the capture with "high" on the
+visible rows. Either a lower visible row has another value (then showing it is right) or
+the hide in `_vsf_apply_filter` does not run after the last sort. CHECK with an
+off-screen probe of SearchTab (run My Deck vs Field for Dimir Midrange / modern, print
+the set of column-3 texts over non-hidden rows and isColumnHidden(3)) before touching it.
+Idea worth building next (check 15 item 2, no new data): an "RC-weighted" field option
+for the Event Optimizer -- counts from the larger paper events only when that bucket has
+100+ lists -- as an explicit choice beside the pooled paper field, never silently.
+Next, in order: (1) the Placings sample probe + fix; (2) the RC-weighted field option
+(pure helper `field_by_event_size` already has the bucket; add a function returning the
+larger-event standings rows; test); (3) capture 26_ / 30_ to see the notes.
+
 **Pass 88 (shipped):** event-size split on the Prep Checklist; Standard label report
 (no pairs needed). Finding that matters: Standard has almost no match results in the
 last 8 weeks (6 matchup pairs with 10+ matches; 164 over 16 weeks) and the Dashboard
