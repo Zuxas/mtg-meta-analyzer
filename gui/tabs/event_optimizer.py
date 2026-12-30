@@ -1334,6 +1334,8 @@ def _build_prep_html(pkg: dict) -> str:
     def _key(name):
         return _norm_arch(name or "").strip().lower()
     sb_lookup = {_key(p.get("opponent_archetype")): p for p in sb_plans}
+    from analysis.tournament import stats_by_archetype
+    personal_by = stats_by_archetype(personal)      # the match log holds labels as typed
 
     def _cards(entries, sign):      # plans are stored one entry per copy: print "+2 Wrath of the Skies"
         tot = {}
@@ -1434,7 +1436,7 @@ def _build_prep_html(pkg: dict) -> str:
         g23 = m.get("g23_wr", g1)
         flip = m.get("flip", {})
         has_sb = _key(opp) in sb_lookup
-        pers = personal.get(opp)
+        pers = personal_by.get(_key(opp))
         # the number's footing, as on screen: matches behind it, "too few", or an estimate
         n_wr = m.get("wr_n") or 0
         if m.get("wr_source") == "estimate":

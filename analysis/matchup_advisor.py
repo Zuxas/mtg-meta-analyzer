@@ -144,7 +144,12 @@ def _get_meta_wrs(archetype: str, format_name: str) -> dict:
 def _get_saved_plans(deck_id: int) -> dict:
     try:
         from db.saved_decks import get_sb_plans
-        return {p["opponent_archetype"]: p for p in get_sb_plans(deck_id)}
+        from analysis.archetypes import normalize
+        plans = get_sb_plans(deck_id)
+        # under the saved name AND the normalised one: a plan saved against "Affinity" is the
+        # plan for "Izzet Affinity"
+        return {**{normalize(p["opponent_archetype"]): p for p in plans},
+                **{p["opponent_archetype"]: p for p in plans}}
     except Exception:
         return {}
 

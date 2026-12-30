@@ -838,6 +838,26 @@ def mostly_pre_ban(ev) -> bool:
     return bool(ev) and ev["since"] < ev["total"] / 2
 
 
+def stats_by_archetype(stats: dict) -> dict:
+    """db.match_log.get_matchup_stats() keys its rows by the opponent label as it was
+    typed or imported ("Niv-To-Light", "Niv-To Light", "Niv To Light"). A screen that
+    looks a field archetype up in it misses those matches. This merges the rows by
+    normalised archetype -- the key is `normalize(label).lower()` -- summing the
+    counts and recomputing the rates. Read-only; the match log is not changed."""
+    from analysis.archetypes import normalize
+    out: dict = {}
+    for label, s in (stats or {}).items():
+        o = out.setdefault(normalize(label or "").strip().lower(), {})
+        for f, v in (s or {}).items():
+            if isinstance(v, int) and not isinstance(v, bool):
+                o[f] = o.get(f, 0) + v
+    for o in out.values():
+        for rate, w, l in (("wr", "wins", "losses"), ("play_wr", "play_w", "play_l"), ("draw_wr", "draw_w", "draw_l")):
+            n = o.get(w, 0) + o.get(l, 0)
+            o[rate] = round(o.get(w, 0) / n, 3) if n else (0.0 if rate == "wr" else None)
+    return out
+
+
 def newest_match_date(format_name: str):
     """Date of the newest recorded tournament match for the format (read-only), or
     None. Dates in the matches table come in three shapes, so they are parsed here,

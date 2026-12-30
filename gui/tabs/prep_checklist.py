@@ -337,10 +337,12 @@ class PrepChecklistTab(QWidget):
                 week = ban_week_shift(fmt)
             except Exception:
                 week = {}
-            personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
+            from analysis.tournament import stats_by_archetype
+            # keyed by normalised archetype: the match log holds labels as typed ("Niv-To-Light")
+            personal = stats_by_archetype(get_matchup_stats(archetype, format_name=fmt)) if archetype else {}
             # the player's own record since the ban: the part of it that is the current format
             ban_date = (shift.get("_meta") or {}).get("date")
-            personal_since = (get_matchup_stats(archetype, format_name=fmt, since=ban_date)
+            personal_since = (stats_by_archetype(get_matchup_stats(archetype, format_name=fmt, since=ban_date))
                               if archetype and ban_date else {})
             plans = get_sb_plans(deck_id) if deck_id else []
             plans_by_opp = {norm_arch((p.get("opponent_archetype") or "")).lower(): p
