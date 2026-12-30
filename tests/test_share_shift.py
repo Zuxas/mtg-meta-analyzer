@@ -95,3 +95,10 @@ def test_event_spread_counts_events_not_lists():
     assert spread_text("Boros Energy", sp) == "In 2 of 4 paper events since the ban."
     assert spread_text("Living End", sp) == "" and spread_text("X", {}) == ""
     assert event_spread([]) == {"events": 0, "by_deck": {}}
+
+
+def test_pairings_total_counts_each_pairing_once():
+    from analysis.tournament import pairings_total
+    t = {"A": {"B": {"wins": 3, "losses": 2}, "A": {"wins": 1, "losses": 1}},
+         "B": {"A": {"wins": 2, "losses": 3}, "C": {"wins": 4, "losses": 0, "total": 5}}}
+    assert pairings_total(t) == 5 + 2 + 5 and pairings_total({}) == 0 and pairings_total(None) == 0

@@ -688,6 +688,9 @@ class PrepChecklistTab(QWidget):
         # the table already says so ("Every deck below: no plan, no matches of yours")
         self._table.setColumnHidden(3, bool(rows) and bool(common) and not any(r["p_n"] for r in rows))
         self._table.setColumnHidden(4, bool(rows) and bool(common) and not any(r["has_plan"] for r in rows))
+        # "Since ban" has nothing to show when the newest ban is old (Standard): a blank column
+        self._table.setColumnHidden(7, bool(rows) and not any(
+            (self._table.item(i, 7).text() if self._table.item(i, 7) else "") for i in range(len(rows))))
         self._ban_lbl.setText(above)
         self._ban_lbl.setVisible(bool(above))
         self._summary_lbl.setText(
