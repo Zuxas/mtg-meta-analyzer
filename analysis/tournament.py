@@ -365,12 +365,38 @@ def _elo_matchup(my_str: float, op_str: float) -> float:
     return (my_str / total) if total > 0 else 0.5
 
 
+def wwr_half_width(matchups, my_archetype: str = "", field_cover: float = 1.0) -> float:
+    """Rough 95% half-width (0-1) of the field-weighted win rate: each pairing's
+    Wilson half-width from its match count, weighted by field share and combined
+    as independent errors. Pairings with no matches (estimates) count as one
+    +/-0.20 block, since everything guessed can be wrong the same way. The mirror
+    is 50% by definition and adds nothing. ``field_cover`` (0-1) is how much of the
+    real field the listed decks are: the rest is unknown and joins the +/-0.20
+    block (a top-12 list scaled up to a whole event hides about a third of it).
+    Same idea as the Prep Checklist range."""
+    from analysis.wilson import wilson_bounds
+    mine = (my_archetype or "").strip().lower()
+    acc = blind = 0.0
+    for m in matchups:
+        if mine and str(m["archetype"]).strip().lower() == mine:
+            continue
+        n = m.get("wr_n") or 0
+        if n:
+            lo, hi = wilson_bounds(round(m["matchup_wr"] * n), n)
+            acc += (m["frac"] * (hi - lo) / 2) ** 2
+        else:
+            blind += m["frac"]
+    c = max(0.0, min(1.0, field_cover))
+    return (acc * c * c + (0.20 * (blind * c + 1.0 - c)) ** 2) ** 0.5
+
+
 def rcq_equity(
     my_archetype: str,
     field: dict,
     format_name: str = "standard",
     since=None,
     until=None,
+    field_cover: float = 1.0,
 ) -> dict:
     """
     Calculate RCQ tournament equity for my_archetype against a specified field.
@@ -477,11 +503,13 @@ def rcq_equity(
     wwr = weighted_sum
 
     # Binomial P(making top cut)
-    top_prob = sum(
-        math.comb(rounds, k) * wwr**k * (1 - wwr)**(rounds - k)
-        for k in range(min_wins, rounds + 1)
-    )
-    top_prob = max(0.0, min(1.0, top_prob))
+    def _top(p):
+        p = max(0.0, min(1.0, p))
+        return max(0.0, min(1.0, sum(
+            math.comb(rounds, k) * p**k * (1 - p)**(rounds - k)
+            for k in range(min_wins, rounds + 1))))
+    top_prob = _top(wwr)
+    half = wwr_half_width(matchups, my_archetype, field_cover)
 
     # Positioning grade
     if wwr >= 0.57:   grade, glabel = "A+", "Excellent positioning"
@@ -543,6 +571,11 @@ def rcq_equity(
         "struct":       struct,
         "weighted_wr":  round(wwr, 3),
         "top_prob":     round(top_prob, 3),
+        "wwr_half":     round(half, 3),          # rough 95% half-width of weighted_wr
+        "field_cover":  field_cover,
+        "edge_clear":   abs(wwr - 0.5) > half,   # False = the range includes 50%
+        "top_prob_lo":  round(_top(wwr - half), 3),
+        "top_prob_hi":  round(_top(wwr + half), 3),
         "grade":        grade,
         "grade_label":  glabel,
         "matchups":     matchups,

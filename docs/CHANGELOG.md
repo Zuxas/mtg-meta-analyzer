@@ -2,6 +2,27 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-29 -- **Usability pass 29: the Event Optimizer shows how sure it is.**
+
+- `analysis/tournament.py`: new `wwr_half_width(matchups, my_archetype, field_cover)` -- rough
+  95% half-width of the field-weighted win rate (Wilson half-width per pairing from its match
+  count, weighted by field share; pairings with no matches and the part of the real field the
+  list leaves out count as one +/-20 block; the mirror adds nothing). `rcq_equity` takes
+  `field_cover` and returns `wwr_half`, `edge_clear`, `top_prob_lo`, `top_prob_hi`, `field_cover`.
+- `gui/tabs/event_optimizer.py`: headline reads "52.7% +/-7"; when the range includes 50% the
+  label is "No clear edge (the range includes 50%)" and the letter is dim (Dimir Midrange was
+  "F: consider a different deck" at 47.0%, against 47 +/-6 on the Prep Checklist); top-cut
+  chance shows a low-high; "Use Meta Distribution" remembers how much of the real field its
+  top-12 list covers (65% for Modern) and the range uses it while the box is unedited; tooltips
+  on the letter (the grade rule), the win-rate line and the "Guides" column; the matchup table
+  is no longer capped at five visible rows.
+- `tests/test_wwr_range.py` (4).
+- Read-only finding, CORRECTS pass 28: Modern does have real match results in the last 8
+  weeks -- 263 Melee matches, newest 2026-12-20 -- but no pairing reaches the 20-match floor,
+  which is why the windowed table is empty. Volume fell from ~12,000 a month (Sep, Oct) to 388
+  (Nov) and 73 (Dec). Standard `matches` has 10,266 rows dated DD/MM/YY, which a text date
+  filter treats as newer than any ISO date. Scrapers and data untouched.
+
 2026-12-29 -- **Usability pass 28: the Event Optimizer and the Prep Checklist agree.** For Boros Energy in Modern the Event Optimizer said grade D, 49.2% vs the field, every game-one number an estimate ("~50%"), while the Prep Checklist said 53% +/-6 from real results. Cause, confirmed read-only: `rcq_equity` asked for real match results inside the tab's window, and Modern has NO real match results in the last 8 weeks (0 decks, 0 pairs; all dates: 80 decks, 779 pairs), so all twelve pairings fell to the strength estimate. Fix: when the window has nothing for a pairing, real results from all dates come before the estimate (`wr_source` "real_all"; the windowed path is unchanged and still wins when it has matches); the Event Optimizer cell shows the match count and its tooltip says none fall inside the window. After: Boros Energy 52.7% (B; Prep Checklist 53 +/-6), Esper Blink 50.5% (C; 48 +/-5), Dimir Midrange 47.0% (F; 47 +/-6), 10-11 of 12 pairings from real results, the mirror and unknowns still estimates. Tests: `test_all_dates_results_come_before_the_estimate`; 20 event-optimizer tests green. Open: the letter grade ignores the range (47.0% is an F by 0.01 while the range reaches 53%), and the newest real match results are over 8 weeks old.
 
 2026-12-29 -- **Usability pass 27: My Deck vs Field leads with matches played.** (1) **Search > My Deck vs Field** gains "Match WR" and "Matches" as its first two columns after the opponent (the pooled table the Prep Checklist uses: tournament results, MTGDecks where there are none; under 20 matches dimmed) and sorts by matches played. Seen on screen for Dimir Midrange in Modern: Boros Energy 45% of 416, Izzet Prowess 47% of 269, Izzet Affinity 33% of 203 at the top; the archetype box keeps its name. The "Reads As" column (Favored / Unfavored from placings) is hidden: it contradicted the match win rate beside it on about a third of the rows. (2) Walked Dashboard and Event Optimizer as a Modern RC player -- findings in NEXT_STEPS; the largest is that the Event Optimizer and the Prep Checklist disagree about the same deck. Tests: 33 search tests green.

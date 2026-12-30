@@ -235,6 +235,11 @@ class EventWidget(QWidget):
         self._grade_lbl = QLabel("—")
         self._grade_lbl.setFont(QFont("Arial", 36, QFont.Weight.Bold))
         self._grade_lbl.setFixedWidth(70)
+        self._grade_lbl.setToolTip(
+            "Letter from the weighted win rate vs this field:\n"
+            "A+ 57%+   A 54%+   B 52%+   C 50%+   D 47%+   F below 47%.\n"
+            "Shown dim when the range around that number includes 50%:\n"
+            "then the letter is not telling you much.")
         hdr.addWidget(self._grade_lbl)
 
         info_col = QVBoxLayout()
@@ -262,6 +267,10 @@ class EventWidget(QWidget):
         self._table.setHorizontalHeaderLabels(
             ["Archetype", "Count", "Encounter %", "G1 WR%", "G2/G3 WR%", "Exp. Rds", "Guides", "Verdict"]
         )
+        self._table.horizontalHeaderItem(6).setToolTip(
+            "Sideboard guides on file for this pairing: up-arrow = written from\n"
+            "your deck's side, down-arrow = from the opponent's side.\n"
+            "'none' = no guide, so games 2-3 just reuse the game-1 number.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for i in range(1, 8):
@@ -269,9 +278,8 @@ class EventWidget(QWidget):
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.setAlternatingRowColors(True)
         self._table.verticalHeader().setVisible(False)
-        self._table.setMaximumHeight(230)
         self._table.itemSelectionChanged.connect(self._on_matchup_selected)
-        rv.addWidget(self._table)
+        rv.addWidget(self._table, 2)   # all 12 rows visible; it used to stop at 5
 
         # Recommendations / guide detail panel
         guide_hdr = QHBoxLayout()
@@ -486,6 +494,7 @@ class EventWidget(QWidget):
             from analysis.win_rates import get_meta_standings
             standings = get_meta_standings(fmt, top=12, since=since)
             total_app = max(1, sum(x.get("appearances", 1) for x in standings))
+            self._cover_pending = min(1.0, sum(x.get("meta_share") or 0 for x in standings)) or 1.0
             lines = []
             for s in standings:
                 a = s["archetype"]
@@ -498,6 +507,8 @@ class EventWidget(QWidget):
         @_skip_if_widgets_deleted
         def _done(text):
             self._field_input.setPlainText(text)
+            # valid only while the box still holds this auto-filled list
+            self._cover = (text, getattr(self, "_cover_pending", 1.0))
             self._status.setText(f"Field loaded from {tf_label} meta standings.")
             self._meta_btn.setToolTip(f"Data from {tf_label} meta share for {fmt.capitalize()}")
             self._analyze_btn.setEnabled(True)
@@ -688,9 +699,12 @@ class EventWidget(QWidget):
         self._analyze_btn.setEnabled(False)
         self._status.setText("Analyzing…")
 
+        ctext, cval = getattr(self, "_cover", ("", 1.0))
+        cover = cval if self._field_input.toPlainText() == ctext else 1.0
+
         def _do():
             from analysis.tournament import rcq_equity
-            return rcq_equity(archetype, field, fmt, since=since)
+            return rcq_equity(archetype, field, fmt, since=since, field_cover=cover)
 
         @_skip_if_widgets_deleted
         def _done(result):
@@ -726,15 +740,29 @@ class EventWidget(QWidget):
         self._grade_lbl.setStyleSheet(
             f"color: {gc}; font-size: 36px; font-weight: bold;"
         )
-        self._equity_lbl.setText(f"{r['grade_label']}  —  {r['my_archetype']}")
+        half = r.get("wwr_half", 0.0)
+        clear = r.get("edge_clear", True)
+        label = r["grade_label"] if clear else "No clear edge (the range includes 50%)"
+        if not clear:
+            # the letter is a cut-off on the middle number; dim it when the range
+            # straddles 50% so an F by a hair does not read as a verdict
+            self._grade_lbl.setStyleSheet(
+                f"color: {theme.TEXT_DIM}; font-size: 36px; font-weight: bold;")
+        self._equity_lbl.setText(f"{label}  -  {r['my_archetype']}")
         self._wwr_lbl.setText(
-            f"Weighted win rate vs field: {wwr*100:.1f}%   "
+            f"Weighted win rate vs field: {wwr*100:.1f}% +/-{half*100:.0f}   "
             f"(deck strength: {r['my_wr']*100:.1f}% est. MWP)"
         )
+        self._wwr_lbl.setToolTip(
+            "Each pairing's win rate weighted by how much of the field it is.\n"
+            "+/- is a rough 95% range from the match counts behind each pairing;\n"
+            "pairings with no matches (shown with ~) count as +/-20, and so does\n"
+            f"the part of the real field this list leaves out ({(1 - r.get('field_cover', 1.0)) * 100:.0f}% here).")
         from analysis.tournament import x_loss_cutoff, day2_conversion_probability
         rounds = struct["rounds"]
         top8_text = (
-            f"Estimated top-{struct['top_cut']} probability: {top*100:.1f}%   "
+            f"Estimated top-{struct['top_cut']} probability: {top*100:.0f}% "
+            f"(range {r.get('top_prob_lo', top)*100:.0f}-{r.get('top_prob_hi', top)*100:.0f}%)   "
             f"({rounds}-round Swiss, {r['players']} players)"
         )
         max_losses = x_loss_cutoff(r["players"], rounds, struct["top_cut"])
