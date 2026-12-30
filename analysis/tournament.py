@@ -631,6 +631,38 @@ def field_by_event_size(pairs, cut: int = 8, top: int = 3, min_lists: int = 100,
             "small_lists": len(small), "cut": cut, "diffs": diffs[:top]}
 
 
+def larger_event_rows(pairs, cut: int = 8, min_lists: int = 100) -> dict:
+    """`pairs` = (event id, deck name) per decklist. The field at the larger events
+    only (events with `cut`+ posted lists): {"rows": standings-shaped dicts
+    (archetype, appearances, meta_share), most played first, "events", "lists",
+    "cut"}; {} when those events hold under `min_lists` lists."""
+    per = {}
+    for ev, name in pairs or []:
+        if name:
+            per.setdefault(ev, []).append(name)
+    big = [v for v in per.values() if len(v) >= cut]
+    lists = sum(len(v) for v in big)
+    if lists < min_lists:
+        return {}
+    from collections import Counter
+    c = Counter(a for v in big for a in v)
+    return {"rows": [{"archetype": a, "appearances": n, "meta_share": n / lists} for a, n in c.most_common()],
+            "events": len(big), "lists": lists, "cut": cut}
+
+
+def larger_event_standings(format_name: str) -> dict:
+    """larger_event_rows() of the paper decklists since the format's newest ban;
+    {} with no ban on file or too few lists. An explicit choice in the Event
+    Optimizer -- never the default field."""
+    from analysis.win_rates import _field_rows, _ban_floor
+    from analysis.archetypes import normalize
+    floor = _ban_floor(format_name)
+    if not floor:
+        return {}
+    return larger_event_rows((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
+                             for _d, r in _field_rows(format_name, "paper", floor, None, False))
+
+
 def event_size_text(format_name: str) -> str:
     """One line on how the larger paper events since the ban differ from the
     smaller ones (field_by_event_size); "" with no ban on file or nothing to say."""

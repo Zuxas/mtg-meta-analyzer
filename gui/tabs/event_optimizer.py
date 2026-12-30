@@ -225,6 +225,14 @@ class EventWidget(QWidget):
         self._meta_btn.setToolTip("Auto-fill field from current top meta archetypes by share %")
         self._meta_btn.clicked.connect(self._auto_populate_field)
         field_lv.addWidget(self._meta_btn)
+        self._large_btn = QPushButton("Larger events only")
+        self._large_btn.setStyleSheet(theme.btn_secondary())
+        self._large_btn.setToolTip(
+            "Fill the field from the larger paper events since the newest ban only\n"
+            "(events with 8 or more posted lists). An RC is a large event; the usual\n"
+            "field is mostly store-level ones. Needs 100+ such lists.")
+        self._large_btn.clicked.connect(self._populate_large_field)
+        field_lv.addWidget(self._large_btn)
 
         lv.addWidget(field_box)
 
@@ -530,8 +538,13 @@ class EventWidget(QWidget):
             field[line] = 1
         return field if field else None
 
+    def _populate_large_field(self):
+        self._large_once = True
+        self._auto_populate_field()
+
     def _auto_populate_field(self):
         """Fill the field textarea from current meta standings."""
+        large, self._large_once = getattr(self, "_large_once", False), False
         fmt   = self._fmt.currentText()
         since = self._since_dt()
         player_ct = self._players.value()
@@ -563,6 +576,19 @@ class EventWidget(QWidget):
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
                 "few). Shares are of decks that placed: posted lists are top finishers. "
                 "The Dashboard switch changes the field." if paper else "")
+            if large:       # the player's explicit choice, never the default
+                from analysis.tournament import larger_event_standings
+                big = larger_event_standings(fmt)
+                if big:
+                    standings = big["rows"][:12]
+                    self._cover_pending = min(1.0, sum(x["meta_share"] for x in standings)) or 1.0
+                    self._field_note = (
+                        f"Field loaded: the {big['events']} larger paper events since the ban "
+                        f"({big['cut']}+ lists posted), {big['lists']} lists -- your choice, not the default. "
+                        "A small sample: treat the counts as rough.")
+                    return field_lines(standings, player_ct)
+                self._field_note = ("Larger events only: under 100 lists from larger paper events since "
+                                    "the ban, so the usual field was loaded instead. " + self._field_note)
             if paper:       # the counts are the pooled paper share; an RC is a large event
                 try:
                     from analysis.tournament import event_size_text
