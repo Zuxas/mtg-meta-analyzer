@@ -102,3 +102,17 @@ def test_pairings_total_counts_each_pairing_once():
     t = {"A": {"B": {"wins": 3, "losses": 2}, "A": {"wins": 1, "losses": 1}},
          "B": {"A": {"wins": 2, "losses": 3}, "C": {"wins": 4, "losses": 0, "total": 5}}}
     assert pairings_total(t) == 5 + 2 + 5 and pairings_total({}) == 0 and pairings_total(None) == 0
+
+
+def test_venue_shares_refuse_the_matches_fallback(monkeypatch):
+    """A thin side comes back as match seats from the matches table: no venue split then."""
+    import analysis.win_rates as wr_
+    from analysis.tournament import ban_venue_shares, from_matches
+    real = [{"archetype": "A", "appearances": 60}, {"archetype": "B", "appearances": 40}]
+    seats = [{"archetype": "A", "appearances": 464, "_source": "matches"}]
+    assert from_matches(seats) and not from_matches(real) and not from_matches(None)
+    monkeypatch.setattr(wr_, "get_meta_standings",
+                        lambda fmt, event_type=None, **kw: seats if event_type == "paper" else real)
+    assert ban_venue_shares("pioneer") == {}
+    monkeypatch.setattr(wr_, "get_meta_standings", lambda fmt, event_type=None, **kw: real)
+    assert ban_venue_shares("pioneer")["paper_lists"] == 100
