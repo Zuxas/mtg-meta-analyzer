@@ -64,6 +64,7 @@ def test_opponent_table_takes_every_kind_of_row(tab):
 def test_opponent_table_with_match_seats(tab):
     tab._on_data([_opp(seats=True, paper_first=False, venue={}, spread={})])
     assert "match seats" in tab._ban_lbl.text()
+    assert tab._rows and "match seats" in tab._above        # what Export summary writes
 
 
 def _deck(**kw):
