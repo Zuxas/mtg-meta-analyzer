@@ -206,7 +206,11 @@ def _place_legend(fig, ax, handles=None, labels=None, **kwargs):
         handles, labels = ax.get_legend_handles_labels()
     if not handles:
         return None
-    opts = dict(loc="outside upper right", fontsize=7, framealpha=0.92,
+    # "outside right upper" = a column to the RIGHT of the axes, top-aligned.
+    # "outside upper right" reserved a band ABOVE the axes as tall as the legend:
+    # with 10 entries that was a fifth of the plot height left empty (Charts tab,
+    # seen 2026-12-30).
+    opts = dict(loc="outside right upper", fontsize=7, framealpha=0.92,
                 labelcolor="white", facecolor=_BG, edgecolor=_GRID,
                 ncol=max(1, math.ceil(len(labels) / 10)))
     opts.update(kwargs)

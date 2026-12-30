@@ -1265,12 +1265,14 @@ class DashboardTab(QWidget):
             score_standings(wide, real_wrs, conversions=data.get("conversions"))
             self._winrate_hdr.setText(
                 self._winrate_hdr.text().replace(tf_label.upper(), "LAST 8 WEEKS (TOO FEW IN " + tf_label.upper() + ")"))
-            self._populate_winrate(wide, None, real_wrs, data.get("ratings", {}))
+            self._populate_winrate(wide, None, real_wrs, data.get("ratings", {}),
+                                   set(data.get("ban_gone") or ()), data.get("ban_date") or "")
             self._winrate_tbl.setColumnHidden(3, True)     # no prior period: every row read "NEW"
         else:
             self._winrate_tbl.setColumnHidden(3, False)
             self._populate_winrate(self._standings, prior_map, real_wrs,
-                                   data.get("ratings", {}))
+                                   data.get("ratings", {}),
+                                   set(data.get("ban_gone") or ()), data.get("ban_date") or "")
         self._populate_popularity(self._standings, prior_map,
                                   set(data.get("ban_gone") or ()), data.get("ban_date") or "")
         self._populate_recent(data["recent"])
@@ -1488,7 +1490,8 @@ class DashboardTab(QWidget):
         return None
 
     def _populate_winrate(self, standings: list, prior_map: dict = None,
-                          real_wrs: dict = None, ratings: dict = None):
+                          real_wrs: dict = None, ratings: dict = None,
+                          ban_gone=(), ban_date: str = ""):
         tbl = self._winrate_tbl
         tbl.setSortingEnabled(False)
         top_n = int(self._top_n.currentText())
@@ -1599,6 +1602,13 @@ class DashboardTab(QWidget):
             wr_chg_item.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
             wr_chg_item.setForeground(wr_chg_clr)
             wr_chg_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+            if s["archetype"].strip().lower() in ban_gone:
+                wr_chg_item.setText("none since ban")
+                wr_chg_item.setForeground(QColor(theme.TEXT_DIM))
+                wr_chg_item.setToolTip(
+                    f"No {s['archetype']} lists since the {ban_date} ban: its win rate here "
+                    "is from before it.\nPick a timeframe that starts after the ban for "
+                    "the current field.")
             if bg:
                 wr_chg_item.setBackground(bg)
             tbl.setItem(ri, 3, wr_chg_item)
