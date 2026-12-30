@@ -59,6 +59,20 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 60 (shipped):** builds block: ordered by paper lists when on "All events"
+(`builds_html(paper_first=)`), paper lists outside every build stated, sideboard cards
+that set each build apart. Pass 59 block SEEN on screen (reads fine). Items (b) and (d)
+of the pass 59 list are done. NOT yet seen in the app window: a two-build pane (the
+capture selects row 0 = Izzet Affinity = one build; nothing to crop for it -- use
+`python C:\mtg-shots\_builds_look.py "Domain Zoo"` for the text).
+Finding to act on: Eldrazi Tron's builds cover 11 of 27 paper lists; 16 paper lists fit
+neither. With paper lists that scattered the "builds" are an online picture. Next, in
+order: (a) when most PAPER lists fit no build, say so plainly at the top and show the
+most central PAPER list as well; (b) the block counts 96 Izzet Affinity lists and the
+"Sideboard cards across" block below it 97 (archetype_lists drops lists under 40 main
+cards) -- make the two agree or say why; (c) Gauntlet tab one deck per build; (e) of the
+pass 59 list still stands.
+
 **Pass 59 (shipped):** ChatGPT check 12 built: the Prep Checklist plan pane shows the
 BUILDS of the opposing deck since the ban (`analysis/variants.py`, `builds_html`), each
 with share, paper/online counts, distinguishing cards and the real central 75; share that

@@ -45,7 +45,7 @@ def test_builds_html_names_each_build_and_what_is_left_out():
     def full(i, online, **swap):
         d = _deck(i, **swap)
         d.update(player=f"P{i}", placement=1, event="Some Event", event_date="2026-12-10",
-                 online=online, side=[[2, "Wear / Tear"]])
+                 online=online, side=[[2, "Wear / Tear"]] + ([[3, "Relic"]] if i >= 100 else []))
         return d
     a = [full(i, i % 2 == 0, **{"Mind Stone": 4, "Chalice": 3}) for i in range(8)]
     b = [full(100 + i, True, **{"Talisman": 4, "Mycospawn": 4, "Boulder": 3, "Plains": 2}) for i in range(6)]
@@ -54,7 +54,16 @@ def test_builds_html_names_each_build_and_what_is_left_out():
     assert "Builds of Eldrazi Tron since the 2026-11-30 ban (15 lists)" in html
     assert "Build A: 53% of lists" in html and "paper 4 / online 4" in html
     assert "Build B: 40% of lists" in html and "Mind Stone" in html and "Talisman" in html
-    assert "7% of lists fit neither" in html and "Wear / Tear" in html
+    assert "7% of lists fit neither" in html and "Ordered by paper" not in html and "Wear / Tear" in html
     one = builds_html("Boros Energy", a + odd, "since the 2026-11-30 ban")
     assert "One build: 89% of the 9 lists" in one and "Build B" not in one
     assert builds_html("Rare Deck", a[:3], "since the 2026-11-30 ban") == ""      # too few lists
+    assert "Sideboard copies that set it apart: Relic 3.0 (other builds 0.0)" in html
+    # paper first: the build paper players register leads even when it is the smaller one
+    b2 = [full(300 + i, False, **{"Talisman": 4, "Mycospawn": 4, "Boulder": 3, "Plains": 2}) for i in range(6)]
+    pf = builds_html("Eldrazi Tron", a + b2, "since the 2026-11-30 ban", paper_first=True)
+    assert "Ordered by paper lists (10 of the 14" in pf
+    assert pf.index("Build A: 6 of the 10 paper lists, 43% of all lists") < pf.index("Build B: 4 of the 10 paper lists")
+    assert "Ordered by paper" not in builds_html("Boros Energy", a + odd, "x", paper_first=True)   # one build
+    pf2 = builds_html("Eldrazi Tron", a + b2 + odd, "x", paper_first=True)     # the odd list is paper
+    assert "7% of lists (1 of the 11 paper lists) fit neither" in pf2
