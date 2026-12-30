@@ -123,8 +123,9 @@ def _lookup_signals(a: str, b: str, format_name: str) -> dict:
     try:
         from db.match_log import get_matchup_stats
         from analysis.archetypes import normalize as norm_arch
-        stats = get_matchup_stats(norm_arch(a), format_name=format_name)
-        bn = norm_arch(b)
+        from analysis.tournament import stats_by_archetype
+        stats = stats_by_archetype(get_matchup_stats(norm_arch(a), format_name=format_name))
+        bn = norm_arch(b).lower()
         if bn in stats:
             entry = stats[bn]
             result["personal_wr"] = entry.get("wr")

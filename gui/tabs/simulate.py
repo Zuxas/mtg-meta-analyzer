@@ -345,10 +345,11 @@ def _lookup_personal_matchup(a_label: str, b_label: str,
         a_arch = norm_arch(_strip_format_suffix(a_label))
         b_arch = norm_arch(_strip_format_suffix(b_label))
 
-        stats = get_matchup_stats(a_arch, format_name=fmt)
-        # stats shape: {opp_deck: {'wr', 'total', 'wins', 'losses', ...}}
-        if b_arch in stats:
-            entry = stats[b_arch]
+        from analysis.tournament import stats_by_archetype
+        stats = stats_by_archetype(get_matchup_stats(a_arch, format_name=fmt))
+        # stats shape: {normalised opp, lower-case: {'wr', 'total', 'wins', 'losses', ...}}
+        if b_arch.lower() in stats:
+            entry = stats[b_arch.lower()]
             return {"personal_wr": entry.get("wr"),
                     "total": entry.get("total", 0),
                     "wins": entry.get("wins", 0),
