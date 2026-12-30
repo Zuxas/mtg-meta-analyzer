@@ -105,6 +105,23 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 90 (shipped):** "Larger events only" button in the Event Optimizer; Placings
+sample column confirmed correct. Scratch probes: C:\mtg-shots\_eo_large.py <formats>
+(clicks the new button off-screen), C:\mtg-shots\_vsf_probe.py (My Deck vs Field).
+Check 15 is now: item 1 built (87), item 2 built as far as the data allows (88-90),
+item 3 waits on the owner (questions 5 and 6).
+Ideas not yet built that need no owner decision:
+(a) Gauntlet: an explicit "larger events" toggle like the Event Optimizer's -- but the
+    saved file's `field_source` / schema must not change; a note-only version exists.
+(b) Prep Checklist "Your decks vs this field": a column for how many of the deck's
+    untested opponents are in the larger-event top 5 (cheap: reuse larger_event_rows).
+(c) CLAUDE.md: add the pass 81-90 helpers (since_after_ban, insufficient_evidence,
+    field_by_event_size, larger_event_rows, SEATS_NOTE) -- DO THIS NEXT, the repo rule
+    says CLAUDE.md must reflect current state.
+Next, in order: (1) item (c) CLAUDE.md update (docs only); (2) one capture: 26_ with the
+new button, 30_ Gauntlet note, 39_; (3) ChatGPT check 16 on the Event Optimizer's two
+field choices if the capture shows nothing to fix.
+
 **Pass 89 (shipped):** larger-events sentence on Event Optimizer + Gauntlet (notes only).
 Open: My Deck vs Field still shows "Placings sample" in the capture with "high" on the
 visible rows. Either a lower visible row has another value (then showing it is right) or
