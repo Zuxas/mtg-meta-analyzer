@@ -697,12 +697,28 @@ def recent_meta_standings(format_name="standard", top=20, days=28, **kw):
     then all-time, when the recent window is thin (a format with few events)."""
     kw.setdefault("min_appearances", 2)
     kw.setdefault("sort_by", "appearances")
+    # The newest ban is the boundary, not the rolling window: a 28-day window that
+    # reaches back past a ban still lists the decks it removed (and their share).
+    floor = _ban_floor(format_name)
     rows = []
     for d in (days, 90):
-        rows = get_meta_standings(format_name, top=top, since=datetime.now() - timedelta(days=d), **kw)
+        since = datetime.now() - timedelta(days=d)
+        if floor and floor > since:
+            since = floor
+        rows = get_meta_standings(format_name, top=top, since=since, **kw)
         if len(rows) >= min(top, 8):
             return rows
     return get_meta_standings(format_name, top=top, **kw) or rows
+
+
+def _ban_floor(format_name):
+    """Datetime of the format's newest ban (format_events.json), or None."""
+    try:
+        from analysis.tournament import newest_ban
+        ban = newest_ban(format_name)
+        return datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
+    except Exception:
+        return None
 
 
 def _meta_standings_from_matches(format_name, since=None, until=None,

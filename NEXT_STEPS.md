@@ -45,6 +45,36 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 40 (shipped):** `recent_meta_standings` floors its window at the newest ban; Event
+Optimizer top-cut line demoted when its evidence is pre-ban. Seen on screen: EV vs Field
+amber line. NOT yet seen: the demoted top-cut line, Dashboard "pre-ban window" chip.
+**ChatGPT check 8 (12/29 late): post-ban prep, its priorities.** SHOW: 1. current field from
+post-ban decklists -- popularity, emerging decks, representative lists, changes in card
+choices; 2. my own post-ban record vs current decks, prep gaps, sideboard readiness;
+3. historical matchup numbers for ban-unaffected pairings, labelled historical. STOP /
+DEMOTE: registration rankings and top-cut estimates (7 post-ban matches cannot support them);
+historical verdicts as recommendations; obsolete decks in field calculations. "I'd rather
+have an excellent scouting and preparation tool than an unreliable prediction engine."
+Next, in order (this is the direction for the next several passes):
+ (a) Prep Checklist register ("Your decks vs this field", win rate +/- range): when the
+     format's evidence is mostly pre-ban, retitle the column "Win rate vs field (pre-ban
+     results)" and dim it; same for the Dashboard "Best Deck" button's output if it ranks.
+ (b) A post-ban scouting view on the Prep Checklist right pane or Dashboard: for the current
+     field (already floored at the ban) show per deck: share now vs share in the 4 weeks
+     before the ban (rising / falling / new since the ban), and "new since the ban" decks.
+     `analysis.meta_change` already compares two periods -- reuse it with the ban date as the
+     split instead of writing a new comparison.
+ (c) Card-choice changes since the ban for the selected opponent: the Prep Checklist's
+     "Flex slots" block uses the last 8 weeks -- floor it at the ban date too, and show
+     cards whose inclusion moved most since the ban (analysis.card_adoption).
+ (d) "Your record" on the Prep Checklist / My Deck vs Field: split the personal match log at
+     the ban date ("since the ban: 3-1") -- db.match_log has dates.
+ (e) capture: the Event Optimizer (25_) and a Modern / 8-week Dashboard for the chip.
+SEEN IN THE CAPTURE: My Decks now lists 15 saved decks (13 earlier tonight): "Dimir Midrange"
+(standard) and "Boros Aggro" (standard, 94 cards, flagged) appeared. Auto-import from the
+Arena log runs in any running copy of the app, including the capture's; nothing in this
+work writes decks. Tell the owner; the 94-card list looks like a mis-read.
+
 **Pass 39 (shipped):** pass 38 seen working (current-field filter: 50 shown, 144 hidden);
 grid low-count cells and Overall column seen; Dashboard chip "pre-ban window"; Placed Higher
 dim; recommendation text with match count. Everything through pass 38 is now seen on screen.
