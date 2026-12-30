@@ -287,6 +287,11 @@ class PrepChecklistTab(QWidget):
                 shift = ban_share_shift(fmt)
             except Exception:
                 shift = {}
+            try:        # an RC is paper: where the paper field differs from online
+                from analysis.tournament import ban_venue_shares
+                venue = ban_venue_shares(fmt)
+            except Exception:
+                venue = {}
             personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
             # the player's own record since the ban: the part of it that is the current format
             ban_date = (shift.get("_meta") or {}).get("date")
@@ -323,7 +328,7 @@ class PrepChecklistTab(QWidget):
                     "p_wr": p_wr, "p_n": p_n,
                     "p_since": ((ps.get("wins", 0), ps.get("losses", 0)) if ban_date else None),
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
-                    "pre_ban": pre_ban,
+                    "pre_ban": pre_ban, "venue": venue,
                 })
             return sorted(rows, key=_priority, reverse=True)
 
@@ -444,6 +449,18 @@ class PrepChecklistTab(QWidget):
             meta_pct = r["meta_share"] * 100
             meta_item = QTableWidgetItem(f"{meta_pct:.1f}%")
             meta_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            v = r.get("venue") or {}
+            if v:
+                from analysis.tournament import venue_gap_text
+                key = r["opp"].strip().lower()
+                gap = venue_gap_text(r["opp"], v)
+                if gap:         # shown only where the paper field is a different field
+                    meta_item.setText(f"{meta_pct:.1f}%  ({gap})")
+                meta_item.setToolTip(
+                    f"Since the {v['date']} ban: paper {v['paper'].get(key, 0) * 100:.1f}% of "
+                    f"{v['paper_lists']:,} lists, online {v['online'].get(key, 0) * 100:.1f}% of "
+                    f"{v['online_lists']:,} lists.\nAn RC is a paper event. The Dashboard's "
+                    "All events / Paper / Online switch sets which field every screen uses.")
             self._table.setItem(ri, 1, meta_item)
 
             sh, bm = r.get("ban_shift"), r.get("ban_meta") or {}

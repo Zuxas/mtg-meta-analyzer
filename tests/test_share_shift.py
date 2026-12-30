@@ -26,3 +26,20 @@ def test_gone_decks():
               {"archetype": ""}]
     assert gone_decks(now, before) == ["broodscale combo"]
     assert gone_decks(None, None) == []
+
+
+def test_venue_shares_and_gap_text():
+    from analysis.tournament import venue_shares, venue_gap_text
+    paper = [{"archetype": "Boros Energy", "appearances": 37}, {"archetype": "Rakdos Delirium", "appearances": 19},
+             {"archetype": "Other", "appearances": 324}]
+    online = [{"archetype": "boros energy", "appearances": 101}, {"archetype": "Rakdos Delirium", "appearances": 9},
+              {"archetype": "Other", "appearances": 784}]
+    v = venue_shares(paper, online)
+    assert (v["paper_lists"], v["online_lists"]) == (380, 894)
+    assert round(v["paper"]["boros energy"] * 100, 1) == 9.7
+    assert round(v["online"]["boros energy"] * 100, 1) == 11.3
+    assert venue_gap_text("Boros Energy", v) == ""              # 1.6 points apart
+    assert venue_gap_text("Rakdos Delirium", v) == "paper 5.0"  # 5.0 vs 1.0
+    assert venue_gap_text("Nobody Plays This", v) == ""
+    assert venue_gap_text("Boros Energy", {}) == ""
+    assert venue_shares([], None) == {"paper": {}, "online": {}, "paper_lists": 0, "online_lists": 0}
