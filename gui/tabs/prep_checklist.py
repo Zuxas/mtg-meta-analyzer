@@ -94,8 +94,9 @@ class PrepChecklistTab(QWidget):
 
         desc = QLabel(
             "Pick a saved deck — the table shows the top meta archetypes "
-            "for its format, most worth practising first: common, bad for "
-            "you, no sideboard plan, few of your own matches. Readiness: green = SB plan + "
+            "for its format, most worth practising first: common, no sideboard plan, few of "
+            "your own matches, and a bad matchup when the results are recent enough to say so "
+            "(after a ban the old matchup numbers stay as history and do not rank). Readiness: green = SB plan + "
             "favorable matchup, amber = plan but tough matchup, red = "
             "no plan for a meta-relevant archetype."
         )
@@ -170,7 +171,10 @@ class PrepChecklistTab(QWidget):
         self._table.horizontalHeaderItem(7).setToolTip(
             "How this deck's share of posted decklists moved across the format's newest ban:\n"
             "its share since the ban minus its share in the 28 days before it, in points.\n"
-            "'new' = lists since the ban, none in the 28 days before. Blank = no recent ban.")
+            "'new' = lists since the ban, none in the 28 days before. Blank = no recent ban.\n"
+            "'(rising / falling: N last 7 days)' = the last week is 3+ points away from that share.\n"
+            "Both are ALL-EVENTS figures (paper and online together), also when Meta % shows the paper field:\n"
+            "a week of paper lists alone is too few to read.")
         self._table.horizontalHeaderItem(2).setToolTip(
             "Your archetype against theirs: win rate (matches), from real tournament results; '(MTGDecks)' = that site's table instead.\n"
             "All real results on file, and the MTGDecks table where there are none.\n"
@@ -334,7 +338,10 @@ class PrepChecklistTab(QWidget):
                 has_plan = bool(plan) and _plan_complete(plan)
 
                 rows.append({
-                    "opp": opp, "meta_share": s.get("meta_share", 0),
+                    # paper first: the share of ALL paper lists (the standings row leaves
+                    # out one-off decks, which made the cell and its tooltip differ by 0.3)
+                    "opp": opp, "meta_share": (venue["paper"].get(opp.strip().lower(), s.get("meta_share", 0))
+                                               if paper_first else s.get("meta_share", 0)),
                     "ban_shift": shift.get(opp.strip().lower()), "ban_meta": shift.get("_meta"),
                     "real_wr": real_wr, "real_sample": sample, "src": src,
                     "p_wr": p_wr, "p_n": p_n,

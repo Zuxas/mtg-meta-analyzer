@@ -59,6 +59,40 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 54 (shipped):** Event Optimizer field from paper events since the ban (same
+`lead_with_paper` rule; status line says so; timeframe not applied to it); Prep Checklist
+cell / tooltip share from one source, intro wording, "Since ban" header tooltip. Pass 53
+seen on screen. NOT yet seen in the app window: 25_ (Event Optimizer: the capture clicks
+nothing there, so the status line only shows after "Use Meta Distribution" -- check what
+25_ shows and whether the capture should press the button).
+LESSON: a thin slice (paper x 2 weeks = ~60 lists) surfaces raw labels ("Dimir", "Izzet")
+and one-off decks as a "field". Any new split must state its list count and be checked
+against live numbers before shipping.
+Still loose: the saved-decks table ("Your decks vs this field": Field with data, Worst
+common matchup) uses the pooled field while the opponent table is paper-first; the
+representative list in the plan pane can come from an online event ("Daily League").
+**ChatGPT check 11 (2026-12-30), what a player would want next, ranked:**
+ 1. Is the paper sample representative? Event-level breakdown: events, sizes, how
+    concentrated the lists are in a few tournaments, full fields or top finishers only.
+ 2. Choose between saved decks on PREPAREDNESS: per candidate, paper-field sideboard-plan
+    coverage, post-ban testing coverage, own record, gaps -- not historical win rates.
+ 3. Is my sideboard earning its fifteen slots? Cross saved plans with paper shares: cards
+    needed often, slots no plan uses, competing demands.
+ 4. Practise against realistic variants: cluster each opposing archetype's current lists
+    into configurations; gauntlet of the common variants and emerging builds.
+ 5. Are my own results relevant? Own record by saved deck version, opponent, pre / post
+    ban, and paper Bo3 against other environments.
+Next, in order: (1) capture; read 24_ and 25_. (2) Check 11 item 2 -- the saved-decks
+table at the top of the Prep Checklist becomes a preparedness comparison when the evidence
+is mostly pre-ban: per saved deck, "Plans: N of 12 paper-field decks (X% of the field
+covered)", "Your matches since the ban: N", and the benchmark shown last and dim. Read
+`_load_register` / `_on_register` in gui/tabs/prep_checklist.py and analysis/deck_ev.py
+first; pure helper for coverage (share-weighted fraction of the paper field with a
+complete plan: reuse `_plan_complete`) + test; loader thread. (3) Check 11 item 1 --
+a "sample" tooltip or line for the paper field: number of events, median lists per event,
+share of lists from the three largest events (pure helper on (event_id, n) pairs; find an
+existing query that returns per-event list counts before writing SQL). (4) Check 11 item 3.
+
 **Pass 53 (shipped):** Prep Checklist leads with the paper field when on "All events" and
 300+ paper lists since the ban (`lead_with_paper`, `field_line`, `pooled_share`); header
 "Historical benchmark (pre-ban results)"; "Why this high" hidden when empty. ChatGPT check

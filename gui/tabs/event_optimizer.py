@@ -19,6 +19,14 @@ from gui.worker_threads import DataLoadWorker
 import gui.theme as theme
 
 
+def field_lines(standings, players: int) -> str:
+    """"Boros Energy x5" lines: each deck's share of the listed decks' lists, as a
+    head count out of `players` (at least one each)."""
+    total = max(1, sum(x.get("appearances", 1) for x in standings or []))
+    return "\n".join(f"{s['archetype']} x{max(1, round(s.get('appearances', 1) / total * players))}"
+                     for s in standings or [])
+
+
 def pre_ban_headline(ban, since: int, total: int) -> str:
     """"7 of 7,612 matches are since the 2026-11-30 ban" when under half of the
     matches behind an analysis were played after the format's newest ban, else "".
@@ -518,16 +526,29 @@ class EventWidget(QWidget):
         self._progress.setVisible(True)
 
         def _auto():
-            from analysis.win_rates import get_meta_standings
-            standings = get_meta_standings(fmt, top=12, since=since)
-            total_app = max(1, sum(x.get("appearances", 1) for x in standings))
+            from analysis.win_rates import get_meta_standings, get_event_scope
+            # An RC or RCQ is a paper event: with the app on "All events" and enough
+            # paper lists since the ban, the expected field is the paper field.
+            paper, venue = False, {}
+            try:
+                from analysis.tournament import ban_venue_shares, lead_with_paper
+                venue = ban_venue_shares(fmt)
+                paper = lead_with_paper(get_event_scope(), venue)
+            except Exception:
+                pass
+            if paper:
+                # every paper list since the ban, not the chosen timeframe: two weeks of
+                # paper is about 60 lists and gave a field of "Dimir x5, Izzet x3, ..."
+                from analysis.win_rates import recent_meta_standings
+                standings = recent_meta_standings(fmt, top=12, event_type="paper")
+            else:
+                standings = get_meta_standings(fmt, top=12, since=since)
             self._cover_pending = min(1.0, sum(x.get("meta_share") or 0 for x in standings)) or 1.0
-            lines = []
-            for s in standings:
-                a = s["archetype"]
-                n = max(1, round(s.get("appearances", 1) / total_app * player_ct))
-                lines.append(f"{a} x{n}")
-            return "\n".join(lines)
+            self._field_note = (
+                f"Field loaded: PAPER events since the {venue['date']} ban, {venue['paper_lists']:,} lists "
+                "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
+                "few). The Dashboard switch changes the field." if paper else "")
+            return field_lines(standings, player_ct)
 
         tf_label = theme.TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
 
@@ -536,7 +557,8 @@ class EventWidget(QWidget):
             self._field_input.setPlainText(text)
             # valid only while the box still holds this auto-filled list
             self._cover = (text, getattr(self, "_cover_pending", 1.0))
-            self._status.setText(f"Field loaded from {tf_label} meta standings.")
+            self._status.setText(getattr(self, "_field_note", "")
+                                 or f"Field loaded from {tf_label} meta standings.")
             self._meta_btn.setToolTip(f"Data from {tf_label} meta share for {fmt.capitalize()}")
             self._analyze_btn.setEnabled(True)
             self._progress.setVisible(False)
