@@ -105,6 +105,15 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 75 (shipped):** check 14 item 1 + the rename from item 3: `deck_status`,
+`top_untested`, `coverage_text(paper=)`; register rows are two lines. Passes 73 / 74
+SEEN. NOT yet seen: this pass (24_ crop 200 170 2560 560 -- check the two-line rows are
+not clipped and the table still fits).
+Next: check 14 item 3's other half -- in the plan pane, when builds_html shows 2+ builds
+and the deck HAS a plan for that opponent, one line above the builds: "Your plan is for
+<opponent> as a whole: not checked against these builds" (no line when there is one
+build or no plan). Then re-read 24_/25_ on screen.
+
 **Pass 74 (shipped):** check 14 item 2. No capture this pass: NOT yet seen in the app
 window (30_, crop 1500 170 2560 700). Next: item 1, then item 3.
 
