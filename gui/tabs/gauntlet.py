@@ -181,7 +181,10 @@ class GauntletTab(QWidget):
                 d = e["decklist"]
                 li = QTableWidgetItem(_list_text(d))
                 if d:
-                    li.setToolTip(f"{d['url'] or ''}\n\n{d['text']}")
+                    alt = d.get("paper_alt")
+                    li.setToolTip(f"{d['url'] or ''}\n\n{d['text']}" + (
+                        f"\n\n--- most central PAPER list: {alt['player'] or '?'}, {alt['event']} "
+                        f"{alt['event_date']} ---\n{alt['url'] or ''}\n\n{alt['text']}" if alt else ""))
                 self._table.setItem(r, C_LIST, _ro(li))
                 warn = QTableWidgetItem("; ".join(e["warnings"]))
                 if e["warnings"]:
