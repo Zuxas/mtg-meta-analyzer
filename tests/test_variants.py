@@ -59,6 +59,10 @@ def test_builds_html_names_each_build_and_what_is_left_out():
     assert "One build: 89% of the 9 lists" in one and "Build B" not in one
     assert builds_html("Rare Deck", a[:3], "since the 2026-11-30 ban") == ""      # too few lists
     assert "Sideboard copies that set it apart: Relic 3.0 (other builds 0.0)" in html
+    note = "Your plan is for Eldrazi Tron as a whole: it has not been checked against these builds."
+    assert note not in html
+    assert note in builds_html("Eldrazi Tron", a + b + odd, "x", plan_note=True)
+    assert "Your plan is for" not in builds_html("Boros Energy", a + odd, "x", plan_note=True)    # one build
     # paper first: the build paper players register leads even when it is the smaller one
     b2 = [full(300 + i, False, **{"Talisman": 4, "Mycospawn": 4, "Boulder": 3, "Plains": 2}) for i in range(6)]
     pf = builds_html("Eldrazi Tron", a + b2, "since the 2026-11-30 ban", paper_first=True)

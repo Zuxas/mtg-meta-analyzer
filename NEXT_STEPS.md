@@ -105,6 +105,13 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 76 (shipped):** plan-vs-builds note in the plan pane. Pass 75 SEEN (two-line rows
+unclipped). Checks 13 and 14 done except the owner-gated items. NOT yet seen in the app
+window: the note (needs a deck WITH a plan and a two-build opponent selected -- the
+capture picks row 0 of the first deck; use `python C:\mtg-shots\_plan_note_look.py`).
+Next: bring the repo's CLAUDE.md "current state" up to date for passes 44-76 (current
+state only; history stays in docs/CHANGELOG.md) and run the FULL suite once.
+
 **Pass 75 (shipped):** check 14 item 1 + the rename from item 3: `deck_status`,
 `top_untested`, `coverage_text(paper=)`; register rows are two lines. Passes 73 / 74
 SEEN. NOT yet seen: this pass (24_ crop 200 170 2560 560 -- check the two-line rows are
