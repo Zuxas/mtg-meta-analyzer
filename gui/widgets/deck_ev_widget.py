@@ -179,9 +179,16 @@ class DeckEvWidget(QWidget):
         except Exception:
             half = None
         rng = f" +/-{half:.0f}" if half is not None else ""
-        self._head_lbl.setText(f"Expected win rate vs this field: {wr_pct:.0f}%{rng}   |   "
-                               f"{has_data:.0f}% of field has matchup data")
-        clear = half is None or abs(wr_pct - 50) > half
+        # ban_note ends this way only when under half the matches are post-ban
+        # (analysis.tournament.ban_evidence_text): then the number is history, the
+        # same wording the Event Optimizer uses, and it is not coloured as a result.
+        stale = "before the ban" in (r.get("ban_note") or "")
+        head = (f"Historical benchmark vs this field: {wr_pct:.0f}%{rng} (pre-ban results, not a current forecast)"
+                if stale else f"Expected win rate vs this field: {wr_pct:.0f}%{rng}")
+        self._head_lbl.setText(f"{head}   |   {has_data:.0f}% of field has matchup data")
+        self._best_box.setTitle("Historically favorable matchups" if stale else "Top favorable matchups")
+        self._worst_box.setTitle("Historically unfavorable matchups" if stale else "Top unfavorable matchups")
+        clear = not stale and (half is None or abs(wr_pct - 50) > half)
         self._head_lbl.setStyleSheet(
             f"color: {_wr_color(r['field_weighted_wr']).name() if clear else theme.TEXT};"
         )

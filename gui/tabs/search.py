@@ -1069,10 +1069,13 @@ class SearchTab(QWidget):
         v = [matchup_verdict(m["match_wr"], int(m.get("match_n") or 0))
              for m in shown if m.get("match_wr") is not None]
         hidden = len(matchups) - len(shown)
+        ev = matchups[0].get("ban_ev") if matchups else None
+        old = (f" -- pre-ban results: {ev['since']:,} of {ev['total']:,} matches are since the {ev['date']} ban"
+               if ev else "")
         self._vsf_status.setText(
             f"{len(shown)} opponents" + (" in the current field" if only else "")
             + f", by matches played: {v.count('Favored')} favored, "
-            f"{v.count('Unfavored')} unfavored, {v.count('Close')} close"
+            f"{v.count('Unfavored')} unfavored, {v.count('Close')} close{old}"
             + (f"   |   {hidden} not played in the last 4 weeks are hidden" if hidden else "")
             + "   |   Placed Higher = placings, not matches"
         )
@@ -1112,6 +1115,13 @@ class SearchTab(QWidget):
                     m["ban_shift"] = shift.get(str(m["opponent"]).strip().lower())
             except Exception:
                 pass
+            try:        # are these numbers mostly the format as it was before the ban
+                from analysis.tournament import ban_evidence, mostly_pre_ban
+                ev = ban_evidence(archetype, fmt)
+                for m in rows:
+                    m["ban_ev"] = ev if mostly_pre_ban(ev) else None
+            except Exception:
+                pass
             return rows
 
         def _show(matchups):
@@ -1133,7 +1143,10 @@ class SearchTab(QWidget):
                 from analysis.tournament import matchup_verdict
                 _mn = int(m.get("match_n") or 0)
                 fav_text = matchup_verdict(m.get("match_wr") or 0.5, _mn if m.get("match_wr") is not None else 0)
-                fav_item = QTableWidgetItem(fav_text)
+                shown_text = fav_text
+                if m.get("ban_ev") and fav_text in ("Favored", "Unfavored"):
+                    shown_text = "Historically " + fav_text.lower()     # same words as the Event Optimizer
+                fav_item = QTableWidgetItem(shown_text)
                 fav_item.setForeground(QColor(
                     {"Favored": theme.WIN, "Unfavored": theme.LOSS, "Close": theme.TEXT}.get(fav_text, theme.TEXT_DIM)))
                 self._vsf_table.setItem(r, 2, fav_item)

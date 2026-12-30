@@ -388,3 +388,22 @@ def test_compute_deck_ev_reports_field_source(ev_env, monkeypatch):
     assert r["field_source"] == "matches-14d"
     r2 = compute_deck_ev(1, field_shares={"Boros Energy": 1.0}, format_name="modern")
     assert r2["field_source"] == "explicit"
+
+
+def test_ev_widget_calls_pre_ban_numbers_history(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from gui.widgets.deck_ev_widget import DeckEvWidget
+    w = DeckEvWidget()
+    w._render({**_fake_result(), "ban_note": "Newest Modern ban: 2026-11-30 (X). 10 of D's 3,234 recorded "
+               "tournament matches were played since then: the matchup numbers here are mostly the "
+               "format as it was before the ban."})
+    assert w._head_lbl.text().startswith("Historical benchmark vs this field:")
+    assert "not a current forecast" in w._head_lbl.text()
+    assert w._best_box.title() == "Historically favorable matchups"
+    w._render({**_fake_result(), "ban_note": "Newest Modern ban: 2026-11-30 (X). 900 of D's 1,000 recorded "
+               "tournament matches were played since then."})
+    assert w._head_lbl.text().startswith("Expected win rate vs this field:")
+    assert w._worst_box.title() == "Top unfavorable matchups"
+    w.deleteLater(); app.processEvents()

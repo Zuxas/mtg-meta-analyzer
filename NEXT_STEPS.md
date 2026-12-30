@@ -59,6 +59,20 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 64 (shipped):** EV vs Field headline + boxes and My Deck vs Field verdicts say
+"historical" when the deck's matches are mostly pre-ban; Match History matchup table fits
+its rows. Gauntlet centre note SEEN on screen. NOT yet seen in the app window: all three
+of this pass (14_ crop 990 130 2560 1000; 21_ crop 200 100 2560 900 -- the capture picks
+Dimir Midrange in both; 15_ crop 200 100 2560 1000).
+Still pre-ban without saying so (seen, not fixed): My Deck vs Field "Confidence: high"
+column is about placings sample size, reads as confidence in the verdict -- rename to
+"Placings sample" or drop it when stale; EV vs Field per-matchup table colours
+42.0% / 66.0% red / green on pre-ban data.
+Next, in order: (1) look at the three on screen; (2) the two items above; (3) read 09_
+Analyze and 13_ Test Hand (cropped this pass, not read); (4) Gauntlet two-builds-as-two-
+rows only if the saved schema can take it; (5) Dashboard: check 00_ again after ~20
+passes away from it.
+
 **Pass 63 (shipped):** Gauntlet "building" line + faster build; Match Log RD blank for
 ladder rows; Guides dates shown as YYYY-MM-DD. Match Log banner SEEN gone. NOT yet seen
 in the app window: the Gauntlet "(centre of ...)" note -- the capture shot 30_ fires
