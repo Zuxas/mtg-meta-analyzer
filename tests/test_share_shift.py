@@ -17,3 +17,12 @@ def test_delta_in_points_and_new_decks():
 def test_empty_inputs():
     assert share_shift([], []) == {}
     assert share_shift(None, None) == {}
+
+
+def test_gone_decks():
+    from analysis.tournament import gone_decks
+    now = [{"archetype": "Boros Energy"}, {"archetype": "Eldrazi Tron"}]
+    before = [{"archetype": "boros energy"}, {"archetype": "Broodscale Combo"},
+              {"archetype": ""}]
+    assert gone_decks(now, before) == ["broodscale combo"]
+    assert gone_decks(None, None) == []
