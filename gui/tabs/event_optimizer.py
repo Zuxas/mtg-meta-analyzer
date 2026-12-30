@@ -280,6 +280,10 @@ class EventWidget(QWidget):
         self._table.verticalHeader().setVisible(False)
         self._table.itemSelectionChanged.connect(self._on_matchup_selected)
         rv.addWidget(self._table, 2)   # all 12 rows visible; it used to stop at 5
+        self._dates_note = QLabel("")
+        self._dates_note.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
+        self._dates_note.setVisible(False)
+        rv.addWidget(self._dates_note)
 
         # Recommendations / guide detail panel
         guide_hdr = QHBoxLayout()
@@ -753,7 +757,14 @@ class EventWidget(QWidget):
             f"Weighted win rate vs field: {wwr*100:.1f}% +/-{half*100:.0f}   "
             f"(deck strength: {r['my_wr']*100:.1f}% est. MWP)"
         )
+        n_all = sum(1 for m in r["matchups"] if m.get("wr_source") == "real_all")
+        self._dates_note.setText(
+            f"{n_all} of {len(r['matchups'])} matchup numbers use results from all dates on file: "
+            "too few matches in the chosen window. (n) = matches; ~ = estimate, no matches.")
+        self._dates_note.setVisible(bool(n_all))
         self._wwr_lbl.setToolTip(
+            "Deck strength (est. MWP) is the deck's overall tournament win rate against\n"
+            "everyone, estimated from its placings: not against this field.\n\n"
             "Each pairing's win rate weighted by how much of the field it is.\n"
             "+/- is a rough 95% range from the match counts behind each pairing;\n"
             "pairings with no matches (shown with ~) count as +/-20, and so does\n"

@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-29 -- **Usability pass 30: My Deck vs Field loads in half the time; the Event Optimizer stops over-claiming.** (1) **Search > My Deck vs Field** took 12 s to fill for Dimir Midrange in Modern (one query per opponent, about 500 opponents, most sharing a single event). `get_archetype_matchups` now counts shared events in the opponent query and skips single-name opponents under the floor before querying them (names with crosswalk siblings are never skipped): 5.6 s, the same 194 rows. Still one query per remaining opponent. (2) **Event Optimizer**: "Don't over-board vs X - already favored" is only said when the pairing's Wilson low end is above 50% (it was said for 54% from 740 matches, whose range reaches 50%); one dim line under the table says how many matchup numbers use results from all dates and what "(n)" and "~" mean; the win-rate tooltip says what "deck strength (est. MWP)" is. (3) Seen on screen: the pass-29 headline in its final form (Boros Energy "No clear edge (the range includes 50%)", dim B, 52.7% +/-7, top-8 14% (range 8-22%), all 12 rows). (4) Read-only: the DD/MM/YY rows in Standard `matches` are all inferred bracket rows (`bracket_finals` 3,654, `bracket_sf` 6,612), excluded from matchup numbers by default, and the windowed query already normalises that date shape: nothing leaks, nothing to fix. Tests: 98 optimizer / tournament / search / matchup tests green.
+
 2026-12-29 -- **Usability pass 29: the Event Optimizer shows how sure it is.**
 
 - `analysis/tournament.py`: new `wwr_half_width(matchups, my_archetype, field_cover)` -- rough

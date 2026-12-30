@@ -554,7 +554,13 @@ def rcq_equity(
             f"Sideboard heavily for {m['archetype']} "
             f"(~{m['exp_rounds']:.1f} expected rounds, {m['matchup_wr']*100:.0f}% WR)"
         )
-    for m in good[:2]:
+    def _clearly_ahead(m):
+        # 54% from 740 matches has a range that reaches 50%: not "already favored"
+        from analysis.wilson import wilson_bounds
+        n = m.get("wr_n") or 0
+        return bool(n) and wilson_bounds(round(m["matchup_wr"] * n), n)[0] > 0.50
+
+    for m in [g for g in good if _clearly_ahead(g)][:2]:
         if not m["flip"]["flipped"]:
             recs.append(
                 f"Don't over-board vs {m['archetype']} "
