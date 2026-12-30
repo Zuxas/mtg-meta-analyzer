@@ -85,3 +85,15 @@ def test_deck_table_plain_layout_with_and_without_broken_plans(tab):
     assert reg.horizontalHeaderItem(1).text() == "Win rate vs field"
     assert any("Jund Sacrifice" in reg.item(r, 3).text() for r in range(reg.rowCount()))
     assert any(reg.item(r, 1).text() == "not enough data" for r in range(reg.rowCount()))
+
+
+def test_ready_column_follows_the_deck_table_when_it_arrives_second(tab):
+    """Opponent table first (LOW PRIO), then the deck table says the deck is top-5 in
+    every field reading and never played: the Ready cell becomes GAP."""
+    tab._current_deck = {"id": 7, "name": "Esper Blink", "format": "modern"}
+    tab._on_data([_opp("Dimir Midrange", meta_share=0.048), _opp("Boros Energy")])
+    assert tab._table.item(0, 5).text() == "LOW PRIO"
+    tab._on_register([(7, "Esper Blink", _deck(robust={"per": [("a", 0.4, 0.0), ("b", 0.4, 0.0)],
+                                                       "always_untested": ["Dimir Midrange"], "moves": []}))])
+    assert tab._table.item(0, 5).text() == "GAP" and "top 5" in tab._table.item(0, 5).toolTip()
+    assert tab._table.item(1, 5).text() == "GAP"       # 9.8%, no plan: unchanged

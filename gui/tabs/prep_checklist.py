@@ -482,7 +482,10 @@ class PrepChecklistTab(QWidget):
                     except Exception:
                         r["plan_issues"] = []
                     try:
-                        r["robust"] = robustness(fields, get_sb_plans(did), since_rows, arch,
+                        cant = {o for o, _i in r.get("plan_issues") or []}
+                        r["robust"] = robustness(fields, [p for p in get_sb_plans(did)
+                                                          if p.get("opponent_archetype") not in cant],
+                                                 since_rows, arch,
                                                  lambda s: norm_arch(s or "").lower(), fmt)
                     except Exception:
                         r["robust"] = {}
@@ -520,6 +523,8 @@ class PrepChecklistTab(QWidget):
         for c, h in enumerate(heads):
             self._reg.horizontalHeaderItem(c).setText(h)
         self._reg_by_id = {did: r for did, _name, r in rows}
+        if getattr(self, "_rows", None) and self._top_everywhere():
+            self._on_data(self._rows)   # the opponent table came first: its Ready column needs this set
         if stale:
             rows = sorted(rows, key=lambda t: (-(t[2].get("plans_cov") or (0, 0, 0.0))[2],
                                                -sum(t[2].get("own_since") or (0, 0)), t[1]))
@@ -632,6 +637,7 @@ class PrepChecklistTab(QWidget):
         if self._sb_use_html and self._table.currentRow() < 0:
             self._plan_view.setHtml(self._sb_use_html)
         common = common_reasons(rows)
+        top5 = self._top_everywhere()
         ready_count = 0
         set_count = 0
         gap_count = 0
@@ -731,7 +737,7 @@ class PrepChecklistTab(QWidget):
 
             # Readiness: green if plan + positive WR; amber if plan but bad;
             # red if meta-relevant (>5%) + no plan.
-            ready, reason = _readiness(r)
+            ready, reason = row_status(r, top5)
             ready_item = QTableWidgetItem(ready)
             ready_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             color_map = {
@@ -780,6 +786,13 @@ class PrepChecklistTab(QWidget):
         if set_count:       # after a ban: plans are saved, nothing says a matchup is winnable
             self._summary_lbl.setText(self._summary_lbl.text().replace(
                 " ready", f" ready, {set_count} plan set (untested)", 1))
+
+    def _top_everywhere(self) -> set:
+        """Decks in the top 5 of every reading of the field that the selected deck has
+        never been played against (robustness() of its deck-table row); empty until that row loads."""
+        deck = self._current_deck or {}
+        rb = (getattr(self, "_reg_by_id", {}).get(deck.get("id")) or {}).get("robust") or {}
+        return {a.strip().lower() for a in rb.get("always_untested") or []}
 
     def _export_summary(self):
         """Write the checklist on screen as Markdown next to the prep package (exports/)."""
@@ -1449,6 +1462,10 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
     # a file has no tooltips: drop the screen's pointer to one
     notes = [ln.replace(" (hover for more)", "") for ln in above.splitlines() if ln.strip()]
     out += [f"> {ln}" for ln in notes] + ([""] if notes else [])
+    reg = reg or {}
+    key = lambda s: (s or "").strip().lower()
+    always = list((reg.get("robust") or {}).get("always_untested") or [])
+    top = {key(a) for a in always}
     out += ["## Opposing decks, most urgent first", "",
             "Shares are of published decklists (top finishers), not of everyone who entered.", "",
             "| Opponent | Field | Results (matches) | Your record | Plan | Status |",
@@ -1465,16 +1482,12 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
             ws, ls = r.get("p_since") or (0, 0)
             own += f", since the ban {ws}-{ls}"
         plan = "draft" if r.get("draft") else "yes" if r.get("has_plan") else "no"
-        out.append(f"| {r['opp']} | {r['meta_share'] * 100:.1f}% | {res} | {own} | {plan} | {_readiness(r)[0]} |")
+        out.append(f"| {r['opp']} | {r['meta_share'] * 100:.1f}% | {res} | {own} | {plan} | {row_status(r, top)[0]} |")
     out += ["", "Status: PLAN SET = plan saved, not tested (results are mostly pre-ban, so nothing says "
             "winnable or tough); READY = plan and a winnable matchup; PLAN = plan, but a tough matchup; "
-            "GAP = no plan against 5% of the field or more; LOW PRIO = no plan, under 5%."]
-    reg = reg or {}
-    key = lambda s: (s or "").strip().lower()
-    always = list((reg.get("robust") or {}).get("always_untested") or [])
-    top = {key(a) for a in always}
-    # a deck that is top-5 however the field is read needs a plan even under 5%
-    gaps = [r for r in rows if not r.get("has_plan") and (_readiness(r)[0] == "GAP" or key(r["opp"]) in top)]
+            "GAP = no plan against 5% of the field or more, or against a deck that is top-5 in every "
+            "field reading; LOW PRIO = no plan, under 5%."]
+    gaps = [r for r in rows if row_status(r, top)[0] == "GAP"]
     if gaps:
         out += ["", "## Build a plan first", ""]
         out += [f"- [ ] {r['opp']} ({r['meta_share'] * 100:.1f}% of the field"
@@ -1532,6 +1545,18 @@ def _wr_item(wr, sample) -> QTableWidgetItem:
             item.setToolTip(f"Only {sample} matches: too few to lean on.")
     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
     return item
+
+
+def row_status(r: dict, top_everywhere=()) -> tuple:
+    """_readiness(), except that a deck with no plan is a GAP even under 5% when it
+    is in `top_everywhere` (lower-case names): top-5 however the field is read and
+    never played against. One field's share is not the only measure of exposure."""
+    label, why = _readiness(r)
+    if label == "LOW PRIO" and r["opp"].strip().lower() in top_everywhere:
+        return "GAP", (f"No SB plan. Only {r['meta_share'] * 100:.1f}% of the field shown, but in the top 5 of "
+                       "every reading of the field (this one, events with 8+ lists, all events) and never "
+                       "played against.")
+    return label, why
 
 
 def _readiness(r: dict) -> tuple:
