@@ -43,3 +43,15 @@ def test_venue_shares_and_gap_text():
     assert venue_gap_text("Nobody Plays This", v) == ""
     assert venue_gap_text("Boros Energy", {}) == ""
     assert venue_shares([], None) == {"paper": {}, "online": {}, "paper_lists": 0, "online_lists": 0}
+
+
+def test_week_move_text():
+    from analysis.tournament import week_move_text
+    w = {"shift": {"eldrazi tron": 6.7, "boros energy": -3.1, "ruby storm": -1.2, "new deck": "new"},
+         "share": {"eldrazi tron": 0.158, "boros energy": 0.082, "ruby storm": 0.025, "new deck": 0.02},
+         "lists": 196, "days": 7}
+    assert week_move_text("Eldrazi Tron", w) == "rising: 15.8 last 7 days"
+    assert week_move_text("Boros Energy", w) == "falling: 8.2 last 7 days"
+    assert week_move_text("Ruby Storm", w) == ""            # under three points
+    assert week_move_text("New Deck", w) == ""              # no since-ban share to compare
+    assert week_move_text("Nobody", w) == "" and week_move_text("Eldrazi Tron", {}) == ""

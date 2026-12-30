@@ -506,6 +506,45 @@ def venue_gap_text(name: str, v: dict, min_gap: float = 2.0) -> str:
     return f"paper {p:.1f}" if abs(p - o) >= min_gap else ""
 
 
+def ban_week_shift(format_name: str, days: int = 7, max_age_days: int = 90) -> dict:
+    """The last `days` days against everything since the format's newest ban:
+    {"shift": share_shift(week, since ban), "share": {lower-case deck: share 0-1 in
+    the week}, "lists": lists in the week, "days": days}. {} with no recent ban, a
+    ban under 2 x `days` old (the week is most of the period), or no lists."""
+    ban = newest_ban(format_name)
+    if not ban:
+        return {}
+    from datetime import datetime, timedelta
+    from analysis.win_rates import get_meta_standings
+    ban_dt = datetime.strptime(ban[0], "%Y-%m-%d")
+    age = (datetime.now() - ban_dt).days
+    if age > max_age_days or age < 2 * days:
+        return {}
+    kw = dict(top=300, min_appearances=1, sort_by="appearances")
+    week = get_meta_standings(format_name, since=datetime.now() - timedelta(days=days), **kw)
+    since = get_meta_standings(format_name, since=ban_dt + timedelta(days=1), **kw)
+    lists = sum(r.get("appearances") or 0 for r in week or [])
+    if not lists or not since:
+        return {}
+    return {"shift": share_shift(week, since), "lists": lists, "days": days,
+            "share": {str(r["archetype"]).strip().lower(): (r.get("appearances") or 0) / lists
+                      for r in week if r.get("archetype")}}
+
+
+def week_move_text(name: str, w: dict, min_gap: float = 3.0) -> str:
+    """"rising: 15.8 last 7 days" / "falling: 8.2 last 7 days" when a deck's share
+    in the last week is `min_gap` points or more away from its since-ban share, else
+    "". Three points, not two: a week is about 200 lists, where a 10% share is
+    +/-4 on its own."""
+    if not w:
+        return ""
+    key = (name or "").strip().lower()
+    d = w["shift"].get(key)
+    if not isinstance(d, (int, float)) or abs(d) < min_gap:
+        return ""
+    return f"{'rising' if d > 0 else 'falling'}: {w['share'].get(key, 0) * 100:.1f} last {w['days']} days"
+
+
 def ban_evidence(my_archetype: str, format_name: str):
     """{"date", "name", "since", "total"}: the format's newest ban and how many of
     the deck's recorded tournament matches (all pairings) were played since it /
