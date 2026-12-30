@@ -66,13 +66,13 @@ def test_reasons_shared_by_every_row_are_said_once():
                 "p_n": 20, "p_since": since, "pre_ban": pre}
     rows = [row(0.11), row(0.09), row(0.06, since=(1, 1))]
     assert common_reasons(rows) == ["no plan"]
-    assert _why(rows[0], common_reasons(rows)) == "11% of field \u00b7 no matches of yours since the ban"
-    assert _why(rows[2], common_reasons(rows)) == "6% of field \u00b7 2 of your matches since the ban"
+    assert _why(rows[0], common_reasons(rows)) == "no matches of yours since the ban"
+    assert _why(rows[2], common_reasons(rows)) == "2 of your matches since the ban"
     assert _why(rows[0]) == "11% of field \u00b7 no plan \u00b7 no matches of yours since the ban"
     same = [row(0.11), row(0.09), row(0.06)]
     assert common_reasons_text(same) == ("Every deck below: no plan \u00b7 no matches of yours "
                                          "since the ban. Ordered by field share.")
-    assert _why(same[1], common_reasons(same)) == "9% of field"
+    assert _why(same[1], common_reasons(same)) == ""          # nothing row-specific left
     assert common_reasons(same[:2]) == [] and common_reasons_text(same[:2]) == ""   # too few rows
     assert common_reasons([row(0.1, plan=True, since=(5, 5))] * 3) == []
 
@@ -82,5 +82,6 @@ def test_side_card_lines():
     cards = [{"name": "High Noon", "inclusion_rate": 0.867, "avg_qty_in": 2.18},
              {"name": "Wrath of the Skies", "inclusion_rate": 0.965, "avg_qty_in": 1.82},
              {"name": "Blood Moon", "inclusion_rate": 0.3, "avg_qty_in": 1.0}]
-    assert side_card_lines(cards, top=2) == ["96% Wrath of the Skies x2", "87% High Noon x2"]
+    assert side_card_lines(cards, top=2) == ["Wrath of the Skies: 96% of lists, about 2 each",
+                                             "High Noon: 87% of lists, about 2 each"]
     assert side_card_lines(None) == [] and side_card_lines([{"inclusion_rate": 0.5}]) == []

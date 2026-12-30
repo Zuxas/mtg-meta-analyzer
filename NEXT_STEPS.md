@@ -59,6 +59,33 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 52 (shipped):** "Since ban" cell shows last-7-day movers (`ban_week_shift`); Event
+Optimizer wording on mostly pre-ban evidence ("Historical matchup benchmark", "Historically
+favored", With SB column hidden, "Record that usually makes the cut"); sideboard lines
+reworded; "Why" cell empty when nothing is row-specific. ChatGPT check 9 fully done.
+NOT yet seen in the app window: 24_ (Since ban cells with "(rising: ...)", column widths,
+"Why" column mostly empty -- is the column still worth its width?) and 25_ (benchmark line,
+hidden column, verdict words; crop 540 190 2560 700).
+**ChatGPT check 10 (2026-12-30), what a player still trips over, ranked:**
+ 1. "Weighted win rate vs field: 52.7%" contradicts "Not graded" -> DONE (pass 52).
+ 2. Favored / Unfavored and post-board estimates imply current knowledge -> DONE (pass 52).
+ 3. Meta % "11.2% (paper 9.2)" makes an RC player reinterpret every row: default to the
+    PAPER share, sort by it, and label pooled and online separately. OPEN.
+ 4. "96% Wrath of the Skies x2": say what the 2 is -> DONE (average, "about 2 each").
+ 5. "Minimum record: 5-1" reads as a guarantee -> DONE.
+Next, in order: (1) capture; read 24_ and 25_. (2) Check 10 item 3. Decide with evidence,
+not taste: paper since the ban is 391 lists against 848 online, so a paper-only share is
+noisier (a 10% share is +/-3 at 391). Option A: Prep Checklist gets its own small switch
+"Field: Paper | Online | All" defaulting to Paper when the format has 300+ paper lists
+since the ban, the Meta % column shows the chosen field, the order follows it, and the
+tooltip gives the other two. Option B: keep pooled as the number and add a "Paper" column.
+A is what check 10 asks for; the app-wide Dashboard scope switch (win_rates.set_event_scope)
+already exists -- look at whether the checklist should simply follow it and say so in its
+header ("Field: all events (Dashboard switch)") before adding a second switch. Ask ChatGPT
+only if the code leaves a real choice. (3) The Prep Checklist top table still shows "Win
+rate vs field (pre-ban results) 53% +/-6": rename to "Historical benchmark" in line with the
+Event Optimizer wording (grep tests for the header first).
+
 **Pass 51 (shipped):** plan pane "Sideboard cards across N lists" (check 9 item 3); "Why
 this high" says shared reasons once above the table. Pass 50's "(paper X)" seen on screen.
 NOT yet seen in the app window: both pass-51 changes (24_: amber area above the table now

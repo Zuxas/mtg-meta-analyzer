@@ -812,6 +812,12 @@ class EventWidget(QWidget):
             self._grade_lbl.setStyleSheet(
                 f"color: {theme.TEXT_DIM}; font-size: 36px; font-weight: bold;")
             self._equity_lbl.setText(f"Not graded: {_pre}  -  {r['my_archetype']}")
+            # "Weighted win rate vs field: 52.7%" under "Not graded" read as a forecast
+            self._wwr_lbl.setText(
+                f"Historical matchup benchmark: {wwr*100:.0f}% +/-{half*100:.0f} points - "
+                f"not a current forecast   (deck strength: {r['my_wr']*100:.1f}% est. MWP)")
+        # a post-board estimate on top of pre-ban numbers is two guesses deep
+        self._table.setColumnHidden(4, _stale)
         self._dates_note.setStyleSheet(
             f"color: {theme.WARN if _stale else theme.TEXT_DIM}; font-size: 11px;")
         self._top8_lbl.setStyleSheet(f"color: {theme.TEXT_DIM if _stale else theme.ACCENT};")
@@ -841,7 +847,8 @@ class EventWidget(QWidget):
                          f"({rounds}-round Swiss, {r['players']} players)")
         max_losses = x_loss_cutoff(r["players"], rounds, struct["top_cut"])
         min_wins   = rounds - max_losses
-        top8_text += f"\nMinimum record: {min_wins}-{max_losses}"
+        top8_text += (f"\nRecord that usually makes the cut: {min_wins}-{max_losses} "
+                      "(standings and tiebreakers decide at the edge)")
         # For large events (likely 2-day), show day-2 conversion info
         if rounds >= 9 and r["players"] >= 200 and not _stale:
             day1_rds   = min(8, rounds)
@@ -969,6 +976,8 @@ class EventWidget(QWidget):
             self._table.setItem(row, 4, _item(g23_txt, g23_color))
             self._table.setItem(row, 5, _item(f"{m['exp_rounds']:.1f}"))
             self._table.setItem(row, 6, _item(guide_txt, guide_color))
+            if _stale and verdict in ("Favored", "Unfavored"):
+                verdict = "Historically " + verdict.lower()
             self._table.setItem(row, 7, _item(verdict, vc))
 
         # Store result and render the full recommendations panel

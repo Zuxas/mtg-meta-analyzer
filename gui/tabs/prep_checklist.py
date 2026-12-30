@@ -287,6 +287,11 @@ class PrepChecklistTab(QWidget):
                 shift = ban_share_shift(fmt)
             except Exception:
                 shift = {}
+            try:        # which decks moved in the last week against the since-ban average
+                from analysis.tournament import ban_week_shift
+                week = ban_week_shift(fmt)
+            except Exception:
+                week = {}
             try:        # an RC is paper: where the paper field differs from online
                 from analysis.tournament import ban_venue_shares
                 venue = ban_venue_shares(fmt)
@@ -328,7 +333,7 @@ class PrepChecklistTab(QWidget):
                     "p_wr": p_wr, "p_n": p_n,
                     "p_since": ((ps.get("wins", 0), ps.get("losses", 0)) if ban_date else None),
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
-                    "pre_ban": pre_ban, "venue": venue,
+                    "pre_ban": pre_ban, "venue": venue, "week": week,
                 })
             return sorted(rows, key=_priority, reverse=True)
 
@@ -476,6 +481,17 @@ class PrepChecklistTab(QWidget):
                 sh_item.setToolTip(
                     f"Share of decklists since the {bm['date']} ban ({bm['lists_now']:,} lists) minus the "
                     f"28 days before it ({bm['lists_before']:,} lists), in points.")
+            wk = r.get("week") or {}
+            if wk:
+                from analysis.tournament import week_move_text
+                move = week_move_text(r["opp"], wk)
+                if move:
+                    sh_item.setText((sh_txt + "  " if sh_txt else "") + f"({move})")
+                    sh_item.setForeground(QColor(theme.ACCENT))
+                sh_item.setToolTip(
+                    (sh_item.toolTip() + "\n" if sh_item.toolTip() else "")
+                    + f"Last {wk['days']} days: {wk['share'].get(r['opp'].strip().lower(), 0) * 100:.1f}% of "
+                      f"{wk['lists']:,} lists (a week is a small sample: +/-4 points at this size).")
             self._table.setItem(ri, 7, sh_item)
 
             mu = _wr_item(r["real_wr"], r["real_sample"])
@@ -600,7 +616,7 @@ def _varies_html(fmt: str, opp: str) -> str:
     sb = ""
     if lines:       # one list is one pilot's fifteen: what the archetype brings in general
         sb = (f"<p style='color:{dim}'><b>Sideboard cards</b> across {avg.get('deck_count', 0)} {opp} lists "
-              f"{window} (share of lists running it, usual copies):<br>" + "<br>".join(lines) + "</p>")
+              f"{window} (share of lists running it; average copies in those lists):<br>" + "<br>".join(lines) + "</p>")
     if not (main or side):
         return sb
     return sb + (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists {window}; "
@@ -612,7 +628,8 @@ def side_card_lines(cards, top: int = 10) -> list:
     average-deck result, with the usual number of copies in the lists that run it."""
     cards = sorted((c for c in cards or [] if c.get("name")),
                    key=lambda c: (-(c.get("inclusion_rate") or 0), c["name"]))
-    return [f"{(c.get('inclusion_rate') or 0):.0%} {c['name']} x{max(1, round(c.get('avg_qty_in') or 1))}"
+    return [f"{c['name']}: {(c.get('inclusion_rate') or 0):.0%} of lists, "
+            f"about {max(1, round(c.get('avg_qty_in') or 1))} each"
             for c in cards[:top]]
 
 
@@ -707,7 +724,9 @@ def _why(r: dict, skip=()) -> str:
     """The reasons a row ranks where it does; `skip` = reasons already stated once
     for the whole table (see common_reasons). The field share is always given."""
     bits = _why_bits(r)
-    return " \u00b7 ".join(bits[:1] + [b for b in bits[1:] if b not in skip])
+    if skip:    # the shared reasons are above the table and the share is the Meta % column
+        return " \u00b7 ".join(b for b in bits[1:] if b not in skip)
+    return " \u00b7 ".join(bits)
 
 
 def common_reasons(rows) -> list:
