@@ -29,6 +29,23 @@ _TYPE_CARDS = [("overall", "Overall"), ("top_meta", "Top Meta"),
                ("trending_up", "Trending Up"), ("trending_down", "Trending Down")]
 
 
+def accuracy_cards(report) -> dict:
+    """{card key: {"correct", "total"}} for every card, plus "_old". When the report
+    has per-type counts but no overall (the all-time fallback), overall is their sum:
+    the screen showed "Overall: no data" beside three cards with numbers."""
+    report = report or {}
+    out = {"_old": bool(report.get("_old"))}
+    for key, _label in _TYPE_CARDS:
+        v = report.get(key)
+        v = v if isinstance(v, dict) else {}
+        out[key] = {"correct": int(v.get("correct") or 0), "total": int(v.get("total") or 0)}
+    if not out["overall"]["total"]:
+        parts = [out[k] for k, _ in _TYPE_CARDS if k != "overall"]
+        out["overall"] = {"correct": sum(x["correct"] for x in parts),
+                          "total": sum(x["total"] for x in parts)}
+    return out
+
+
 class PredictionsTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -277,15 +294,14 @@ class PredictionsTab(QWidget):
             self._table.setItem(row, 5, ci)
 
     def _show_accuracy(self, report):
-        report = report or {}
+        report = accuracy_cards(report)
         for key, _label in _TYPE_CARDS:
-            v = report.get(key)
-            v = v if isinstance(v, dict) else {}
-            acc = v.get("accuracy")
-            total = v.get("total", 0)
-            correct = v.get("correct", 0)
-            if acc is not None and total > 0:
+            v = report[key]
+            if v["total"] > 0:
+                acc = v["correct"] / v["total"]
                 tone = "win" if acc >= 0.6 else "loss" if acc < 0.4 else "neutral"
-                self._kpis.set(key, f"{acc:.0%}", f"{correct}/{total}" + (" \u00b7 none scored in 90 days" if report.get("_old") else ""), tone=tone)
+                self._kpis.set(key, f"{acc:.0%}", f"{v['correct']} of {v['total']} right"
+                               + (", all time (none scored in the last 90 days)" if report["_old"] else ""),
+                               tone=tone)
             else:
-                self._kpis.set(key, "\u2014", "no data")
+                self._kpis.set(key, "\u2014", "none scored yet")
