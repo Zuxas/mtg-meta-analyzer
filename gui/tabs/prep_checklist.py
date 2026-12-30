@@ -162,10 +162,15 @@ class PrepChecklistTab(QWidget):
         # Splitter: matchup table on left, SB plan detail on right
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
-        self._table = QTableWidget(0, 7)
+        self._table = QTableWidget(0, 8)
         self._table.setHorizontalHeaderLabels([
-            "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high"
+            "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high",
+            "Since ban"
         ])
+        self._table.horizontalHeaderItem(7).setToolTip(
+            "How this deck's share of posted decklists moved across the format's newest ban:\n"
+            "its share since the ban minus its share in the 28 days before it, in points.\n"
+            "'new' = lists since the ban, none in the 28 days before. Blank = no recent ban.")
         self._table.horizontalHeaderItem(2).setToolTip(
             "Your archetype against theirs: win rate (matches), from real tournament results; '(MTGDecks)' = that site's table instead.\n"
             "All real results on file, and the MTGDecks table where there are none.\n"
@@ -173,8 +178,9 @@ class PrepChecklistTab(QWidget):
         self._table.horizontalHeaderItem(1).setToolTip("Share of the last 4 weeks, in the scope chosen on the Dashboard.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for c in range(1, 7):
+        for c in range(1, 8):
             hh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+        hh.moveSection(7, 2)                    # shown right after Meta %
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.verticalHeader().setVisible(False)
@@ -271,6 +277,11 @@ class PrepChecklistTab(QWidget):
             # The lookup below is lower-case; the raw tables are not, so before
             # 2026-12-29 this column never found a single number.
             real = matchup_table(fmt)
+            try:        # which decks rose, fell or appeared since the newest ban
+                from analysis.tournament import ban_share_shift
+                shift = ban_share_shift(fmt)
+            except Exception:
+                shift = {}
             personal = get_matchup_stats(archetype, format_name=fmt) if archetype else {}
             plans = get_sb_plans(deck_id) if deck_id else []
             plans_by_opp = {norm_arch((p.get("opponent_archetype") or "")).lower(): p
@@ -297,6 +308,7 @@ class PrepChecklistTab(QWidget):
 
                 rows.append({
                     "opp": opp, "meta_share": s.get("meta_share", 0),
+                    "ban_shift": shift.get(opp.strip().lower()), "ban_meta": shift.get("_meta"),
                     "real_wr": real_wr, "real_sample": sample, "src": src,
                     "p_wr": p_wr, "p_n": p_n,
                     "has_plan": has_plan, "plan": plan, "draft": bool(plan) and not has_plan,
@@ -422,6 +434,20 @@ class PrepChecklistTab(QWidget):
             meta_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._table.setItem(ri, 1, meta_item)
 
+            sh, bm = r.get("ban_shift"), r.get("ban_meta") or {}
+            sh_txt = "" if sh is None else ("new" if sh == "new" else f"{sh:+.1f}")
+            sh_item = QTableWidgetItem(sh_txt)
+            sh_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            if sh == "new" or (isinstance(sh, (int, float)) and abs(sh) >= 2.0):
+                sh_item.setForeground(QColor(theme.ACCENT))       # a move worth a look
+            else:
+                sh_item.setForeground(QColor(theme.TEXT_DIM))
+            if bm:
+                sh_item.setToolTip(
+                    f"Share of decklists since the {bm['date']} ban ({bm['lists_now']:,} lists) minus the "
+                    f"28 days before it ({bm['lists_before']:,} lists), in points.")
+            self._table.setItem(ri, 7, sh_item)
+
             mu = _wr_item(r["real_wr"], r["real_sample"])
             if r.get("src"):
                 real = r["src"] == "real"
@@ -505,8 +531,16 @@ def _varies_html(fmt: str, opp: str) -> str:
     try:
         from analysis.deck_analysis import get_average_deck
         from datetime import date, timedelta
-        avg = get_average_deck(opp, format_name=fmt, min_inclusion=0.15,
-                               since=(date.today() - timedelta(weeks=8)).isoformat()) or {}
+        since = (date.today() - timedelta(weeks=8)).isoformat()
+        window = "the last 8 weeks"
+        try:        # lists from before a ban show cards that may no longer be legal
+            from analysis.tournament import newest_ban
+            ban = newest_ban(fmt)
+            if ban and ban[0] > since:
+                since, window = ban[0], f"since the {ban[0]} ban"
+        except Exception:
+            pass
+        avg = get_average_deck(opp, format_name=fmt, min_inclusion=0.15, since=since) or {}
     except Exception:
         return ""
     def flex(key):
@@ -517,7 +551,7 @@ def _varies_html(fmt: str, opp: str) -> str:
     if not (main or side):
         return ""
     dim = theme.TEXT_DIM
-    return (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists from the last 8 weeks; "
+    return (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists from {window}; "
             f"staples above and new tech below that are not listed)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
 
 

@@ -55,6 +55,27 @@ MainWindow._auto_sync_mtga_on_launch and MainWindow._background_scrape (search i
 capture and compare. OWNER QUESTION (asked in chat, unanswered): leave those rows, or remove
 the 9 Brawl matches and the two decks. Do not touch them without his answer.
 
+**Pass 42 (shipped):** Prep Checklist "Since ban" column (share moved across the ban) and
+Flex slots floored at the ban; "since the ban" = from the day after it. All seen on screen
+(the column was seen in its first version, with the ban day counted on the "since" side).
+Everything through pass 41 is seen on screen except the Dashboard "pre-ban window" chip.
+ONE CAPTURE CRASHED (23:25 local): the capture process died entering the Search tab after
+the My Decks > Match History shot, stderr ending "QThread: Destroyed while thread '' is
+still running", no traceback; the rerun was clean. That message also appears at normal
+capture exit, so it may be unrelated; but a worker destroyed while running is fatal in Qt
+6.10 (see the comment in main_window._background_scrape) and a user switching tabs quickly
+could hit the same thing. Candidates: workers created per tab-show with
+`finished.connect(deleteLater)` and no kept reference (grep gui/ for `.finished.connect(w.deleteLater)`
+where `w` is a local) -- deck_match_history, deck_ev_widget, search.py Card Browser
+`_show_most_played`. Next pass: read those three for a local-only worker reference and fix
+the pattern (keep the reference on self until finished), with a test if one is practical.
+Next after that (ChatGPT check 8 direction): the Dashboard gets the same "Since ban" delta
+in its POPULAR panel ("Change" column currently compares timeframes: when the window
+straddles a ban, say what it compares); "new since the ban" decks have no matchup history --
+on the Prep Checklist show "new: no results yet" in Matchup WR instead of a dash when
+`ban_shift == "new"`; My Deck vs Field gets the same Since-ban column; capture 00_ with
+Modern / 8 weeks to see the chip.
+
 **Pass 41 (shipped):** incident recorded; capture verified write-free; Prep Checklist deck
 comparison marked "(pre-ban results)", uncoloured, no auto-pick, "since the ban: W-L" in Your
 record. Seen on screen: Event Optimizer amber note + dim top-cut line. NOT yet seen: pass
