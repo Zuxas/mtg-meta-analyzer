@@ -913,7 +913,7 @@ class SearchTab(QWidget):
         # Matchup table
         self._vsf_table = QTableWidget(0, 9)
         self._vsf_table.setHorizontalHeaderLabels(
-            ["Opponent Archetype", "Placed Higher", "Verdict", "Confidence", "Shared Events",
+            ["Opponent Archetype", "Placed Higher", "Verdict", "Placings sample", "Shared Events",
              "Match WR", "Matches", "In field", "Since ban"]
         )
         hh = self._vsf_table.horizontalHeader()
@@ -938,6 +938,9 @@ class SearchTab(QWidget):
             "share since the ban minus share in the 28 days before it, in points.\n"
             "'new' = lists only since the ban. Blank = no ban in the last 90 days.")
         hh.sortIndicatorChanged.connect(lambda *_: self._vsf_apply_filter())
+        self._vsf_table.horizontalHeaderItem(3).setToolTip(
+            "How many shared events stand behind the Placed Higher number (high / medium / low).\n"
+            "It says nothing about the Verdict, which comes from matches played.")
         self._vsf_table.horizontalHeaderItem(2).setToolTip(
             "From matches played: Favored / Unfavored when the range around the match\n"
             "win rate clears 50%; Close when it is established as near even; Unclear\n"
