@@ -461,6 +461,14 @@ class PrepChecklistTab(QWidget):
                                                           lambda s: norm_arch(s or "").lower(), fmt)
                     except Exception:
                         pass
+                    try:        # plans that cannot be carried out with the saved 75
+                        from db.saved_decks import get_deck
+                        dk = get_deck(did) or {}
+                        r["plan_issues"] = plans_issues(
+                            [p for p in get_sb_plans(did) if _plan_complete(p)],
+                            dk.get("mainboard") or {}, dk.get("sideboard") or {})
+                    except Exception:
+                        r["plan_issues"] = []
                     try:
                         r["robust"] = robustness(fields, get_sb_plans(did), since_rows, arch,
                                                  lambda s: norm_arch(s or "").lower(), fmt)
@@ -533,7 +541,15 @@ class PrepChecklistTab(QWidget):
                 plans = QTableWidgetItem(
                     deck_status(r.get("plans_cov"), r.get("tested")) + "  \u00b7  "
                     + coverage_text(r.get("plans_cov") or (0, 0, 0.0), paper=bool(r.get("paper_field"))))
+                bad = r.get("plan_issues") or []
                 rb_short, rb_tip = robustness_text(r.get("robust") or {})
+                if bad:
+                    plans.setText(plans.text() + f"\n{len(bad)} plan{'s' if len(bad) != 1 else ''} "
+                                  "cannot be done with this 75 (hover)")
+                    plans.setForeground(QColor(theme.WARN))
+                    rb_tip = ("Plans that do not fit the saved 75:\n"
+                              + "\n".join(f"  vs {o}: " + "; ".join(i) for o, i in bad)
+                              + ("\n\n" + rb_tip if rb_tip else ""))
                 if rb_short and (r.get("plans_cov") or (0, 0, 0.0))[0]:   # no plans: 0% everywhere says nothing
                     plans.setText(plans.text() + "\n" + rb_short)
                 plans.setToolTip("Opposing decks in the field shown below for which this deck has a complete\n"
@@ -780,6 +796,10 @@ class PrepChecklistTab(QWidget):
             )
             return
         html = _format_plan_html(match, opp)
+        iss = plan_issues(match, deck.get("mainboard") or {}, deck.get("sideboard") or {})
+        if iss:
+            html = (f"<p style='color:{theme.ERR}'><b>This plan cannot be done with the saved 75:</b> "
+                    + "; ".join(iss) + ". Fix it in My Decks (SB plans).</p>") + html
         self._plan_view.setHtml(self._back_link() + html + their_list)
 
 
@@ -1199,6 +1219,58 @@ def coverage_text(cov, paper: bool = False) -> str:
         return "\u2014"
     what = "published paper lists" if paper else "the field"
     return f"none of {of} decks" if not n else f"{n} of {of} decks \u00b7 {share:.0%} of {what}"
+
+
+def plan_issues(plan: dict, mainboard: dict, sideboard: dict) -> list:
+    """What is mechanically wrong with one sideboard plan against the saved 75:
+    a card taken out that is not in the main deck (or more copies than it has), a
+    card brought in that is not in the sideboard (or more copies than it has), or
+    unequal counts in and out. Names compare case-insensitively. [] = sound.
+    It says nothing about whether the plan is GOOD -- only that it can be done."""
+    def low(d):
+        out = {}
+        for k, v in (d or {}).items():
+            out[str(k).strip().lower()] = out.get(str(k).strip().lower(), 0) + int(v or 0)
+        return out
+    main, side = low(mainboard), low(sideboard)
+    issues = []
+    for label, kin, kout in (("play", "play_in", "play_out"), ("draw", "draw_in", "draw_out")):
+        cin, cout = {}, {}
+        for key, bucket in ((kin, cin), (kout, cout)):
+            for e in plan.get(key) or []:
+                name, q = _parse_card(e)
+                bucket[name] = bucket.get(name, 0) + int(q or 1)
+        if label == "draw" and (cin, cout) == seen:
+            continue                    # same as on the play: say it once
+        seen = (cin, cout)
+        where = "" if label == "play" and (plan.get("draw_in") or []) == (plan.get("play_in") or []) \
+            and (plan.get("draw_out") or []) == (plan.get("play_out") or []) else f" (on the {label})"
+        for name, q in cout.items():
+            have = main.get(name.strip().lower(), 0)
+            if not have:
+                issues.append(f"takes out {name}, which is not in the main deck{where}")
+            elif q > have:
+                issues.append(f"takes out {q} {name}, the main deck has {have}{where}")
+        for name, q in cin.items():
+            have = side.get(name.strip().lower(), 0)
+            if not have:
+                issues.append(f"brings in {name}, which is not in the sideboard{where}")
+            elif q > have:
+                issues.append(f"brings in {q} {name}, the sideboard has {have}{where}")
+        n_in, n_out = sum(cin.values()), sum(cout.values())
+        if n_in != n_out and (n_in or n_out):
+            issues.append(f"{n_in} in but {n_out} out{where}")
+    return issues
+
+
+def plans_issues(plans, mainboard: dict, sideboard: dict) -> list:
+    """[(opponent, [issue, ...])] for the plans that cannot be carried out as written."""
+    out = []
+    for p in plans or []:
+        iss = plan_issues(p, mainboard, sideboard)
+        if iss:
+            out.append((p.get("opponent_archetype") or "?", iss))
+    return out
 
 
 def _plan_complete(plan: dict) -> bool:
