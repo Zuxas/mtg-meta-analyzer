@@ -158,6 +158,7 @@ def central_deck(con, format_name: str, archetype: str, since: date, until: date
     `paper_first` the build with the most PAPER lists wins: an RC is a paper event."""
     from analysis.variants import archetype_lists, complete, group_variants, list_distance
     lists = complete(archetype_lists(con, format_name, archetype, since, until))
+    # ponytail: list_distance is recomputed per pair (<= ~15 paper lists per deck); cache if a format has hundreds
     vs = group_variants(lists)["variants"]
     if not vs:
         return None
@@ -184,10 +185,17 @@ def central_deck(con, format_name: str, archetype: str, since: date, until: date
                    + (f"; covers {near} of {len(papers)} paper lists" if papers else "; no paper lists"))
     out["paper_cover"] = [near, len(papers)]
     if len(papers) >= 5 and near * 2 < len(papers):
-        pv = group_variants(papers, min_lists=1, min_share=0, max_variants=1)["variants"][0]
-        # two lists alike is not a paper build worth a second test deck
-        if pv["center"]["id"] != c["id"] and len(pv["members"]) >= 3:
-            out["paper_alt"] = {**as_deck(pv["center"]), "paper_cover": [len(pv["members"]), len(papers)]}
+        # The second list is the paper list that adds the most paper lists NOT already
+        # near the first (ChatGPT check 14: two lists covering 6 and 5 may overlap).
+        left = [m for m in papers if list_distance(c["main"], m["main"]) > 5]
+        gain = lambda p: sum(1 for m in left if list_distance(p["main"], m["main"]) <= 5)
+        best = max(left, key=lambda p: (gain(p), -sum(list_distance(p["main"], m["main"]) for m in left),
+                                        str(p["id"])))
+        # worth a second test deck when it adds 2 or more -- or when the first list is
+        # near NO paper list at all: then test against a list a paper player registered
+        if gain(best) >= 2 or not near:
+            out["paper_alt"] = {**as_deck(best), "paper_cover": [gain(best), len(papers)],
+                                "together": [near + gain(best), len(papers)]}
     return out
 
 
@@ -286,9 +294,12 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                 e["decklist"], w = centre, ([] if centre["side"] else ["no sideboard recorded"])
                 alt = centre.get("paper_alt")
                 if alt:
-                    w = w + [f"paper lists differ: also test {alt['player'] or '?'} - {alt['event']} "
-                             f"{alt['event_date']} ({alt['paper_cover'][0]} of {alt['paper_cover'][1]} "
-                             "paper lists near it; its 75 is in the list tooltip)"]
+                    lead = ("paper lists differ" if centre["paper_cover"][0]
+                            else "no paper list is near this list")
+                    w = w + [f"{lead}: also test {alt['player'] or '?'} - {alt['event']} "
+                             f"{alt['event_date']} (adds {alt['paper_cover'][0]}; the two together cover "
+                             f"{alt['together'][0]} of {alt['together'][1]} paper lists; its 75 is in "
+                             "the list tooltip)"]
             e["warnings"] += w
     finally:
         if own:
@@ -301,8 +312,8 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                     "exclude": list(exclude), "allow_stale": allow_stale,
                     "list_policy": "list at the centre of the main build in the window "
                                    "(paper build first), with paper_cover = paper lists within 5 "
-                                   "cards of it and paper_alt = the most central paper list when "
-                                   "under half are; with fewer than 5 lists alike, the "
+                                   "cards of it and paper_alt = the paper list adding the most "
+                                   "uncovered paper lists when under half are; with fewer than 5 lists alike, the "
                                    "newest list, then best placement, then highest deck id"},
          "field_source": source, "total_field": total, "entries": entries}
     return reweight(g, weights=weights or {})
