@@ -194,21 +194,24 @@ _ARCHS = ["Izzet Prowess", "Mono Red Aggro", "Boros Aggro"]
 
 
 def _synthetic_matrix_with_varied_n():
-    """Izzet Prowess vs Mono Red Aggro: same WR as vs Boros Aggro, but N=1
+    """(2026-12-29: the pair is 100% at N=5 and N=500, was 55% at N=1 and N=500.
+    A cell whose 95% range includes 50% is now drawn neutral grey at any count,
+    so the alpha-ramp tests need a win rate that clears 50% even at a low count.)
+    Izzet Prowess vs Mono Red Aggro: same WR as vs Boros Aggro, but N=1
     vs N=500 -- the literal 'low-N vs robust cell at the same WR' scenario
     from the handoff. A third cell (Mono Red Aggro vs Boros Aggro) carries
     N=0 to exercise the "no matches logged yet" tooltip path."""
     return {
         "Izzet Prowess": {
-            "Mono Red Aggro": {"winrate": 0.55, "matches": 1},
-            "Boros Aggro":    {"winrate": 0.55, "matches": 500},
+            "Mono Red Aggro": {"winrate": 1.0, "matches": 5},
+            "Boros Aggro":    {"winrate": 1.0, "matches": 500},
         },
         "Mono Red Aggro": {
-            "Izzet Prowess": {"winrate": 0.45, "matches": 1},
+            "Izzet Prowess": {"winrate": 0.0, "matches": 5},
             "Boros Aggro":   {"winrate": 0.50, "matches": 0},
         },
         "Boros Aggro": {
-            "Izzet Prowess":  {"winrate": 0.45, "matches": 500},
+            "Izzet Prowess":  {"winrate": 0.0, "matches": 500},
             "Mono Red Aggro": {"winrate": 0.50, "matches": 0},
         },
     }
@@ -283,11 +286,11 @@ def test_matchup_cells_use_winrate_bg_n_not_flat_winrate_bg(app):
         # Cross-check against the pure helper directly -- confirms the grid
         # is actually calling winrate_bg_n(), not independently reinventing
         # some other alpha scheme that happens to also differ.
-        assert low_n_item.background().color() == theme.winrate_bg_n(0.55, 1)
+        assert low_n_item.background().color() == theme.winrate_bg_n(1.0, 5)
         # The fixture's well-sampled cell has 500 matches (was 50): since
         # 2026-12-29 a cell whose range includes 50% is shown neutral grey, and
         # 55% only clears 50% past ~400 matches. Opaque either way (n >= 20).
-        assert high_n_item.background().color() == theme.winrate_bg_n(0.55, 500)
+        assert high_n_item.background().color() == theme.winrate_bg_n(1.0, 500)
 
     finally:
         _drain_and_close(app, win, tab)
@@ -368,7 +371,7 @@ def test_matchup_cells_render_as_different_pixels(app):
         # low-N cell does -- i.e. the direction of the shift is "low-N
         # fades toward the panel background", not an arbitrary difference.
         import gui.theme as theme
-        base = theme.winrate_bg(0.55)
+        base = theme.winrate_bg(1.0)
         high_dist = abs(high_rgb[1] - base.green())
         low_dist  = abs(low_rgb[1]  - base.green())
         assert high_dist < low_dist, (
@@ -405,7 +408,7 @@ def test_matchup_cell_tooltip_always_includes_match_count(app):
 
         low_n_tip  = tbl.item(row_izzet, col_mono).toolTip()
         high_n_tip = tbl.item(row_izzet, col_boros).toolTip()
-        assert "Matches logged: 1" in low_n_tip
+        assert "Matches logged: 5" in low_n_tip
         assert "Matches logged: 50" in high_n_tip
         # Low-N cell gets an explicit low-confidence callout; robust cell
         # does not.
@@ -426,5 +429,7 @@ def test_matchup_cell_bg_goes_neutral_only_when_read_and_unsupported(app):
     from PyQt6.QtGui import QColor
     assert theme.matchup_cell_bg(0.55, 50) == QColor(*theme.NEUTRAL_CELL)        # 41-68%
     assert theme.matchup_cell_bg(0.70, 50) == theme.winrate_bg_n(0.70, 50)      # supported
-    assert theme.matchup_cell_bg(0.55, 1) == theme.winrate_bg_n(0.55, 1)        # low count keeps its fade
+    assert theme.matchup_cell_bg(0.55, 1) == QColor(*theme.NEUTRAL_CELL)        # one match proves nothing
+    assert theme.matchup_cell_bg(1.0, 5) == theme.winrate_bg_n(1.0, 5)          # 5 of 5 clears 50%: faded tint
+    assert theme.matchup_cell_bg(0.80, 10) == QColor(*theme.NEUTRAL_CELL)       # 8 of 10 does not
     assert theme.matchup_cell_bg(0.30, 200) == theme.winrate_bg_n(0.30, 200)

@@ -45,6 +45,26 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 36 (shipped):** 2026 ban dates in `format_events.json` (official pages only);
+`newest_ban`; Event Optimizer note says how many of the matches behind its numbers were played
+since the newest ban; grid grey rule at every count. Seen on screen: My Deck vs Field status
+line. NOT yet seen: pass 36 (ban line, low-count grey cells), pass 35 (grid Overall column,
+Prep Checklist "likely bad matchup"), EV vs Field 20-match lists.
+THE FINDING THAT MATTERS: Modern had a ban on 2026-11-30 (Basking Broodscale, Malevolent
+Rumble). Of the 7,612 matches behind Boros Energy's Event Optimizer numbers, 7 were played
+since. Every Modern matchup number in the app (Prep Checklist, EV vs Field, My Deck vs Field,
+Dashboard "Vs") is pre-ban evidence, and "Broodscale Combo" is still listed as an opponent.
+Next, in order: (a) the same ban line on the Prep Checklist and EV vs Field (they pool all
+dates through `prep_checklist.matchup_table`): one shared helper that returns "N of M since
+<date>" for a deck in a format, shown once per screen; (b) field lists (Event Optimizer
+auto-fill, Prep Checklist, Dashboard) come from recent decklists, so check whether Broodscale
+Combo still appears in the last-4-weeks field -- if a deck vanished after the ban, say so
+rather than list it; (c) My Deck vs Field: with all-dates data "0 close, 177 unclear" is not
+useful -- add a Verdict column (word per row) and drop the count of unclear from the status
+line; (d) capture and read 25_, 03_, PREP_CHEC, 14_; (e) Feb 9 and Oct 12 2026 B&R pages and
+2026 set releases for `format_events.json` (WebFetch the official pages; add only what they
+state); Head-to-Head "Placed Higher" colours; Dashboard "Vs" column mostly dashes for Standard.
+
 **Pass 35 (shipped):** grid OVERALL column grey by the same rule; Prep Checklist "bad matchup"
 only when established, else "likely bad matchup". Seen on screen: pass 34's grey cells and
 legend. NOT yet seen: pass 35, plus pass 34's My Deck vs Field status line and EV vs Field

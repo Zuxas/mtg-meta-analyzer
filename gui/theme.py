@@ -884,17 +884,19 @@ NEUTRAL_CELL = (58, 62, 76)    # matchup cell: enough matches, no edge either wa
 
 
 def matchup_cell_neutral(winrate: float, n: int) -> bool:
-    """True when a matchup cell has enough matches to be read (n at or above
-    LOW_N_THRESHOLD) and the 95% range around its win rate still includes 50%:
-    the grid should not paint an advantage the matches do not support."""
+    """True when a matchup cell has matches and the 95% range around its win
+    rate still includes 50%: the grid should not paint an advantage the matches
+    do not support. Applies at every count above 0 -- with a 20-match floor a
+    tinted "80% (10)" looked surer than a grey 35-match cell beside it. A low
+    count can still clear 50% (11 wins of 11) and then keeps its faded tint."""
     from analysis.tournament import matchup_edge
-    return int(n or 0) >= LOW_N_THRESHOLD and matchup_edge(winrate, int(n)) == ""
+    return int(n or 0) > 0 and matchup_edge(winrate, int(n)) == ""
 
 
 def matchup_cell_bg(winrate: float, n: int):
     """Background for a Matchup Data cell: neutral grey when
     matchup_cell_neutral(), otherwise winrate_bg_n() unchanged (so a supported
-    cell keeps its green / red and a low-count cell keeps its faded tint)."""
+    cell keeps its green / red, faded when its match count is low)."""
     from PyQt6.QtGui import QColor
     if matchup_cell_neutral(winrate, n):
         return QColor(*NEUTRAL_CELL)

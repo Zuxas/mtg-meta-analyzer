@@ -773,10 +773,22 @@ class EventWidget(QWidget):
             f"(deck strength: {r['my_wr']*100:.1f}% est. MWP)"
         )
         n_all = sum(1 for m in r["matchups"] if m.get("wr_source") == "real_all")
-        self._dates_note.setText(
-            f"{n_all} of {len(r['matchups'])} matchup numbers use results from all dates on file: "
-            "too few matches in the chosen window. (n) = matches; ~ = estimate, no matches.")
-        self._dates_note.setVisible(bool(n_all))
+        note = []
+        if n_all:
+            note.append(
+                f"{n_all} of {len(r['matchups'])} matchup numbers use results from all dates on file: "
+                "too few matches in the chosen window. (n) = matches; ~ = estimate, no matches.")
+        ban = r.get("ban")
+        if ban:
+            tot = sum(m.get("wr_n") or 0 for m in r["matchups"])
+            new = sum(m.get("n_since_ban") or 0 for m in r["matchups"])
+            note.append(
+                f"Newest ban for this format: {ban['date']} ({ban['name']}). "
+                f"{new:,} of the {tot:,} matches behind these numbers were played since then"
+                + (": this is mostly the format as it was before the ban." if tot and new < tot / 2 else "."))
+        self._dates_note.setText("\n".join(note))
+        self._dates_note.setWordWrap(True)
+        self._dates_note.setVisible(bool(note))
         self._wwr_lbl.setToolTip(
             "Deck strength (est. MWP) is the deck's overall tournament win rate against\n"
             "everyone, estimated from its placings: not against this field.\n\n"

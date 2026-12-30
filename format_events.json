@@ -11,7 +11,8 @@
     {"date": "2025-09-05", "type": "set_release", "name": "Final Fantasy", "short": "FF"},
     {"date": "2025-09-05", "type": "rotation", "name": "Rotation — WOE/LCI/MKM/OTJ/BLB rotated out", "short": "ROT"},
     {"date": "2025-11-14", "type": "set_release", "name": "Innistrad Remastered", "short": "INR"},
-    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"}
+    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"},
+    {"date": "2026-08-10", "type": "banlist", "name": "B&R: Badgermole Cub, Stormchaser's Talent, Gran-Gran banned", "short": "B&R Aug26"}
   ],
   "modern": [
     {"date": "2024-08-02", "type": "set_release", "name": "Modern Horizons 3", "short": "MH3"},
@@ -20,7 +21,9 @@
     {"date": "2025-02-14", "type": "set_release", "name": "Aetherdrift", "short": "AET"},
     {"date": "2025-04-18", "type": "set_release", "name": "Tarkir: Dragonstorm", "short": "TDM"},
     {"date": "2025-07-25", "type": "set_release", "name": "TMNT", "short": "TMNT"},
-    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"}
+    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"},
+    {"date": "2026-05-18", "type": "banlist", "name": "B&R: Phlage, Lotus Field banned; Violent Outburst, Umezawa's Jitte unbanned", "short": "B&R May26"},
+    {"date": "2026-11-30", "type": "banlist", "name": "B&R: Basking Broodscale, Malevolent Rumble banned", "short": "B&R Nov26"}
   ],
   "pioneer": [
     {"date": "2024-08-02", "type": "set_release", "name": "Bloomburrow", "short": "BLB"},
@@ -30,7 +33,9 @@
     {"date": "2025-02-14", "type": "set_release", "name": "Aetherdrift", "short": "AET"},
     {"date": "2025-04-18", "type": "set_release", "name": "Tarkir: Dragonstorm", "short": "TDM"},
     {"date": "2025-07-25", "type": "set_release", "name": "TMNT", "short": "TMNT"},
-    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"}
+    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"},
+    {"date": "2026-05-18", "type": "banlist", "name": "B&R: Cori-Steel Cutter banned", "short": "B&R May26"},
+    {"date": "2026-11-30", "type": "banlist", "name": "B&R: Wildgrowth Walker, Badgermole Cub, Academic Dispute, Monstrous Rage banned; Amalia unbanned", "short": "B&R Nov26"}
   ],
   "legacy": [
     {"date": "2024-06-24", "type": "banlist", "name": "B&R: Nadu banned, Grief banned in Legacy", "short": "B&R Jun24"},
@@ -38,13 +43,18 @@
     {"date": "2024-11-15", "type": "set_release", "name": "Foundations", "short": "FDN"},
     {"date": "2025-02-14", "type": "set_release", "name": "Aetherdrift", "short": "AET"},
     {"date": "2025-04-18", "type": "set_release", "name": "Tarkir: Dragonstorm", "short": "TDM"},
-    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"}
+    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"},
+    {"date": "2026-05-18", "type": "banlist", "name": "B&R: Undercity Informant banned", "short": "B&R May26"},
+    {"date": "2026-06-29", "type": "banlist", "name": "B&R: Candelabra of Tawnos banned", "short": "B&R Jun26"},
+    {"date": "2026-08-10", "type": "banlist", "name": "B&R: The Fantasticar banned", "short": "B&R Aug26"}
   ],
   "pauper": [
     {"date": "2024-08-26", "type": "banlist", "name": "B&R: All That Glitters banned in Pauper", "short": "B&R Aug24"},
     {"date": "2024-11-15", "type": "set_release", "name": "Foundations", "short": "FDN"},
     {"date": "2025-02-14", "type": "set_release", "name": "Aetherdrift", "short": "AET"},
     {"date": "2025-04-18", "type": "set_release", "name": "Tarkir: Dragonstorm", "short": "TDM"},
-    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"}
+    {"date": "2026-02-13", "type": "set_release", "name": "Avatar: The Last Airbender", "short": "ATLA"},
+    {"date": "2026-05-18", "type": "banlist", "name": "B&R: Bonder's Ornament unbanned", "short": "B&R May26"},
+    {"date": "2026-06-29", "type": "banlist", "name": "B&R: Seeker of Skybreak banned", "short": "B&R Jun26"}
   ]
 }

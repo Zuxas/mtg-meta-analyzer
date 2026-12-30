@@ -390,6 +390,26 @@ def wwr_half_width(matchups, my_archetype: str = "", field_cover: float = 1.0) -
     return (acc * c * c + (0.20 * (blind * c + 1.0 - c)) ** 2) ** 0.5
 
 
+def newest_ban(format_name: str):
+    """(date "YYYY-MM-DD", name) of the newest banned-and-restricted entry for
+    the format in format_events.json (the chart-marker list at the repo root),
+    or None. Results from before it describe a format that no longer exists."""
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "format_events.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            rows = [e for e in json.load(f).get((format_name or "").lower(), [])
+                    if e.get("type") == "banlist"]
+    except Exception:
+        return None
+    if not rows:
+        return None
+    e = max(rows, key=lambda x: x["date"])
+    return e["date"], e.get("name", "")
+
+
 def matchup_edge(wr: float, n: int) -> str:
     """"ahead" / "behind" when the 95% Wilson range of a pairing's win rate sits
     wholly on one side of 50%, else "" (52% from 1,157 matches reaches 50%: no
@@ -466,6 +486,19 @@ def rcq_equity(
     # come before a guess; the row says which it was.
     real_all = _pairs(get_real_matchup_winrates(format_name)) if since is not None else {}
 
+    # How many of the matches behind each number were played since the newest
+    # ban: 11 of 12 Modern numbers came from all dates a month after a ban.
+    ban = newest_ban(format_name)
+    since_ban = {}
+    if ban:
+        from datetime import datetime
+        try:
+            since_ban = _pairs(get_real_matchup_winrates(
+                format_name, since=datetime.strptime(ban[0], "%Y-%m-%d"),
+                min_matches=1, min_arch_appearances=1))
+        except Exception:
+            since_ban = {}
+
     def _matchup(opp: str):
         """(win rate, source, decided matches). Real results are shrunk toward
         50% by REAL_PRIOR pseudo-matches so a small sample cannot swing it."""
@@ -518,6 +551,7 @@ def rcq_equity(
             "wr_source":  source,     # "real" (matches in the window), "real_all" (all dates), "estimate"
             "wr_n":       n,
             "edge":       matchup_edge(mu_wr, n),   # "ahead" / "behind" / "" (range reaches 50%)
+            "n_since_ban": min(n, sum(since_ban.get((_key(my_archetype), _key(arch)), (0, 0)))),
             "g1_wr":      round(mu_wr, 3),
             "g23_wr":     round(g23_wr, 3),
             "favored":    mu_wr >= 0.52,
@@ -602,6 +636,7 @@ def rcq_equity(
         "top_prob":     round(top_prob, 3),
         "wwr_half":     round(half, 3),          # rough 95% half-width of weighted_wr
         "field_cover":  field_cover,
+        "ban":          ({"date": ban[0], "name": ban[1]} if ban else None),
         "edge_clear":   abs(wwr - 0.5) > half,   # False = the range includes 50%
         "top_prob_lo":  round(_top(wwr - half), 3),
         "top_prob_hi":  round(_top(wwr + half), 3),
