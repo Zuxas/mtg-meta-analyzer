@@ -45,6 +45,29 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 33 (shipped):** Event Optimizer: "Match WR" / "With SB (est.)" headers, "Close" vs
+"Unclear" (`matchup_verdict`), no letter when the range includes 50%, top-cut assumptions in a
+tooltip. Seen on screen: all of pass 32. NOT yet seen: pass 33 itself.
+**ChatGPT check 7 (12/29 late), what a Modern RC player would still distrust, its order:**
+1. game-one vs match win rate feeding a Bo3 top-8 number -- ANSWERED: the numbers are match
+   results; the header was wrong and is renamed. 2. 11 of 12 matchups on all-dates results =
+   a historical read, not a current forecast -- OPEN (see below). 3. top-8 range needs stated
+   assumptions -- tooltip added; the model itself (no IDs, no pairing by record) is unchanged.
+4. "Close" is not the same as "not enough evidence" -- fixed ("Unclear"). 5. the letter B
+   contradicts "No clear edge" -- letter hidden in that case.
+   Matchup Data grid: go neutral (grey, number still shown) when the range includes 50%; green
+   / red only when supported; dash for no data. The paler low-count tint is not enough.
+Next, in order: capture and read 25_ (Event Optimizer), 03_ (Matchup Data), 21_, 24_, 00_;
+Matchup Data grid: add the neutral state WITHOUT changing `winrate_fg` / `winrate_bg` (pinned
+by tests/test_heatmap_low_n_tint.py) -- read gui/tabs/heatmap_tab.py and that test first, the
+grid has merged sources (real / scraped / paste) and not every cell has a match count; Event
+Optimizer "historical read": show on the all-dates line the date span or share of matches
+older than the last ban (needs a ban / release date list -- check gui chart "Show Events"
+data for one before inventing it); EV vs Field top lists include 12-match pairings in red
+("Azorius Chant: 33% over 12 matches") -- require 20 matches or dim; My Deck vs Field status
+wording "close or too few" -> use `matchup_verdict` counts; Head-to-Head "Placed Higher"
+colours; Dashboard "Vs" column mostly dashes for Standard.
+
 **Pass 32 (shipped):** `theme.edge_fg(wr, n)` -- one colour rule (range vs 50%) on Dashboard
 "Vs mine", Prep Checklist cells and register, EV vs Field win rates, Event Optimizer detail;
 mirror verdict "Mirror"; EV vs Field top matchups in plain words. Seen on screen: all of pass
