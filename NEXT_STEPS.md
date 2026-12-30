@@ -59,6 +59,21 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 47 (shipped):** legend beside the plot (all `_place_legend` charts); WIN RATE "none
+since ban".
+NOT yet seen in the app window: either change (39_X_CHARTS_modern_8w for the legend,
+38_X_DASH_modern_8w WIN RATE row "Broodscale Combo" for the cell).
+Next, in order: (1) capture; read 39_ and 38_, plus 02_/03_ if they are Charts sub-views
+with a trend (dual-axis) chart: the legend column must not sit on the right-hand axis labels.
+(2) ChatGPT check 9 (not done in pass 47): what a player preparing for a Modern RC five
+weeks after a ban would still find missing or misleading; six-line state summary; record
+the answer here. (3) Dashboard: timeframe "2 weeks" shows a chart subtitled with an 8-week
+range (the short-window history fallback) -- the subtitle or a note should say the chart is
+showing 8 weeks because 2 is too short to draw; look at `_short_window_history` in
+gui/tabs/dashboard.py. (4) Prep Checklist capture step selects row 0 but the plan pane still
+says "Pick a row" (seen in 23_): check whether selectRow fires the handler or the capture
+needs a click.
+
 **Pass 46 (shipped):** garbage collection moved to the GUI thread (`gui/main_thread_gc.py`,
 installed by MainWindow; conftest does the same) -- the cause of the flaky test crash and the
 likely cause of the app's no-traceback crashes. Evidence in the CHANGELOG entry. Pass 45's
