@@ -105,6 +105,39 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 93 (shipped):** renames after check 16; Gauntlet "Paper only" confirmed off-screen
+(scratch: C:\mtg-shots\_gaunt_paper.py).
+
+**ChatGPT check 16** (two questions).
+1. Which field should be the Gauntlet's DEFAULT for a paper Modern RC? Answer: paper
+   since the ban (the 399 lists). Reasons: the relevant environment without online
+   differences; broader than the 239-list subset; 8+ published lists does not have to
+   mean a larger tournament, it can mean fuller reporting. Keep the 239-list subset for
+   sensitivity and the pooled recent field as an emerging-metagame indicator. Rename
+   "Larger events only" to "Events with 8+ published lists" unless attendance is known.
+   -- Rename BUILT (pass 93). The default change is owner question 7 (it changes what a
+   saved gauntlet means for simulator runs); this answer is supporting input.
+2. Most useful next addition needing no new data: "preparation robustness" -- compare
+   each saved deck's preparation coverage across all three field definitions at once
+   (pooled recent / paper since the ban / 8+ list events): sideboard-plan and testing
+   coverage under each; archetypes whose practice priority changes a lot between
+   samples (e.g. Dimir Midrange 5.9% vs 3.1%); major untested matchups that stay
+   priorities under every weighting. "Will my preparation still hold up if the RC field
+   looks different from the one I am expecting?"
+   -- NOT BUILT YET. Plan: pure helper in gui/tabs/prep_checklist.py or
+   analysis/tournament.py: `robustness(fields, planned, tested)` where fields =
+   {"paper since the ban": [(deck, share)], "8+ list events": [...], "pooled 14 days":
+   [...]}, planned / tested = sets of opponent names (lower-case, normalised) ->
+   per field {plans_cov, tested_cov}, plus `always_untested` = untested decks in the top
+   5 of EVERY field and `moves` = decks whose share differs by 2+ points between fields.
+   Existing pieces: `coverage_text`, `tested_coverage`, `top_untested`, `deck_status`
+   (prep_checklist.py), `larger_event_standings`, `recent_meta_standings`
+   (event_type="paper"), `get_meta_standings(since=14 days)`. Show as a tooltip + one
+   short line under "Your decks vs this field" (not three more columns).
+Next, in order: (1) build `robustness` + tests + the line on the Prep Checklist;
+(2) off-screen probe (C:\mtg-shots\_prep_probe.py Esper) to read it for the deck with
+plans (Esper Blink: 7 of 11 decks planned); (3) full suite.
+
 **Pass 92 (shipped):** Gauntlet "Paper only" + summary names its field. Not yet seen in
 the app window (the capture builds the default gauntlet only: check the checkbox with an
 off-screen probe of GauntletTab, or trust the tests).

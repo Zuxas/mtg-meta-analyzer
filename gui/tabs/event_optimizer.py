@@ -225,12 +225,13 @@ class EventWidget(QWidget):
         self._meta_btn.setToolTip("Auto-fill field from current top meta archetypes by share %")
         self._meta_btn.clicked.connect(self._auto_populate_field)
         field_lv.addWidget(self._meta_btn)
-        self._large_btn = QPushButton("Larger events only")
+        self._large_btn = QPushButton("Events with 8+ posted lists")
         self._large_btn.setStyleSheet(theme.btn_secondary())
         self._large_btn.setToolTip(
-            "Fill the field from the larger paper events since the newest ban only\n"
-            "(events with 8 or more posted lists). An RC is a large event; the usual\n"
-            "field is mostly store-level ones. Needs 100+ such lists.")
+            "Fill the field from paper events since the newest ban that posted 8 or more\n"
+            "lists. That stands in for larger events (attendance is not on file; it can\n"
+            "also mean fuller reporting). An RC is a large event; the usual field is\n"
+            "mostly store-level ones. Needs 100+ such lists.")
         self._large_btn.clicked.connect(self._populate_large_field)
         field_lv.addWidget(self._large_btn)
 
@@ -583,11 +584,11 @@ class EventWidget(QWidget):
                     standings = big["rows"][:12]
                     self._cover_pending = min(1.0, sum(x["meta_share"] for x in standings)) or 1.0
                     self._field_note = (
-                        f"Field loaded: the {big['events']} larger paper events since the ban "
-                        f"({big['cut']}+ lists posted), {big['lists']} lists -- your choice, not the default. "
+                        f"Field loaded: the {big['events']} paper events since the ban with "
+                        f"{big['cut']}+ posted lists, {big['lists']} lists -- your choice, not the default. "
                         "A small sample: treat the counts as rough.")
                     return field_lines(standings, player_ct)
-                self._field_note = ("Larger events only: under 100 lists from larger paper events since "
+                self._field_note = ("Events with 8+ posted lists: under 100 such lists since "
                                     "the ban, so the usual field was loaded instead. " + self._field_note)
             if paper:       # the counts are the pooled paper share; an RC is a large event
                 try:
