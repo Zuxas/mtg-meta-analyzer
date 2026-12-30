@@ -676,14 +676,32 @@ def ban_evidence(my_archetype: str, format_name: str):
                    if mine in (str(a).strip().lower(), str(b).strip().lower()))
     try:
         total = _n(get_real_matchup_winrates(format_name))
-        since = _n(get_real_matchup_winrates(
+        after = get_real_matchup_winrates(
             format_name, since=datetime.strptime(ban[0], "%Y-%m-%d"),
-            min_matches=1, min_arch_appearances=1))
+            min_matches=1, min_arch_appearances=1)
+        since = _n(after)
     except Exception:
         return None
     if not total:
         return None
-    return {"date": ban[0], "name": ban[1], "since": min(since, total), "total": total}
+    return {"date": ban[0], "name": ban[1], "since": min(since, total), "total": total,
+            "format_since": pairings_total(after)}
+
+
+THIN_FORMAT = 500   # under this many recorded matches since a ban, no deck has current matchup numbers
+
+
+def pairings_total(table) -> int:
+    """Matches in a {deck: {opponent: {"wins", "losses"[, "total"]}}} table, each
+    pairing counted once (the table holds A-vs-B and B-vs-A)."""
+    seen, n = set(), 0
+    for a, row in (table or {}).items():
+        for b, r in row.items():
+            key = frozenset((str(a).strip().lower(), str(b).strip().lower()))
+            if key not in seen:
+                seen.add(key)
+                n += r.get("total", r.get("wins", 0) + r.get("losses", 0))
+    return n
 
 
 def mostly_pre_ban(ev) -> bool:
@@ -699,9 +717,14 @@ def ban_evidence_text(my_archetype: str, format_name: str) -> str:
         return ""
     tail = (": the matchup numbers here are mostly the format as it was before the ban."
             if mostly_pre_ban(ev) else ".")
+    thin = ""
+    if ev.get("format_since") is not None and ev["format_since"] < THIN_FORMAT:
+        # not this deck's problem: nobody has current numbers (match results have been thin)
+        thin = (f" Match results on file for the whole format since then: {ev['format_since']:,}"
+                " -- too few for a current matchup number for any deck.")
     return (f"Newest {format_name.capitalize()} ban: {ev['date']} ({ev['name']}). "
             f"{ev['since']:,} of {my_archetype}'s {ev['total']:,} recorded tournament matches "
-            f"were played since then{tail}")
+            f"were played since then{tail}{thin}")
 
 
 def matchup_edge(wr: float, n: int) -> str:

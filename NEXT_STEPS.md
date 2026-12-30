@@ -105,6 +105,19 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 79 (shipped):** `format_since` / thin-format sentence in the ban line; "Since
+ban" column hidden when blank. Standard item (c) answered: 9 Standard Traditional_Ladder
+rows since 2026-08-11 have my_deck '' and my_deck_id NULL (orphans) -- only the owner's
+Match Log "Resolve..." can attach them (the resolver is off limits to run); tell him.
+Capture ran (counts unchanged) but no screen was read this pass: NOT yet seen in the app
+window: passes 76 (plan-vs-builds note), 78, 79.
+Next, in order: (1) one capture and READ: 24_/25_ (Modern: the longer ban line must not
+push the table off -- it is now 2 sentences longer; consider moving the per-deck sentence
+to the tooltip if the line wraps to 4+ rows), 26_ Event Optimizer note; (2) Pioneer and
+Legacy once each through `_std_look.py` with the format changed (make it take a format
+argument): the owner scrapes both; look for the same class of problem pass 78 found
+(a rule tuned on Modern that is wrong elsewhere).
+
 **Pass 78 (shipped):** Standard: venue shares fall back to the last 28 days when the ban
 is old (`ban_venue_shares` + `venue_window`); Arena ranked Bo3 counts as testing for
 Standard (`ARENA_FORMATS`). Scratch: C:\mtg-shots\_std_look.py prints the Standard
