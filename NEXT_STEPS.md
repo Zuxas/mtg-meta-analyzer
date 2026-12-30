@@ -87,6 +87,18 @@ connect scouting, sideboarding, practice results and deck revisions in one loop.
 Where I disagree: nothing wrong was claimed about the builds; "Arena is not Modern
 testing" is already how the register reads ("Arena only").
 
+**Pass 70 (shipped):** check 13 item 5: `tested_coverage` in the register's "Your matches
+since the ban" cell + tooltip. Invisible on the owner's data until he logs a paper or
+MTGO Modern match. No capture this pass; pass 69's "9.3% paper, 27 events" cell and this
+tooltip are NOT yet seen in the app window (25_: top table 200 270 2560 470, opponent
+table 200 440 2560 760).
+Next: check 13 item 2 -- Gauntlet: each row says how many PAPER lists its list covers
+("covers 9 of 27 paper lists"), and when under half are covered, add the most central
+PAPER list as a second row for that deck with the share split by paper lists (read
+analysis/gauntlet.py reweight / save_gauntlet / SCHEMA first: a second entry for the same
+archetype must not break reweight, the saved file or the sim export; if it would, show
+the second list in the row's tooltip / Warnings column instead).
+
 **Pass 69 (shipped):** check 13 item 1 (above). New counts baseline after the owner's
 6 AM job: events 22449/52407, decks 217217/527233 (others unchanged).
 Next, in order: item 5 (tested-since-the-ban per opponent in the Prep Checklist register

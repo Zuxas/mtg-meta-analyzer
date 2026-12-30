@@ -146,3 +146,21 @@ def test_where_own_matches_were_played():
     assert env_note(env_split([{"source": "mtgo_log", "event_name": "x", "result": "win"}]))[0] == "MTGO only"
     assert env_note(env_split([{"source": "mtga_log", "event_name": "Ladder", "result": "win"}]))[0] == "Arena Bo1 only"
     assert env_note({}) == ("", "")
+
+
+def test_tested_coverage_counts_paper_and_mtgo_only():
+    from gui.tabs.prep_checklist import tested_coverage, tested_text
+    field = [("Boros Energy", 0.10), ("Eldrazi Tron", 0.09), ("Esper Blink", 0.04), ("Living End", 0.04),
+             ("Izzet Affinity", 0.06)]
+    m = lambda opp, src, ev="": {"opp_deck": opp, "source": src, "event_name": ev, "result": "win"}
+    tc = tested_coverage(field, [m("boros energy", "manual"), m("Boros Energy", "manual"),
+                                 m("Living End", "mtgo_log"), m("Eldrazi Tron", "mtga_log", "Traditional_Ladder")],
+                         "Esper Blink")
+    assert tc[:2] == (2, 4) and abs(tc[2] - 0.14) < 1e-9          # Arena match is not testing; mirror left out
+    assert tc[3] == [("Eldrazi Tron", 0.09), ("Izzet Affinity", 0.06)]
+    short, tip = tested_text(tc)
+    assert short == "tested vs 2 of 4 decks \u00b7 14% of the field"
+    assert "Untested, 5% of the field or more: Eldrazi Tron 9%, Izzet Affinity 6%." in tip
+    none = tested_coverage(field, [m("Eldrazi Tron", "mtga_log", "Traditional_Ladder")], "Esper Blink")
+    assert none[0] == 0 and tested_text(none)[0] == "not tested on paper or MTGO since the ban"
+    assert tested_text(tested_coverage([], [], "x")) == ("", "")

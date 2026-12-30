@@ -432,8 +432,11 @@ class PrepChecklistTab(QWidget):
                             r["own_since"] = (sum(m["wins"] for m in since),
                                               sum(m["losses"] for m in since))
                             from db.match_log import get_matches
-                            r["env"] = env_note(env_split(get_matches(
-                                format_name=fmt, my_deck=arch, since=r["ban_ev"]["date"], limit=2000)), fmt)
+                            since_rows = get_matches(format_name=fmt, my_deck=arch,
+                                                     since=r["ban_ev"]["date"], limit=2000)
+                            r["env"] = env_note(env_split(since_rows), fmt)
+                            r["tested"] = tested_coverage(field, since_rows, arch,
+                                                          lambda s: norm_arch(s or "").lower())
                     except Exception:
                         pass
                 except Exception:
@@ -504,7 +507,10 @@ class PrepChecklistTab(QWidget):
                 note, env_tip = r.get("env") or ("", "")
                 since = QTableWidgetItem((f"{ws + ls}  ({ws}-{ls})" + (f"  {note}" if note else ""))
                                          if ws + ls else "none")
-                since.setToolTip(env_tip)
+                t_short, t_tip = tested_text(r["tested"]) if r.get("tested") else ("", "")
+                if ws + ls and t_short and (r["tested"][0] or not note):
+                    since.setText(since.text() + f"   {t_short}")    # "Arena only" already says untested
+                since.setToolTip("\n".join(x for x in (env_tip, t_short, t_tip) if x))
                 if note:        # not the environment the event is played in
                     since.setForeground(QColor(theme.TEXT_DIM))
                 bench = QTableWidgetItem(
@@ -1005,6 +1011,37 @@ def plan_coverage(field, plans, my_archetype: str = "", norm=None) -> tuple:
     rows = [(norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
     hit = [(a, sh) for a, sh in rows if a in done]
     return len(hit), len(rows), sum(sh for _, sh in hit)
+
+
+def tested_coverage(field, matches, my_archetype: str = "", norm=None) -> tuple:
+    """(decks played against, decks listed, share of the WHOLE field those decks are,
+    [(untested deck, share)] for untested decks at 5% of the field or more). `matches`
+    = the deck's match_log rows since the ban; only paper and MTGO count -- Arena has
+    no Modern queue and is not the event's environment. A plan says a deck is
+    prepared for; this says what it has actually been played against."""
+    norm = norm or (lambda s: (s or "").strip().lower())
+    mine = norm(my_archetype)
+    played = {norm(m.get("opp_deck")) for m in matches or []
+              if match_env(m.get("source"), m.get("event_name")) in ("Paper / manual", "MTGO")}
+    rows = [(a, norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
+    hit = [r for r in rows if r[1] in played]
+    return (len(hit), len(rows), sum(r[2] for r in hit),
+            [(a, sh) for a, k, sh in rows if k not in played and sh >= 0.05])
+
+
+def tested_text(tc) -> tuple:
+    """(short text, tooltip) for tested_coverage()."""
+    n, of, share, open_ = tc
+    if not of:
+        return "", ""
+    short = (f"tested vs {n} of {of} decks \u00b7 {share:.0%} of the field" if n
+             else "not tested on paper or MTGO since the ban")
+    tip = ("Decks in the field below this deck has been played against since the ban, on paper or "
+           "MTGO (Arena does not count), and the share of the whole field they are.\n"
+           "A sideboard plan is preparation; this is testing.")
+    if open_:
+        tip += "\nUntested, 5% of the field or more: " + ", ".join(f"{a} {sh:.0%}" for a, sh in open_) + "."
+    return short, tip
 
 
 def coverage_text(cov) -> str:
