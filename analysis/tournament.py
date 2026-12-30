@@ -536,6 +536,36 @@ def paper_sample_shape(format_name: str) -> dict:
     return sample_shape(ev.values())
 
 
+def event_spread(pairs) -> dict:
+    """`pairs` = (event id, deck name) per decklist. {"events": events in all,
+    "by_deck": {deck name lower-cased: events it has a list in}}. A share says how
+    many lists; this says whether they come from many events or from one big one."""
+    events, by = set(), {}
+    for ev, name in pairs or []:
+        events.add(ev)
+        if name:
+            by.setdefault(name.strip().lower(), set()).add(ev)
+    return {"events": len(events), "by_deck": {k: len(v) for k, v in by.items()}}
+
+
+def paper_event_spread(format_name: str) -> dict:
+    """event_spread() of the paper decklists since the format's newest ban, deck
+    names normalised the way the standings show them; {} with no ban on file."""
+    from analysis.win_rates import _field_rows, _ban_floor
+    from analysis.archetypes import normalize
+    floor = _ban_floor(format_name)
+    if not floor:
+        return {}
+    return event_spread((r["event_id"], normalize(r["archetype"] or "") or r["archetype"])
+                        for _d, r in _field_rows(format_name, "paper", floor, None, False))
+
+
+def spread_text(name: str, sp: dict) -> str:
+    """"In 28 of 73 paper events since the ban." -- "" without data for the deck."""
+    n = (sp or {}).get("by_deck", {}).get((name or "").strip().lower())
+    return f"In {n} of {sp['events']} paper events since the ban." if n else ""
+
+
 def lead_with_paper(scope, v: dict, min_lists: int = 300) -> bool:
     """A prep screen should show the PAPER field first (an RC is a paper event) when
     the app is on "All events" and there are enough paper lists since the ban for a
