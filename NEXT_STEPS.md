@@ -105,6 +105,36 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 98 (shipped):** `plan_issues` / `plans_issues` on the Prep Checklist.
+Scratch: C:\mtg-shots\_issues_look.py lists broken plans per saved deck (read-only).
+Found in the owner's data (tell him; do NOT edit his plans): Izzet Prowess -- RC
+Cincinnati, plan vs Rhythm takes out "Slight of Hand" (typo for "Sleight of Hand").
+
+**ChatGPT check 17** (top two remaining gaps needing no new data / schema / scraping).
+1. "One consistent RC preparation workflow": checklist, gauntlet and EV still use
+   different populations and timeframes; labels do not remove contradictory priorities.
+   A shared RC preparation context defaulting to paper since the ban, with the same
+   matchup priorities, representative builds and coverage on every screen; other fields
+   as explicit overrides. -- This is owner question 7 (default change on the Gauntlet
+   and EV vs Field; changes what a saved gauntlet means for simulator runs). Third
+   outside opinion in a row for paper-since-the-ban as the default. NOT built.
+2. "Sideboard plan integrity and variant review": a completed plan is not necessarily
+   mechanically valid, current, or right against every opposing build. Show invalid
+   quantities, cards no longer in the deck, illegal post-board configurations, and the
+   plan beside the opposing build differences; flag variant suitability as UNVERIFIED
+   rather than pretending frequencies decide strategy. -- Integrity BUILT (pass 98).
+   Variant side: the plan pane already shows the plan above `builds_html` with the
+   "your plan is for X as a whole: not checked against these builds" note (pass 76).
+   Not built: post-board 60-card legality (60 main after boarding is implied by equal
+   in / out; copies over 4 across main + side are not checked).
+Still to do from this pass: the broken-plan flag shows on the Prep Checklist only. Put
+the same check (a) in My Decks > Sideboard Plans (the "Diff" / "Swaps" table: a warning
+mark on the row + tooltip) where the plan gets fixed, and (b) in the deck table's
+non-"history" layout (formats without a recent ban, e.g. Standard), where the plans
+cell is built differently.
+Next, in order: (1) items (a) and (b) with an off-screen probe for the Standard deck;
+(2) full suite; (3) CLAUDE.md sentence for plan_issues.
+
 **Pass 97 (shipped):** Match History small-sample rates. Scratch: C:\mtg-shots\_sel2.py
 renders the Prep Checklist and Match Log tables with a selected row.
 Process lesson (this pass committed a file with a syntax error to the feature branch
