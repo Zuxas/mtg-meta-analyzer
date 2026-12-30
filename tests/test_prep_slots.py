@@ -1,0 +1,86 @@
+"""Synthetic-row tests for the Prep Checklist's table-filling slots.
+
+These slots run inside Qt signal delivery: an exception there takes the tab down
+(pass 98 shipped one). Every branch that a row can take is exercised here.
+"""
+import pytest
+
+
+@pytest.fixture
+def tab(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6.QtWidgets import QApplication, QWidget
+    app = QApplication.instance() or QApplication([])   # keep the reference: an unnamed one is collected and Qt aborts
+    import gui.tabs.prep_checklist as P
+    cls = next(getattr(P, n) for n in dir(P)
+               if isinstance(getattr(P, n), type) and issubclass(getattr(P, n), QWidget)
+               and hasattr(getattr(P, n), "_load_register"))
+    t = cls()                       # never shown: no worker starts
+    yield t
+    t.cleanup()
+
+
+VENUE = {"paper": {"izzet affinity": 0.098, "boros energy": 0.093}, "online": {"izzet affinity": 0.08},
+         "paper_lists": 399, "online_lists": 867, "window": "since the 2026-11-30 ban", "date": "2026-11-30"}
+SPREAD = {"events": 76, "by_deck": {"izzet affinity": 26, "boros energy": 27}, "window": "since the 2026-11-30 ban"}
+
+
+def _opp(opp="Izzet Affinity", **kw):
+    r = {"opp": opp, "meta_share": 0.098, "ban_shift": 3.3,
+         "ban_meta": {"date": "2026-11-30", "lists_now": 1266, "lists_before": 900},
+         "real_wr": 0.33, "real_sample": 203, "src": "real", "p_wr": None, "p_n": 0, "p_since": (0, 0),
+         "has_plan": False, "plan": None, "draft": False, "pre_ban": True, "venue": VENUE, "week": {},
+         "scope": None, "paper_first": True, "shape": ("short", "long"), "seats": False,
+         "spread": SPREAD, "all_share": 0.09}
+    r.update(kw)
+    return r
+
+
+def _cells(tab):
+    t = tab._table
+    return [[(t.item(r, c).text() if t.item(r, c) else "") for c in range(t.columnCount())]
+            for r in range(t.rowCount())]
+
+
+def test_opponent_table_takes_every_kind_of_row(tab):
+    plan = {"opponent_archetype": "Boros Energy", "play_in": ["A"], "play_out": ["B"],
+            "draw_in": ["A"], "draw_out": ["B"], "notes": "", "difficulty": "Medium"}
+    rows = [
+        _opp(),                                                                     # no plan, big pre-ban sample
+        _opp("Boros Energy", has_plan=True, plan=plan, real_sample=5, real_wr=0.4),  # plan, small sample
+        _opp("Rakdos Delirium", draft=True, plan={"opponent_archetype": "Rakdos Delirium", "play_in": ["A"],
+                                                  "play_out": []}, real_sample=0, real_wr=None,
+             ban_shift="new", pre_ban=False, spread={}, venue={}),                   # draft, no results, new deck
+        _opp("Domain Zoo", pre_ban=False, paper_first=False, ban_shift=None, ban_meta=None,
+             p_wr=0.5, p_n=4, p_since=(2, 2), src="mtgdecks"),                       # own matches, scraped number
+    ]
+    tab._on_data(rows)
+    cells = _cells(tab)
+    assert [c[0] for c in cells] == ["Izzet Affinity", "Boros Energy", "Rakdos Delirium", "Domain Zoo"]
+    assert "26 events" in cells[0][1]
+    assert "too few" in cells[1][2] or "too few" in "".join(cells[1])
+
+
+def test_opponent_table_with_match_seats(tab):
+    tab._on_data([_opp(seats=True, paper_first=False, venue={}, spread={})])
+    assert "match seats" in tab._ban_lbl.text()
+
+
+def _deck(**kw):
+    r = {"field_weighted_wr": 0.52, "observed_share": 0.80, "own": (3, 2),
+         "rows": [{"share": 0.5, "sample_n": 200, "pre_board_wr": 0.5, "source": "paper"}],
+         "worst": [{"opponent": "Jund Sacrifice", "post_board_wr": 0.40, "share": 0.10}],
+         "ban_ev": None, "plans_cov": (2, 12, 0.16), "tested": None, "robust": {}, "plan_issues": []}
+    r.update(kw)
+    return r
+
+
+def test_deck_table_plain_layout_with_and_without_broken_plans(tab):
+    tab._on_register([(1, "Izzet Prowess", _deck(plan_issues=[("Rhythm", ["takes out X, which is not in the main deck"])])),
+                      (2, "Dimir Aggro", _deck(observed_share=0.30))])
+    reg = tab._reg
+    names = [reg.item(r, 0).text() for r in range(reg.rowCount())]
+    assert any("1 plan cannot be done with this 75" in n for n in names)
+    assert reg.horizontalHeaderItem(1).text() == "Win rate vs field"
+    assert any("Jund Sacrifice" in reg.item(r, 3).text() for r in range(reg.rowCount()))
+    assert any(reg.item(r, 1).text() == "not enough data" for r in range(reg.rowCount()))

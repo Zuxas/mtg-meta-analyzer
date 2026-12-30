@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 104 (shipped):** crash sweep of every decision screen against live data: nothing crashed. Slot tests for the Prep Checklist's two tables in `tests/test_prep_slots.py`. Sweep script (scratch, not in the repo) builds a tab off-screen, installs `qInstallMessageHandler`, walks formats / decks / rows. Lesson 6 (binding): in a Qt test fixture write `app = QApplication.instance() or QApplication([])`; without the name the app is collected and pytest exits 0xC0000409 with no output. Next: read the Standard Prep Checklist for sense, then the RC prep summary export (Pass 99, idea d).
+
 **Pass 103 (shipped):** crash fix (see CHANGELOG). LESSONS, binding for later passes:
 1. After changing a GUI method, RUN it against the live data for BOTH layouts / formats
    it serves (Modern = recent-ban layout, Standard = old-ban layout) before shipping.
