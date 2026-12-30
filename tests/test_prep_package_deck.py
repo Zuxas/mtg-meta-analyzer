@@ -74,6 +74,6 @@ def test_plan_is_found_by_normalised_name_and_printed_whole():
     assert "on the draw:" in html and "-3 Thoughtseize, -1 Teferi" in html
     row = html.split("Izzet Affinity</td>")[1].split("</tr>")[0]
     assert "NO PLAN" not in row and "(380)" in row
-    assert "(7: too few)" in html and ">estimate<" in html
+    assert "(7: too few, pulled toward 50%)" in html and ">estimate<" in html
     assert "1 is an estimate from overall deck strength" in html
     assert html.count("NO PLAN") == 2          # the two decks without one

@@ -1442,7 +1442,10 @@ def _build_prep_html(pkg: dict) -> str:
         if m.get("wr_source") == "estimate":
             foot = ' <span class="notes">estimate</span>'
         elif n_wr:
-            foot = (f' <span class="notes">({n_wr:,}' + (": too few" if n_wr < SMALL_SAMPLE else "") + ')</span>')
+            # under SMALL_SAMPLE the number here is pulled well toward 50% (REAL_PRIOR), so it
+            # will not equal the raw rate the Prep Checklist prints for the same matches
+            foot = (f' <span class="notes">({n_wr:,}'
+                    + (": too few, pulled toward 50%" if n_wr < SMALL_SAMPLE else "") + ')</span>')
         else:
             foot = ""
 

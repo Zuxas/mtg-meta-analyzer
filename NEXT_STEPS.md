@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 110 (shipped):** `REAL_MIN_MATCHES = 5` shared by the Prep Checklist and `rcq_equity`. Left: the mirror row in the package reads '50% estimate' (true, but 'mirror' would be the plain word); the on-screen optimizer table has no plan column; sample counts differ by a few between the screens (375 vs 380 for one pair) -- the crosswalk is applied on one side, harmless, not chased.
+
 **Pass 109 (shipped):** `stats_by_archetype` -- own-record lookups by normalised archetype (Prep Checklist, prep package, Simulate, Hypotheses). Open for the owner (alias table is his): '4 Color Control' -> '4-Color Control' vs '4C Control' -> 'Four-Color Control'. Still raw: the Match Log tab's own per-opponent spread (shows labels as typed, by design until aliases are settled). Next candidates: optimizer vs Prep Checklist numbers for a thin matchup; a plan column on the on-screen optimizer table.
 
 **Pass 108 (shipped):** prep package (Event Optimizer): plans matched by normalised name, whole plan printed, match counts on the numbers. Seen and left: the package's 'Your Record' looks up `personal` by the raw opponent label (not normalised) -- check against Match Log labels; the package's number for a thin matchup (Rakdos Delirium: 'estimate', 51%) differs from the Prep Checklist's (29% of 7, 'too few') because the optimizer needs an exact canonical-name match and shrinks toward 50% -- both are labelled, but one screen should not say two numbers; the on-screen optimizer table has no plan column at all.
