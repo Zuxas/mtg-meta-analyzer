@@ -800,9 +800,8 @@ class EventWidget(QWidget):
             f"color: {theme.WARN if _stale else theme.TEXT_DIM}; font-size: 11px;")
         self._top8_lbl.setStyleSheet(f"color: {theme.TEXT_DIM if _stale else theme.ACCENT};")
         if _stale:
-            self._top8_lbl.setText(
-                self._top8_lbl.text()
-                + "\nBuilt on pre-ban results: read it as history, not as a forecast for this event.")
+            note.append("The win rate and top-cut estimate above are built on those results: "
+                        "history, not a forecast for this event.")
         self._dates_note.setText("\n".join(note))
         self._dates_note.setWordWrap(True)
         self._dates_note.setVisible(bool(note))
