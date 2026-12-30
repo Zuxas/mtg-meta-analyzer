@@ -427,6 +427,22 @@ def share_shift(now_rows, before_rows) -> dict:
     return out
 
 
+def since_after_ban(format_name: str, since, max_age_days: int = 90, now=None):
+    """(since, ban_date): `since` moved up to the day after the format's newest ban
+    when that ban is inside the window and at most `max_age_days` old, with the
+    ban's date; otherwise (`since`, ""). A "current field" that reaches back
+    before a ban still holds the decks the ban removed."""
+    from datetime import datetime, timedelta
+    ban = newest_ban(format_name)
+    if not ban:
+        return since, ""
+    now = now or datetime.now()
+    start = datetime.strptime(ban[0], "%Y-%m-%d") + timedelta(days=1)
+    if (now - start).days > max_age_days or start > now or (since is not None and since >= start):
+        return since, ""
+    return start, ban[0]
+
+
 def gone_decks(now_rows, before_rows) -> list:
     """Lower-case names of decks with lists in `before_rows` and none in `now_rows`."""
     now = {str(r.get("archetype") or "").strip().lower() for r in now_rows or []}

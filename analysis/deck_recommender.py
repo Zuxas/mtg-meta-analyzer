@@ -42,6 +42,12 @@ def recommend_deck(format_name: str = "standard", top: int = 10,
     from analysis.win_rates import get_meta_standings
 
     since = datetime.now() - timedelta(weeks=weeks)
+    ban_date = ""
+    try:    # never rank decks against a field from before the newest ban
+        from analysis.tournament import since_after_ban
+        since, ban_date = since_after_ban(format_name, since)
+    except Exception:
+        pass
     standings = get_meta_standings(format_name, top=top, since=since)
     if not standings:
         return {"format": format_name, "recommendations": [], "meta_snapshot": "No data"}
@@ -99,7 +105,11 @@ def recommend_deck(format_name: str = "standard", top: int = 10,
     return {
         "format": format_name,
         "recommendations": recs,
-        "meta_snapshot": f"Based on {weeks}-week meta ({total_apps:,} decks)",
+        "meta_snapshot": (
+            f"Based on decklists since the {ban_date} ban ({total_apps:,} decks), not the full "
+            f"{weeks} weeks. Where two decks have under 10 recorded matches since then the "
+            "matchup counts as even, so this ranks mostly on placings and trend."
+            if ban_date else f"Based on {weeks}-week meta ({total_apps:,} decks)"),
     }
 
 

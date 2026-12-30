@@ -105,6 +105,21 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 85 (shipped):** `since_after_ban` + Best Deck since the ban; My Deck vs Field
+uncoloured on pre-ban history. Seen in the Match Log capture and left:
+(a) banner "93 historical matches need a deck" -- the owner's to Resolve (not run by me);
+(b) matchup spread lists 11 opponents at 2-3 matches each, every one "small sample", then
+"48 other decks, 1 match each": a long list of non-reads; fold opponents under 5 matches
+into one line unless fewer than ~6 rows would remain; (c) raw opponent labels ("Domaine
+Zoo", "Eldrazi Ramp - Through The B") -- alias work, ask the owner before bulk aliases;
+(d) My Deck vs Field "Placings sample" column reads "high" in green on every row: a
+column that never varies is noise -- hide it when all rows are equal.
+Other users of a weeks window that could take `since_after_ban`: Dashboard panels
+(the owner picks the timeframe there on purpose: leave), Event Optimizer field (already
+paper-since-ban), `compare_periods` (by design across the ban).
+Next, in order: (1) item (b); (2) item (d); (3) one capture: 21_, 32_, 39_ scrolled is
+not possible, so check "Gone" row via an off-screen probe of the Dashboard table.
+
 **Pass 84 (shipped):** gone-since-ban decks: no status / tier / prep, not in Best Deck;
 chart subtitle and Change tooltips. Not yet seen in the app window: passes 83 and 84
 Dashboard changes (a capture's 39_ screen shows them), pass 76 note, 81/82 seats notes.
