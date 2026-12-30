@@ -363,6 +363,10 @@ REAL_PRIOR = 20   # pseudo-matches at 50% that real matchup results are shrunk t
 # query's default of 20, a pair with 7 matches was "29% (7: too few)" on one screen
 # and "51%, estimate" on the other (2026-12-30).
 REAL_MIN_MATCHES = 5
+# Inside a chosen time window the floor stays at 20: with 5, six recent matches
+# replaced 558 from all dates (Mono Green Landfall vs Dimir Midrange read 46% instead
+# of 55%). A thin window falls through to all dates, and the row says so.
+REAL_MIN_WINDOW = 20
 
 
 def _elo_matchup(my_str: float, op_str: float) -> float:
@@ -984,7 +988,8 @@ def rcq_equity(
                 out[(_key(b), _key(a))] = (r["losses"], r["wins"])
         return out
 
-    real = _pairs(get_real_matchup_winrates(format_name, since=since, min_matches=REAL_MIN_MATCHES))
+    real = _pairs(get_real_matchup_winrates(
+        format_name, since=since, min_matches=REAL_MIN_MATCHES if since is None else REAL_MIN_WINDOW))
     # A short window can hold no matches at all (Modern, last 8 weeks, 2026-12-29:
     # none), which sent every pairing to the strength estimate while the Prep
     # Checklist showed real results for the same deck. Real results from all dates

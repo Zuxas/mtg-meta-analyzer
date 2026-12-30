@@ -304,10 +304,14 @@ class EventWidget(QWidget):
 
         # Matchup breakdown table
         rv.addWidget(QLabel("Matchup breakdown:"))
-        self._table = QTableWidget(0, 8)
+        self._table = QTableWidget(0, 9)
         self._table.setHorizontalHeaderLabels(
-            ["Archetype", "Count", "Encounter %", "Match WR", "With SB (est.)", "Exp. Rds", "Guides", "Verdict"]
+            ["Archetype", "Count", "Encounter %", "Match WR", "With SB (est.)", "Exp. Rds", "Guides", "Verdict", "Plan"]
         )
+        self._table.horizontalHeaderItem(8).setToolTip(
+            "Whether the saved deck loaded above has a sideboard plan for this matchup:\n"
+            "yes / draft (unfinished) / no. A dash = no saved deck of this archetype and\n"
+            "format is loaded.")
         self._table.horizontalHeaderItem(6).setToolTip(
             "Sideboard guides on file for this pairing: up-arrow = written from\n"
             "your deck's side, down-arrow = from the opponent's side.\n"
@@ -327,7 +331,7 @@ class EventWidget(QWidget):
             "No data: an estimate.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i in range(1, 8):
+        for i in range(1, 9):
             hh.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.setAlternatingRowColors(True)
@@ -741,6 +745,9 @@ class EventWidget(QWidget):
 
         fmt = self._fmt.currentText()
         since = self._since_dt()
+        if since is not None:       # as _run: the field is the timeframe, win rates need 8 weeks
+            from datetime import datetime, timedelta
+            since = min(since, datetime.now() - timedelta(weeks=8))
         tf_label = theme.TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
         other = self._loaded_deck if self._loaded_deck and not deck_matches(self._loaded_deck, archetype, fmt) else None
         loaded_deck = None if other else self._loaded_deck
@@ -823,9 +830,16 @@ class EventWidget(QWidget):
         ctext, cval = getattr(self, "_cover", ("", 1.0))
         cover = cval if self._field_input.toPlainText() == ctext else 1.0
 
+        loaded = self._loaded_deck
+
         def _do():
             from analysis.tournament import rcq_equity
-            return rcq_equity(archetype, field, fmt, since=since, field_cover=cover)
+            out = rcq_equity(archetype, field, fmt, since=since, field_cover=cover)
+            try:
+                out["plans"] = plans_by_key(loaded, archetype, fmt)
+            except Exception:
+                out["plans"] = None
+            return out
 
         @_skip_if_widgets_deleted
         def _done(result):
@@ -1060,8 +1074,15 @@ class EventWidget(QWidget):
             # matches, or the strength-ratio estimate (marked with ~).
             src = m.get("wr_source")
             real = src in ("real", "real_all")
-            g1_item = _item(f"{g1_wr*100:.0f}% ({m.get('wr_n') or 0})" if real else f"~{g1_wr*100:.0f}%", g1_color)
+            from gui.tabs.prep_checklist import SMALL_SAMPLE
+            n_wr = m.get("wr_n") or 0
+            mirror = arch_key(m["archetype"]) == arch_key(r["my_archetype"])
+            g1_item = _item(f"{g1_wr*100:.0f}% ({n_wr}" + (": too few" if n_wr < SMALL_SAMPLE else "") + ")"
+                            if real else "50% mirror" if mirror else f"~{g1_wr*100:.0f}%", g1_color)
+            if real and n_wr < SMALL_SAMPLE:
+                g1_item.setForeground(QColor(theme.TEXT_DIM))
             g1_item.setToolTip(
+                "Mirror match: 50% by definition." if mirror and not real else
                 (f"From {m.get('wr_n', 0)} real matches between these decks, shrunk toward 50%."
                  + (" None fall inside the chosen window, so this uses all dates on file."
                     if src == "real_all" else ""))
@@ -1076,6 +1097,10 @@ class EventWidget(QWidget):
                 verdict = "Historically " + verdict.lower()
                 vc = theme.TEXT_DIM
             self._table.setItem(row, 7, _item(verdict, vc))
+            p_txt, p_tip = plan_cell(r.get("plans"), m["archetype"], r["my_archetype"])
+            p_item = _item(p_txt, {"yes": theme.OK, "draft": theme.WARN, "no": theme.TEXT_OFF}.get(p_txt))
+            p_item.setToolTip(p_tip)
+            self._table.setItem(row, 8, p_item)
 
         # Store result and render the full recommendations panel
         self._last_result = r
@@ -1301,6 +1326,41 @@ def pooled_vs_paper_note(standings, venue: dict, min_diff: float = 3.0, top: int
             + ". An RC or RCQ is paper; the Dashboard switch (Paper) uses paper lists only.")
 
 
+def arch_key(name) -> str:
+    """The key a field archetype, a saved plan's opponent and a match-log label are
+    joined on: normalised name, lower case ("Affinity" and "Izzet Affinity" are one)."""
+    from analysis.archetypes import normalize
+    return (normalize(name or "") or "").strip().lower()
+
+
+def plans_by_key(deck, archetype: str, fmt: str, plans=None):
+    """{arch_key(opponent): plan is complete} for the saved deck loaded in the optimizer,
+    or None when no deck of this archetype and format is loaded (see deck_matches).
+    `plans` = its saved sideboard plans; read from the database when not given."""
+    if not deck_matches(deck, archetype, fmt):
+        return None
+    from gui.tabs.prep_checklist import _plan_complete
+    if plans is None:
+        from db.saved_decks import get_sb_plans
+        plans = get_sb_plans(deck["id"]) if deck.get("id") else []
+    return {arch_key(p.get("opponent_archetype")): _plan_complete(p) for p in plans}
+
+
+def plan_cell(plans, opponent: str, mine: str = "") -> tuple:
+    """(text, tooltip) of the Plan column for one opponent."""
+    if plans is None:
+        return "\u2014", ("No saved deck of this archetype and format is loaded: pick one under "
+                          "'Load saved deck' to see which matchups have a sideboard plan.")
+    k = arch_key(opponent)
+    if k not in plans and k == arch_key(mine) and (k + " mirror") in plans:
+        k += " mirror"                      # a plan saved as "<deck> Mirror"
+    if k not in plans:
+        return "no", "No sideboard plan saved for this matchup (My Decks > Sideboard Plans)."
+    if not plans[k]:
+        return "draft", "A plan is started but unfinished: cards in and cards out are not the same number."
+    return "yes", "A complete sideboard plan is saved. The prep package prints it."
+
+
 def deck_matches(deck, archetype: str, fmt: str) -> bool:
     """True when the saved deck loaded in the optimizer is the archetype and format
     the package is for. The combo keeps its last pick when the format or archetype
@@ -1331,8 +1391,7 @@ def _build_prep_html(pkg: dict) -> str:
     from analysis.archetypes import normalize as _norm_arch
     from gui.tabs.prep_checklist import _parse_card, SMALL_SAMPLE
 
-    def _key(name):
-        return _norm_arch(name or "").strip().lower()
+    _key = arch_key
     sb_lookup = {_key(p.get("opponent_archetype")): p for p in sb_plans}
     from analysis.tournament import stats_by_archetype
     personal_by = stats_by_archetype(personal)      # the match log holds labels as typed
@@ -1440,7 +1499,8 @@ def _build_prep_html(pkg: dict) -> str:
         # the number's footing, as on screen: matches behind it, "too few", or an estimate
         n_wr = m.get("wr_n") or 0
         if m.get("wr_source") == "estimate":
-            foot = ' <span class="notes">estimate</span>'
+            foot = (' <span class="notes">mirror</span>' if _key(opp) == _key(my_arch)
+                    else ' <span class="notes">estimate</span>')
         elif n_wr:
             # under SMALL_SAMPLE the number here is pulled well toward 50% (REAL_PRIOR), so it
             # will not equal the raw rate the Prep Checklist prints for the same matches

@@ -83,3 +83,13 @@ def test_a_thin_pair_is_real_results_not_an_estimate():
     assert m["wr_source"] == "real" and m["wr_n"] == 7
     assert m["matchup_wr"] == round((2 + T.REAL_PRIOR / 2) / (7 + T.REAL_PRIOR), 3)     # 0.444, not 2/7
     assert T.REAL_MIN_MATCHES == 5
+
+
+def test_a_thin_window_does_not_replace_all_dates():
+    """Seven matches inside the window must not stand in for the pair's full record:
+    the window floor is 20, so the row falls through to all dates and says so."""
+    _seed_matches([("Rock", "Scissors", 2, 5), ("Rock", "Paper", 30, 30), ("Scissors", "Paper", 30, 30)])
+    out = T.rcq_equity("Rock", {"Scissors": 10}, "modern", since=datetime.now() - timedelta(days=30))
+    m = out["matchups"][0]
+    assert m["wr_source"] == "real_all" and m["wr_n"] == 7
+    assert T.REAL_MIN_WINDOW == 20
