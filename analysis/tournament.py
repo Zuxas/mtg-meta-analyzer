@@ -475,25 +475,33 @@ def venue_shares(paper_rows, online_rows) -> dict:
 
 
 def ban_venue_shares(format_name: str, max_age_days: int = 90) -> dict:
-    """venue_shares() of the decklists since the format's newest ban, paper events
-    against online ones (see analysis.win_rates._ONLINE_SQL for what counts as
-    online); {} with no recent ban or no lists on either side. An RC is a paper
-    event and the online field is not the same field."""
-    ban = newest_ban(format_name)
-    if not ban:
-        return {}
+    """venue_shares() of recent decklists, paper events against online ones (see
+    analysis.win_rates._ONLINE_SQL for what counts as online): since the format's
+    newest ban when that is `max_age_days` old or less, else the last 28 days (the
+    window recent_meta_standings uses). {} with no lists on either side. An RC is
+    a paper event and the online field is not the same field -- with or without a
+    recent ban (Standard, December 2026: Azorius Momo 14% online, not in the paper
+    top six). "window" is the wording for a screen; "date" is set only for a ban."""
     from datetime import datetime, timedelta
     from analysis.win_rates import get_meta_standings
-    ban_dt = datetime.strptime(ban[0], "%Y-%m-%d")
-    if (datetime.now() - ban_dt).days > max_age_days:
-        return {}
-    kw = dict(top=300, min_appearances=1, sort_by="appearances", since=ban_dt + timedelta(days=1))
+    ban = newest_ban(format_name)
+    ban_dt = datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
+    recent_ban = bool(ban_dt) and (datetime.now() - ban_dt).days <= max_age_days
+    since = ban_dt + timedelta(days=1) if recent_ban else datetime.now() - timedelta(days=28)
+    kw = dict(top=300, min_appearances=1, sort_by="appearances", since=since)
     out = venue_shares(get_meta_standings(format_name, event_type="paper", **kw),
                        get_meta_standings(format_name, event_type="online", **kw))
     if not out["paper_lists"] or not out["online_lists"]:
         return {}
-    out["date"] = ban[0]
+    if recent_ban:
+        out["date"] = ban[0]
+    out["window"] = f"since the {ban[0]} ban" if recent_ban else "in the last 28 days"
     return out
+
+
+def venue_window(v: dict) -> str:
+    """"since the 2026-11-30 ban" / "in the last 28 days" for a venue_shares dict."""
+    return v.get("window") or (f"since the {v['date']} ban" if v.get("date") else "recently")
 
 
 def sample_shape(per_event) -> dict:
@@ -591,13 +599,13 @@ def field_line(scope, v: dict, shape: str = "") -> str:
     if shape and (scope == "paper" or lead_with_paper(scope, v)):
         switch = f"Sample: {shape} (hover for more). " + switch
     if scope == "paper":
-        return f"Field: paper events only, {p:,} lists since the {v['date']} ban. {switch}"
+        return f"Field: paper events only, {p:,} lists {venue_window(v)}. {switch}"
     if scope == "online":
-        return f"Field: online events only, {o:,} lists since the {v['date']} ban. {switch}"
+        return f"Field: online events only, {o:,} lists {venue_window(v)}. {switch}"
     if lead_with_paper(scope, v):
-        return (f"Field: PAPER events since the {v['date']} ban, {p:,} lists (an RC is paper); "
+        return (f"Field: PAPER events {venue_window(v)}, {p:,} lists (an RC is paper); "
                 f"all events ({p + o:,} lists) in brackets. {switch}")
-    return (f"Field: all events since the {v['date']} ban, {p + o:,} lists "
+    return (f"Field: all events {venue_window(v)}, {p + o:,} lists "
             f"(paper {p:,}: too few to lead with). {switch}")
 
 

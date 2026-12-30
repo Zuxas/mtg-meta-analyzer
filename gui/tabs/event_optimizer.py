@@ -545,7 +545,7 @@ class EventWidget(QWidget):
             # paper lists since the ban, the expected field is the paper field.
             paper, venue = False, {}
             try:
-                from analysis.tournament import ban_venue_shares, lead_with_paper
+                from analysis.tournament import ban_venue_shares, lead_with_paper, venue_window
                 venue = ban_venue_shares(fmt)
                 paper = lead_with_paper(get_event_scope(), venue)
             except Exception:
@@ -559,7 +559,7 @@ class EventWidget(QWidget):
                 standings = get_meta_standings(fmt, top=12, since=since)
             self._cover_pending = min(1.0, sum(x.get("meta_share") or 0 for x in standings)) or 1.0
             self._field_note = (
-                f"Field loaded: PAPER events since the {venue['date']} ban, {venue['paper_lists']:,} lists "
+                f"Field loaded: PAPER events {venue_window(venue)}, {venue['paper_lists']:,} lists "
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
                 "few). Shares are of decks that placed: posted lists are top finishers. "
                 "The Dashboard switch changes the field." if paper else "")

@@ -437,7 +437,7 @@ class PrepChecklistTab(QWidget):
                                                      since=r["ban_ev"]["date"], limit=2000)
                             r["env"] = env_note(env_split(since_rows), fmt)
                             r["tested"] = tested_coverage(field, since_rows, arch,
-                                                          lambda s: norm_arch(s or "").lower())
+                                                          lambda s: norm_arch(s or "").lower(), fmt)
                     except Exception:
                         pass
                 except Exception:
@@ -575,7 +575,7 @@ class PrepChecklistTab(QWidget):
             meta_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             v = r.get("venue") or {}
             if v:
-                from analysis.tournament import venue_gap_text
+                from analysis.tournament import venue_gap_text, venue_window
                 key = r["opp"].strip().lower()
                 gap = venue_gap_text(r["opp"], v)
                 if r.get("paper_first"):        # the paper share leads; pooled in brackets
@@ -583,7 +583,7 @@ class PrepChecklistTab(QWidget):
                 elif gap and not r.get("scope"):    # only where paper is a different field
                     meta_item.setText(f"{meta_pct:.1f}%  ({gap})")
                 meta_item.setToolTip(
-                    f"Since the {v['date']} ban: paper {v['paper'].get(key, 0) * 100:.1f}% of "
+                    f"{venue_window(v).capitalize()}: paper {v['paper'].get(key, 0) * 100:.1f}% of "
                     f"{v['paper_lists']:,} lists, online {v['online'].get(key, 0) * 100:.1f}% of "
                     f"{v['online_lists']:,} lists.\nAn RC is a paper event. The Dashboard's "
                     "All events / Paper / Online switch sets which field every screen uses.")
@@ -1042,7 +1042,10 @@ def plan_coverage(field, plans, my_archetype: str = "", norm=None) -> tuple:
     return len(hit), len(rows), sum(sh for _, sh in hit)
 
 
-def tested_coverage(field, matches, my_archetype: str = "", norm=None) -> tuple:
+ARENA_FORMATS = ("standard",)      # formats with a real Arena queue: Bo3 ranked there is testing
+
+
+def tested_coverage(field, matches, my_archetype: str = "", norm=None, format_name: str = "") -> tuple:
     """(decks played against, decks listed, share of the WHOLE field those decks are,
     [(untested deck, share)] for untested decks at 5% of the field or more). `matches`
     = the deck's match_log rows since the ban; only paper and MTGO count -- Arena has
@@ -1050,8 +1053,10 @@ def tested_coverage(field, matches, my_archetype: str = "", norm=None) -> tuple:
     prepared for; this says what it has actually been played against."""
     norm = norm or (lambda s: (s or "").strip().lower())
     mine = norm(my_archetype)
+    envs = ("Paper / manual", "MTGO") + (
+        ("Arena ranked Bo3",) if (format_name or "").lower() in ARENA_FORMATS else ())
     played = {norm(m.get("opp_deck")) for m in matches or []
-              if match_env(m.get("source"), m.get("event_name")) in ("Paper / manual", "MTGO")}
+              if m.get("opp_deck") and match_env(m.get("source"), m.get("event_name")) in envs}
     rows = [(a, norm(a), sh or 0.0) for a, sh in field or [] if norm(a) != mine]
     hit = [r for r in rows if r[1] in played]
     return (len(hit), len(rows), sum(r[2] for r in hit),
