@@ -105,6 +105,18 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 84 (shipped):** gone-since-ban decks: no status / tier / prep, not in Best Deck;
+chart subtitle and Change tooltips. Not yet seen in the app window: passes 83 and 84
+Dashboard changes (a capture's 39_ screen shows them), pass 76 note, 81/82 seats notes.
+Known: `recommend_deck` still scores candidates against a field that includes gone decks
+when the window reaches before the ban; Meta Shift ("gone" list) not reviewed for the
+same. Popular panel still lists gone decks with their pre-ban share (Change cell says so).
+Next, in order: (1) ONE capture, read 39_ Dashboard (passes 83/84), 24_ (too few),
+plus the Best Deck and Meta Shift dialogs off-screen via a scratch probe; (2) make
+Best Deck / Meta Shift use a since-the-ban window when the ban is inside the chosen
+timeframe (pure helper: clamp `since` to the day after the ban; test); (3) Match Log
+32_ read for anything a player finds wrong.
+
 **Pass 83 (shipped):** "too few" on small matchup samples; Dashboard Vs column dim when
 the deck's results are mostly pre-ban. Seen in the Dashboard / Charts capture and left:
 (a) Dashboard Win Rate table lists Broodscale Combo as "Established", tier A over 8 weeks
