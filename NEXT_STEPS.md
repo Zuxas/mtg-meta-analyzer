@@ -105,6 +105,17 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 86 (shipped):** My Deck vs Field hides "Placings sample" when it never varies;
+Dashboard "Gone" row confirmed (scratch: C:\mtg-shots\_dash_gone.py builds the Dashboard
+off-screen and prints rows -- reuse it for Dashboard checks instead of a capture).
+The usability backlog from captures is now short. Remaining known items all need the
+owner (aliases for raw opponent labels, the six open questions) or are small.
+Next, in order: (1) ChatGPT check 15 in the "RC Prep Tool Review" chat: describe the
+post-ban honesty work of passes 73-86 (history uncoloured on four screens, gone decks,
+Best Deck since the ban, seats notes, small-sample marks) and ask for the three most
+valuable things a competitive player preparing for a Modern RC would still miss;
+(2) build the items that need no owner decision; (3) record the rest here in full.
+
 **Pass 85 (shipped):** `since_after_ban` + Best Deck since the ban; My Deck vs Field
 uncoloured on pre-ban history. Seen in the Match Log capture and left:
 (a) banner "93 historical matches need a deck" -- the owner's to Resolve (not run by me);

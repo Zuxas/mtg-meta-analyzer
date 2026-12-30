@@ -1187,6 +1187,10 @@ class SearchTab(QWidget):
             self._vsf_matchups = matchups
             self._vsf_table.setSortingEnabled(True)
             self._vsf_table.sortByColumn(6, Qt.SortOrder.DescendingOrder)     # most matches played first
+            # "Placings sample" read "high" on every row: a column that never varies is noise
+            confs = {self._vsf_table.item(i, 3).text() for i in range(self._vsf_table.rowCount())
+                     if self._vsf_table.item(i, 3)}
+            self._vsf_table.setColumnHidden(3, len(matchups) > 1 and len(confs) == 1)
             if matchups:
                 self._vsf_stack.setCurrentIndex(0)
             else:
