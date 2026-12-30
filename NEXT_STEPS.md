@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 114 (shipped):** dead-input audit: EV vs Field inputs live; Dashboard Rating column hidden under three rated decks; 'too few' on the Vs-my-deck cell. Still to audit the same way: Predictions tab (171 predictions, all validation stamped 2026-12-19 -- does the accuracy line say how old that is?), Meta > Calibration, Simulate, Deck Analyzer Chapin / Blunder scores across the 13 saved decks.
+
 **Pass 113 (shipped):** sideboard data = a guide that lists cards (none of 814 does today); dead G2/G3 columns gone; 'Sideboard heavily' needs a clear disadvantage. For the owner to know: the guide model (`estimate_postboard_wr`) has no input on current data -- the Skill Issue Magic sheet sync stores links, not plans. Feeding it the owner's OWN saved plans (cards in per matchup) is possible but is a modelling choice, not done. Seen: guide lookup matches on the first word ('Mono-Green Aggro' guides count for Mono Green Landfall) -- only affects the link counts shown.
 
 **Pass 112 (shipped):** verdict words ('Too few matches', 'Even or ahead/behind'); dead 'With SB (est.)' column hidden. Seen: the sideboard-guide model moves no number for any pairing of the two decks read (guides exist, 6 from our side, up to 28 from theirs) -- is `estimate_postboard_wr` doing anything on current data? Worth a read-only look before trusting 'FLIP' warnings.

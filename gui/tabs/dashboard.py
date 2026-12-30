@@ -351,6 +351,20 @@ def _apply_empty_state(tbl, has_rows: bool, override=None) -> None:
     tbl.setVisible(has_rows)
 
 
+RATED_ROWS_MIN = 3
+
+
+def rated_rows(ranked, ratings) -> int:
+    """How many of the shown decks have a power rating."""
+    return sum(1 for s in ranked or [] if (ratings or {}).get(s.get("archetype")))
+
+
+def vs_cell_text(val: float, n: int) -> str:
+    """'41% (7: too few)' -- the Vs-my-deck cell, marked like every other matchup number."""
+    from analysis.tournament import SMALL_SAMPLE
+    return f"{val:.0%} ({n}" + (": too few" if n < SMALL_SAMPLE else "") + ")"
+
+
 class DashboardTab(QWidget):
     # the selected format (the main window's status bar shows its event count)
     format_changed = pyqtSignal(str)
@@ -1735,7 +1749,9 @@ class DashboardTab(QWidget):
 
         # A column of nothing but dashes is noise: Rating needs real match data,
         # and a format without recent matches (Standard, Dec 2026) has none.
-        tbl.setColumnHidden(4, not any((ratings or {}).get(s["archetype"]) for s in ranked))
+        # A rating is a comparison: one rated deck among twelve dashes compares with nothing
+        # (Modern, 2026-12-30: one of twelve), so the column needs at least RATED_ROWS_MIN.
+        tbl.setColumnHidden(4, rated_rows(ranked, ratings) < RATED_ROWS_MIN)
         tbl.resizeRowsToContents()
         tbl.setSortingEnabled(True)
         # When no win rate is separable from 50%, a win-rate ranking is an ordering
@@ -1810,7 +1826,7 @@ class DashboardTab(QWidget):
                         txt, val = "\u2014", -1.0
                     else:
                         val = _shrunk({"real_wr": wr, "real_sample": n})
-                        txt = f"{val:.0%} ({n})"
+                        txt = vs_cell_text(val, n)
                     it = _SortItem(txt)
                     it.setData(_SORT_ROLE, val)
                     it.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
