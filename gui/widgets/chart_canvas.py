@@ -774,7 +774,7 @@ class ChartCanvas(QWidget):
                     color=color, label=_shorten(arch), alpha=0.9)
 
         ax.set_title(f"Meta Share Over Time \u2014 {data.get('format_name', 'standard').upper()}",
-                     color="white", fontsize=13, pad=14)
+                     color="white", fontsize=13, pad=24)   # 14 put the title on top of the subtitle
         _subtitle(ax, f"{len(archetypes)} archetypes  \u00b7  {_timeframe_label(sorted_weeks)}")
         ax.set_xlabel("Week", color="white", fontsize=9)
         ax.set_ylabel("Meta Share %", color="white", fontsize=9)
