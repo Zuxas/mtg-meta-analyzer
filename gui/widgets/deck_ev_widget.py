@@ -83,6 +83,11 @@ class DeckEvWidget(QWidget):
         self._sub_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         self._sub_lbl.setWordWrap(True)
         root.addWidget(self._sub_lbl)
+        self._ban_lbl = QLabel("")
+        self._ban_lbl.setStyleSheet(f"color: {theme.WARN}; font-size: 11px;")
+        self._ban_lbl.setWordWrap(True)
+        self._ban_lbl.setVisible(False)
+        root.addWidget(self._ban_lbl)
 
         # Best / Worst summary
         bw_row = QHBoxLayout()
@@ -163,6 +168,8 @@ class DeckEvWidget(QWidget):
 
     def _render(self, r: dict):
         wr_pct = r["field_weighted_wr"] * 100
+        self._ban_lbl.setText(r.get("ban_note") or "")
+        self._ban_lbl.setVisible(bool(r.get("ban_note")))
         # Observed (paper/Untapped) share of the whole expected field: mirrors
         # and decks under the field floor are not counted as data (#70).
         has_data = r.get("observed_share", 0.0) * 100

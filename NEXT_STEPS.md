@@ -45,6 +45,24 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 37 (shipped):** `ban_evidence_text` line (amber) on Prep Checklist and EV vs Field;
+Event Optimizer note amber + "field window starts before that ban"; My Deck vs Field "Verdict"
+column. Seen on screen: pass 36's Event Optimizer ban line. NOT yet seen: pass 37, pass 36's
+low-count grey grid cells, pass 35's grid Overall column and Prep "likely bad matchup".
+Broodscale Combo: gone from the 4-week Modern field, still 5th in an 8-week window.
+Next, in order: capture and read PREP_CHEC, 14_, 21_, 03_, 00_; the real fix for pre-ban
+evidence is a choice the owner should see, not just a warning: offer "since the ban only"
+numbers where there are enough (there are not yet: 263 Modern matches since 11/07) -- so for
+now (i) My Deck vs Field and the Prep Checklist should mark opponents that are absent from
+the last-4-weeks field ("not in the current field") so dead decks like Broodscale Combo stop
+taking prep attention; (ii) Dashboard default timeframes that straddle a ban get the same
+one-line note; (iii) `format_events.json`: Feb 9 and Oct 12 2026 B&R pages + 2026 set
+releases via WebFetch of the official pages; Head-to-Head "Placed Higher" colours; Dashboard
+"Vs" column mostly dashes for Standard.
+OWNER SHOULD KNOW (also said in chat): Modern match collection has slowed to 73 matches in
+December, so post-ban matchup evidence will stay thin until the match scraper (off limits)
+is looked at or events resume.
+
 **Pass 36 (shipped):** 2026 ban dates in `format_events.json` (official pages only);
 `newest_ban`; Event Optimizer note says how many of the matches behind its numbers were played
 since the newest ban; grid grey rule at every count. Seen on screen: My Deck vs Field status

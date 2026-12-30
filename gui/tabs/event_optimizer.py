@@ -779,6 +779,7 @@ class EventWidget(QWidget):
                 f"{n_all} of {len(r['matchups'])} matchup numbers use results from all dates on file: "
                 "too few matches in the chosen window. (n) = matches; ~ = estimate, no matches.")
         ban = r.get("ban")
+        tot = new = 0
         if ban:
             tot = sum(m.get("wr_n") or 0 for m in r["matchups"])
             new = sum(m.get("n_since_ban") or 0 for m in r["matchups"])
@@ -786,6 +787,17 @@ class EventWidget(QWidget):
                 f"Newest ban for this format: {ban['date']} ({ban['name']}). "
                 f"{new:,} of the {tot:,} matches behind these numbers were played since then"
                 + (": this is mostly the format as it was before the ban." if tot and new < tot / 2 else "."))
+        try:
+            since = self._since_dt()
+            if ban and since is not None and since.strftime("%Y-%m-%d") < ban["date"]:
+                note.append("The field window starts before that ban: decks it removed may still be listed.")
+        except Exception:
+            pass
+        # amber, not dim, when the evidence is mostly pre-ban: it changes how
+        # far every number above can be trusted
+        _stale = bool(ban) and tot and new < tot / 2
+        self._dates_note.setStyleSheet(
+            f"color: {theme.WARN if _stale else theme.TEXT_DIM}; font-size: 11px;")
         self._dates_note.setText("\n".join(note))
         self._dates_note.setWordWrap(True)
         self._dates_note.setVisible(bool(note))
