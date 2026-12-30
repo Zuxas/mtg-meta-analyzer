@@ -546,8 +546,8 @@ class SearchTab(QWidget):
                 d = default_deck(get_decks()) or {}
                 arch, fmt = (d.get("archetype") or "").strip(), (d.get("format") or "").lower()
                 if arch and self._vsf_fmt.findText(fmt) >= 0:
-                    self._vsf_fmt.setCurrentText(fmt)
                     self._vsf_arch.setEditText(arch)
+                    self._vsf_fmt.setCurrentText(fmt)
                     self._run_vs_field()
         except Exception:
             pass
@@ -890,7 +890,7 @@ class SearchTab(QWidget):
         # Matchup table
         self._vsf_table = QTableWidget(0, 5)
         self._vsf_table.setHorizontalHeaderLabels(
-            ["Opponent Archetype", "Win Rate", "Favored?", "Confidence", "Shared Events"]
+            ["Opponent Archetype", "Placed Higher", "Reads As", "Confidence", "Shared Events"]
         )
         hh = self._vsf_table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -1015,7 +1015,8 @@ class SearchTab(QWidget):
 
         def _do():
             from analysis.win_rates import get_archetype_matchups
-            return get_archetype_matchups(archetype, format_name=fmt, min_shared_events=1)
+            # 1 shared event gave 300 rows of "100% Favored": ask for at least 3
+            return get_archetype_matchups(archetype, format_name=fmt, min_shared_events=3)
 
         def _show(matchups):
             self._vsf_table.setSortingEnabled(False)
@@ -1049,12 +1050,12 @@ class SearchTab(QWidget):
                 self._vsf_table.setItem(r, 4, _NumItem(str(se)))
 
             self._vsf_table.setSortingEnabled(True)
-            self._vsf_table.sortByColumn(1, Qt.SortOrder.DescendingOrder)
+            self._vsf_table.sortByColumn(4, Qt.SortOrder.DescendingOrder)     # most evidence first
             if matchups:
                 self._vsf_stack.setCurrentIndex(0)
             else:
                 _set_empty(self._vsf_empty, "No matchup data",
-                           "No shared-event matchups for this archetype yet. "
+                           "No opponent shared 3 or more events with this archetype. "
                            "Try another format or a more common deck.")
                 self._vsf_stack.setCurrentIndex(1)
             count = len(matchups)
@@ -1062,6 +1063,7 @@ class SearchTab(QWidget):
             unfavored = sum(1 for m in matchups if m["win_rate"] <= 0.48)
             self._vsf_status.setText(
                 f"{count} matchups  ·  {favored} favored  ·  {unfavored} unfavored"
+                "   |   share of shared events where your archetype placed higher: placings, not matches played"
             )
 
         dw = DataLoadWorker(_do)
