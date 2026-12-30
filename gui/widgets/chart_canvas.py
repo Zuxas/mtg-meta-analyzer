@@ -653,7 +653,9 @@ class ChartCanvas(QWidget):
         )
         tf_label = _timeframe_label(sorted_weeks)
         gran = data.get("granularity", "weekly")
-        _subtitle(ax, f"{total_apps:,} appearances  \u00b7  {tf_label}  \u00b7  {gran}")
+        note = data.get("window_note")
+        _subtitle(ax, (f"{note}  \u00b7  " if note else "")
+                  + f"{total_apps:,} appearances  \u00b7  {tf_label}  \u00b7  {gran}")
         ax.set_xlabel("Date", color="white", fontsize=9)
         ax.set_ylabel(y_label, color="white", fontsize=9)
         # Show year only when the data crosses a calendar year boundary --

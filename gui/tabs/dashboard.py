@@ -1026,13 +1026,18 @@ class DashboardTab(QWidget):
               "dedup_cross_source": dedup_cs, "unique_player_decks": dedup_upd,
               "granularity": gran}
 
+        tf_text = self._tf.currentText()        # read here: the loader must not touch widgets
+
         def _short_window_history():
             from datetime import datetime, timedelta
             from analysis.win_rates import get_meta_standings
             decks = get_meta_standings(format_name=fmt, min_appearances=2, top=top, since=since,
                                        dedup_cross_source=dedup_cs, unique_player_decks=dedup_upd)
-            return fetch_chart_data(**dict(kw, standings=decks, weeks=8,
-                                           since=datetime.now() - timedelta(weeks=8)))
+            out = fetch_chart_data(**dict(kw, standings=decks, weeks=8,
+                                          since=datetime.now() - timedelta(weeks=8)))
+            if out:     # the tables above are the chosen window; the chart is not
+                out["window_note"] = f"{tf_text} is too short to chart: showing 8 weeks"
+            return out
 
         if gran == "weekly" and weeks is not None and weeks < 8:
             self._chart_worker = DataLoadWorker(_short_window_history)
