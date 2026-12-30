@@ -724,7 +724,8 @@ class EventWidget(QWidget):
         fmt = self._fmt.currentText()
         since = self._since_dt()
         tf_label = theme.TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
-        loaded_deck = self._loaded_deck
+        other = self._loaded_deck if self._loaded_deck and not deck_matches(self._loaded_deck, archetype, fmt) else None
+        loaded_deck = None if other else self._loaded_deck
         self._prep_btn.setEnabled(False)
         self._status.setText("Generating prep package\u2026")
 
@@ -745,6 +746,7 @@ class EventWidget(QWidget):
             return {
                 "result": result, "sb_plans": sb_plans, "personal": personal,
                 "deck": loaded_deck, "fmt": fmt, "tf_label": tf_label,
+                "other_deck": other,
             }
 
         @_skip_if_widgets_deleted
@@ -1262,6 +1264,22 @@ class EventWidget(QWidget):
 # Prep package HTML generator
 # ---------------------------------------------------------------------------
 
+def deck_matches(deck, archetype: str, fmt: str) -> bool:
+    """True when the saved deck loaded in the optimizer is the archetype and format
+    the package is for. The combo keeps its last pick when the format or archetype
+    box changes: a Modern Boros Energy 75 was printed under "Mono Green Landfall,
+    Standard" with every matchup marked NO PLAN (2026-12-30)."""
+    if not deck:
+        return False
+    try:
+        from analysis.archetypes import normalize
+    except Exception:
+        normalize = lambda s: s
+    low = lambda s: (normalize(s or "") or s or "").strip().lower()
+    return ((deck.get("format") or "").strip().lower() == (fmt or "").strip().lower()
+            and low(deck.get("archetype")) == low(archetype))
+
+
 def _build_prep_html(pkg: dict) -> str:
     r = pkg["result"]
     sb_plans = pkg["sb_plans"]
@@ -1319,6 +1337,16 @@ def _build_prep_html(pkg: dict) -> str:
                      f'Top-{struct["top_cut"]} probability: <b>{r["top_prob"]*100:.1f}%</b>')
     parts.append(f'</div>')
 
+    has_deck = bool(deck and deck.get("mainboard"))
+    if not has_deck:
+        other = pkg.get("other_deck") or {}
+        why = (f'The deck loaded in the optimizer is "{other.get("name") or other.get("archetype")}" '
+               f'({other.get("format") or "?"} {other.get("archetype") or ""}), not a {fmt.capitalize()} '
+               f'{my_arch} list, so it is left out. ' if other else '')
+        parts.append(f'<p class="notes">{why}No saved {fmt.capitalize()} {my_arch} deck is selected: this page has '
+                     'no decklist and no sideboard plans. Save the 75 in My Decks, pick it under '
+                     '"Load saved deck" and generate again.</p>')
+
     # Decklist (if loaded)
     if deck and deck.get("mainboard"):
         main = deck["mainboard"]
@@ -1336,7 +1364,8 @@ def _build_prep_html(pkg: dict) -> str:
     # Matchup table
     parts.append('<h2>Expected Field Matchups</h2>')
     parts.append('<table><tr><th>Opponent</th><th>Count</th><th>Exp Rds</th>'
-                 '<th>G1 WR</th><th>G2/G3</th><th>Your Record</th><th>SB Plan</th></tr>')
+                 f'<th>{"Match WR (history)" if _pre else "G1 WR"}</th><th>G2/G3 with plan</th>'
+                 '<th>Your Record</th><th>SB Plan</th></tr>')
 
     gaps = []
     for m in r["matchups"]:
@@ -1348,7 +1377,7 @@ def _build_prep_html(pkg: dict) -> str:
         pers = personal.get(opp)
 
         # Color
-        cls = "win" if g1 >= 0.52 else ("loss" if g1 <= 0.48 else "even")
+        cls = "even" if _pre else ("win" if g1 >= 0.52 else ("loss" if g1 <= 0.48 else "even"))
         row_cls = ' class="flip"' if flip.get("flipped") and flip.get("delta", 0) < 0 else ""
         row_cls = ' class="gap"' if not has_sb else row_cls
 
@@ -1370,6 +1399,9 @@ def _build_prep_html(pkg: dict) -> str:
                 sb_text += f'<span class="out">-{", -".join(play_out[:3])}</span>'
             if not sb_text:
                 sb_text = '<span class="notes">plan saved (no cards)</span>'
+        elif not has_deck:
+            sb_text = '<span class="notes">no deck selected</span>'
+            row_cls = ""
         else:
             sb_text = '<b style="color:#c22;">NO PLAN</b>'
             gaps.append(opp)
@@ -1378,7 +1410,7 @@ def _build_prep_html(pkg: dict) -> str:
             f'<tr{row_cls}><td>{opp}</td><td>{m["count"]}</td>'
             f'<td>{m["exp_rounds"]:.1f}</td>'
             f'<td class="{cls}">{g1*100:.0f}%</td>'
-            f'<td>{g23*100:.0f}%</td>'
+            f'<td>{f"{g23*100:.0f}%" if has_sb else "&mdash;"}</td>'
             f'<td>{rec_text}</td>'
             f'<td class="sb">{sb_text}</td></tr>')
 
@@ -1395,7 +1427,8 @@ def _build_prep_html(pkg: dict) -> str:
         parts.append('</ul>')
 
     # Recommendations
-    parts.append('<h2>Sideboard Recommendations</h2>')
+    parts.append('<h2>Sideboard Recommendations</h2>' if not _pre else
+                 '<h2>Sideboard notes from pre-ban results (history, not a forecast)</h2>')
     for rec in r.get("recs", []):
         parts.append(f'<p>{rec}</p>')
 

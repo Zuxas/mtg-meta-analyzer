@@ -105,6 +105,14 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Fix shipped (owner report, 2026-12-30):** prep package no longer prints another deck's
+75 (`deck_matches`). Still open on the same screen: the "Load saved deck" combo goes on
+SHOWING the old deck after the format / archetype changes (only the package ignores it);
+reset it to "- none -" or mark it "(not this format)" when it stops matching. The owner
+has no saved Mono Green Landfall deck, so his package has no list or plans until he
+saves one. Page header says "2 weeks data" while matchup numbers use all dates when the
+window is thin (the on-screen note says so; the page does not): add that note to the page.
+
 **Pass 99 (shipped):** broken-plan flag in My Decks > Sideboard Plans and on the
 Standard-layout deck table. Scratch: C:\mtg-shots\_md_plan_look.py (selects a deck in
 MyDecksTab off-screen via `_on_deck_clicked(model.index(row, 0))` -- `selectRow` alone
