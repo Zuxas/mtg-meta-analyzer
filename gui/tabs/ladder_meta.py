@@ -352,8 +352,8 @@ class LadderMetaTab(QWidget):
             wr = r["weighted_wr"]
             wr_item = QTableWidgetItem(f"{wr:.1f}%" if wr is not None else "—")
             wr_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            if wr is not None:
-                wr_item.setForeground(_wr_color(wr / 100.0))
+            if wr is not None:      # green / red only when the match count supports it
+                wr_item.setForeground(theme.edge_fg(wr / 100.0, r["total_matches"] or 0))
             self._rollup_tbl.setItem(ri, 4, wr_item)
 
     def _fill_skill(self, rows: list, fmt: str):
@@ -435,8 +435,8 @@ class LadderMetaTab(QWidget):
             wr = r["win_rate"]
             wr_item = QTableWidgetItem(f"{wr:.1f}%" if wr is not None else "—")
             wr_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            if wr is not None:
-                wr_item.setForeground(_wr_color(wr / 100.0))
+            if wr is not None:      # "100.0%" over 1 match is not a green result
+                wr_item.setForeground(theme.edge_fg(wr / 100.0, r["matches_count"] or 0))
             self._lb_tbl.setItem(ri, 4, wr_item)
         self._lb_tbl.setSortingEnabled(True)
 

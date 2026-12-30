@@ -275,7 +275,8 @@ class SearchView(QWidget):
 
         root.addWidget(self._build_controls())
 
-        self._status = QLabel("")
+        # an empty table with the only hint at the very bottom of the page read as broken
+        self._status = QLabel("Press Find Events to list events near your zip code.")
         self._status.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px; background: transparent;")
         root.addWidget(self._status)
 
