@@ -59,6 +59,22 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 51 (shipped):** plan pane "Sideboard cards across N lists" (check 9 item 3); "Why
+this high" says shared reasons once above the table. Pass 50's "(paper X)" seen on screen.
+NOT yet seen in the app window: both pass-51 changes (24_: amber area above the table now
+two lines; "Why" column down to "N% of field"; plan pane, crop 1700 480 2560 1340).
+Check 9 status: items 1, 2, 3, 4 done; item 5 (weekly evolution since the ban) open.
+Next, in order: (1) capture; read 24_ table and plan pane. With every row reading only
+"N% of field" the "Why this high" column may now be mostly empty words: if so consider
+dropping the share from it (it is the Meta % column) and leaving the cell blank when there
+is nothing row-specific. (2) Check 9 item 5: weekly share since the ban -- for each deck
+in the Prep Checklist, this week's share against the since-ban average, shown where it
+moved 2+ points ("rising: 12.4 last 7 days") in the "Since ban" tooltip or cell; pure
+helper on two standings lists (reuse share_shift) + test; loader thread. (3) Ask ChatGPT
+(check 10) to look at the result of checks 8-9 as a whole: paste the six-line state and ask
+what a player would still trip over in the first five minutes of using the Prep Checklist
+and Event Optimizer -- wording, order of information, anything that reads as a contradiction.
+
 **Pass 50 (shipped):** Prep Checklist Meta % shows "(paper X)" where paper and online differ
 by 2+ points since the ban, tooltip with both and list counts (`ban_venue_shares`). The
 Paper / Online scope already handles untyped events (`_ONLINE_SQL`, name contains MTGO).

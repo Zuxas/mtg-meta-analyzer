@@ -441,6 +441,7 @@ class PrepChecklistTab(QWidget):
 
     def _on_data(self, rows: list):
         self._table.setRowCount(len(rows))
+        common = common_reasons(rows)
         ready_count = 0
         gap_count = 0
         for ri, r in enumerate(rows):
@@ -522,7 +523,7 @@ class PrepChecklistTab(QWidget):
             ready_item.setForeground(QColor(color_map.get(ready, theme.TEXT)))
             ready_item.setToolTip(reason)
             self._table.setItem(ri, 5, ready_item)
-            why = QTableWidgetItem(_why(r))
+            why = QTableWidgetItem(_why(r, common))
             why.setForeground(QColor(theme.TEXT_DIM))
             self._table.setItem(ri, 6, why)
 
@@ -531,8 +532,9 @@ class PrepChecklistTab(QWidget):
             elif ready == "GAP":
                 gap_count += 1
 
-        self._ban_lbl.setText(getattr(self, "_ban_text", ""))
-        self._ban_lbl.setVisible(bool(getattr(self, "_ban_text", "")))
+        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), common_reasons_text(rows)) if t)
+        self._ban_lbl.setText(above)
+        self._ban_lbl.setVisible(bool(above))
         self._summary_lbl.setText(
             f"{ready_count} ready · {gap_count} gaps · {len(rows)} archetypes"
         )
@@ -577,7 +579,7 @@ def _varies_html(fmt: str, opp: str) -> str:
         from analysis.deck_analysis import get_average_deck
         from datetime import date, timedelta
         since = (date.today() - timedelta(weeks=8)).isoformat()
-        window = "the last 8 weeks"
+        window = "from the last 8 weeks"
         try:        # lists from before a ban show cards that may no longer be legal
             from analysis.tournament import newest_ban
             ban = newest_ban(fmt)
@@ -593,11 +595,25 @@ def _varies_html(fmt: str, opp: str) -> str:
         cards.sort(key=lambda c: -c["inclusion_rate"])
         return ", ".join(f"{c['name']} {c['inclusion_rate']:.0%}" for c in cards[:8])
     main, side = flex("mainboard"), flex("sideboard")
-    if not (main or side):
-        return ""
     dim = theme.TEXT_DIM
-    return (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists from {window}; "
+    lines = side_card_lines(avg.get("sideboard"))
+    sb = ""
+    if lines:       # one list is one pilot's fifteen: what the archetype brings in general
+        sb = (f"<p style='color:{dim}'><b>Sideboard cards</b> across {avg.get('deck_count', 0)} {opp} lists "
+              f"{window} (share of lists running it, usual copies):<br>" + "<br>".join(lines) + "</p>")
+    if not (main or side):
+        return sb
+    return sb + (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists {window}; "
             f"staples above and new tech below that are not listed)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
+
+
+def side_card_lines(cards, top: int = 10) -> list:
+    """["97% Wrath of the Skies x2", ...]: the most-run sideboard cards of an
+    average-deck result, with the usual number of copies in the lists that run it."""
+    cards = sorted((c for c in cards or [] if c.get("name")),
+                   key=lambda c: (-(c.get("inclusion_rate") or 0), c["name"]))
+    return [f"{(c.get('inclusion_rate') or 0):.0%} {c['name']} x{max(1, round(c.get('avg_qty_in') or 1))}"
+            for c in cards[:top]]
 
 
 def _opp_list_html(fmt: str, opp: str) -> str:
@@ -687,7 +703,33 @@ def _since_n(r: dict) -> int:
     return sum(r.get("p_since") or (0, 0))
 
 
-def _why(r: dict) -> str:
+def _why(r: dict, skip=()) -> str:
+    """The reasons a row ranks where it does; `skip` = reasons already stated once
+    for the whole table (see common_reasons). The field share is always given."""
+    bits = _why_bits(r)
+    return " \u00b7 ".join(bits[:1] + [b for b in bits[1:] if b not in skip])
+
+
+def common_reasons(rows) -> list:
+    """Reasons (other than the field share) that EVERY row carries, in order, when
+    there are at least three rows: eleven lines each ending "no plan - no matches
+    of yours since the ban" say one thing eleven times."""
+    if len(rows) < 3:
+        return []
+    per_row = [_why_bits(r)[1:] for r in rows]
+    return [b for b in per_row[0] if all(b in bits for bits in per_row[1:])]
+
+
+def common_reasons_text(rows) -> str:
+    """One line for above the table, or ""."""
+    common = common_reasons(rows)
+    if not common:
+        return ""
+    tail = " Ordered by field share." if all(r.get("pre_ban") for r in rows) else ""
+    return "Every deck below: " + " \u00b7 ".join(common) + "." + tail
+
+
+def _why_bits(r: dict) -> list:
     bits = [f"{r['meta_share']:.0%} of field"]
     if r.get("pre_ban"):
         if not r["has_plan"]:
@@ -696,7 +738,7 @@ def _why(r: dict) -> str:
         if n < 5:
             bits.append("no matches of yours since the ban" if not n
                         else f"{n} of your matches since the ban")
-        return " \u00b7 ".join(bits)
+        return bits
     if _shrunk(r) < 0.47:
         # 44% over 200 matches still reaches 50%: likely bad, not established
         from analysis.tournament import matchup_edge
@@ -707,7 +749,7 @@ def _why(r: dict) -> str:
         bits.append("plan unfinished" if r.get("draft") else "no plan")
     if (r["p_n"] or 0) < 5:
         bits.append("never played" if not r["p_n"] else f"{r['p_n']} of your matches")
-    return " \u00b7 ".join(bits)
+    return bits
 
 
 def _wr_item(wr, sample) -> QTableWidgetItem:
