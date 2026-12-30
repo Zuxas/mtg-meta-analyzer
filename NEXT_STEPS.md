@@ -105,6 +105,24 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 78 (shipped):** Standard: venue shares fall back to the last 28 days when the ban
+is old (`ban_venue_shares` + `venue_window`); Arena ranked Bo3 counts as testing for
+Standard (`ARENA_FORMATS`). Scratch: C:\mtg-shots\_std_look.py prints the Standard
+evidence (venue, builds, gauntlet).
+Seen for Standard, not fixed: (a) the deck table is in "historical" mode because 108 of
+Izzet Prowess's 24,020 recorded matches are since the August ban -- true, but the real
+story is that match results have been thin since August (matches table has not grown:
+the match scraper), so the header "Historical benchmark (pre-ban results)" is honest but
+the Standard player has NO current matchup numbers at all; say in the line above the
+table how many matches the whole format has since the ban when that is tiny;
+(b) "Since ban" column is blank on every Standard row (ban older than 90 days): hide the
+column when every row is blank; (c) the owner's Standard Arena matches: check the
+register now shows "tested vs N of M decks" for Izzet Prowess if any Traditional_Ladder
+match since 2026-08-11 has an opponent deck recorded
+(`python C:\mtg-shots\_prep_probe.py Prowess`, REG lines).
+Next, in order: (c) look, (b), (a); then one capture and read 00_ Dashboard (Standard is
+its default format) top to bottom.
+
 **Pass 77 (shipped):** full suite green (1938 passed, 2 skipped, 203 s); CLAUDE.md
 current-state sections updated for passes 44-76. Full-suite recipe: C:\mtg-shots\_full.cmd
 via Start-Process, poll C:\mtg-shots\_full.done, then read the log tail.

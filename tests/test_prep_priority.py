@@ -178,3 +178,21 @@ def test_deck_status_and_top_untested():
     assert top_untested(None) == "" and top_untested((3, 11, 0.3, [])) == ""
     assert coverage_text((7, 11, 0.45), paper=True) == "7 of 11 decks \u00b7 45% of published paper lists"
     assert coverage_text((0, 11, 0.0), paper=True) == "none of 11 decks"
+
+
+def test_arena_bo3_counts_as_testing_for_standard_only():
+    from gui.tabs.prep_checklist import tested_coverage
+    field = [("Azorius Momo", 0.11), ("Jund Sacrifice", 0.10)]
+    rows = [{"opp_deck": "Azorius Momo", "source": "mtga_log", "event_name": "Traditional_Ladder"},
+            {"opp_deck": "Jund Sacrifice", "source": "mtga_log", "event_name": "Ladder"},      # best-of-one
+            {"opp_deck": "", "source": "manual", "event_name": "RCQ"}]                         # opponent unknown
+    assert tested_coverage(field, rows, "Izzet Prowess", format_name="standard")[:2] == (1, 2)
+    assert tested_coverage(field, rows, "Izzet Prowess", format_name="modern")[0] == 0
+
+
+def test_venue_window_wording():
+    from analysis.tournament import venue_window, field_line
+    v = {"paper": {}, "online": {}, "paper_lists": 178, "online_lists": 516, "window": "in the last 28 days"}
+    assert venue_window(v) == "in the last 28 days"
+    assert venue_window({"date": "2026-11-30"}) == "since the 2026-11-30 ban"
+    assert field_line(None, v).startswith("Field: all events in the last 28 days, 694 lists (paper 178: too few")
