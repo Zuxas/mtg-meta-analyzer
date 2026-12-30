@@ -34,3 +34,11 @@ def test_matching_deck_prints_its_list_and_flags_missing_plans():
             "mainboard": {"Forest": 20}}
     html = _build_prep_html(_pkg(mine))
     assert "20 Forest" in html and "NO PLAN" in html and "Missing SB Plans" in html
+
+
+def test_page_says_when_numbers_are_not_from_the_chosen_window():
+    pkg = _pkg(None)
+    pkg["result"]["matchups"][0]["wr_source"] = "real_all"
+    html = _build_prep_html(pkg)
+    assert "1 of 1 matchup numbers use results from all dates on file" in html
+    assert "all dates on file" not in _build_prep_html(_pkg(None))

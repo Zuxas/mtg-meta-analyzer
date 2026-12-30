@@ -456,6 +456,10 @@ class EventWidget(QWidget):
             self._deck_combo.setCurrentIndex(
                 next((i + 1 for i, d in enumerate(decks) if d.get("id") == want), 0))
             self._deck_combo.blockSignals(False)
+            if self._deck_combo.currentIndex() == 0:
+                # the loaded deck is not one of this format's: the box now reads "none",
+                # so nothing may go on using it (signals are blocked above)
+                self._loaded_deck = None
 
         w = DataLoadWorker(_do)
         w.result.connect(_done)
@@ -1321,6 +1325,17 @@ def _build_prep_html(pkg: dict) -> str:
 <h1>{my_arch} — Event Prep Package</h1>
 <div class="meta">{fmt.capitalize()} &bull; {tf} data &bull; {struct['rounds']} rounds &bull; {r['players']} players &bull; Top {struct['top_cut']}</div>
 """]
+
+    n_all = sum(1 for m in r["matchups"] if m.get("wr_source") == "real_all")
+    n_est = sum(1 for m in r["matchups"] if m.get("wr_source") == "estimate")
+    if n_all or n_est:      # the header says "<timeframe> data": say where the numbers really come from
+        bits = []
+        if n_all:
+            bits.append(f'{n_all} of {len(r["matchups"])} matchup numbers use results from all dates on '
+                        'file (too few matches in the chosen window)')
+        if n_est:
+            bits.append(f'{n_est} are estimates from overall deck strength (no matches between the two decks)')
+        parts.append(f'<div class="meta">{"; ".join(bits)}.</div>')
 
     # Grade + summary
     parts.append(f'<div class="summary">')
