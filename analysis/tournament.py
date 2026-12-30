@@ -655,7 +655,7 @@ def rcq_equity(
         if not m["flip"]["flipped"]:
             recs.append(
                 f"Don't over-board vs {m['archetype']} "
-                f"— already favored at {m['matchup_wr']*100:.0f}% WR"
+                f"— already favored at {m['matchup_wr']*100:.0f}% over {m['wr_n']:,} matches"
             )
     if not recs:
         recs.append("Field looks balanced — focus on clean execution and game-1 win rate.")

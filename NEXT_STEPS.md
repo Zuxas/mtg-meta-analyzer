@@ -45,6 +45,23 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 39 (shipped):** pass 38 seen working (current-field filter: 50 shown, 144 hidden);
+grid low-count cells and Overall column seen; Dashboard chip "pre-ban window"; Placed Higher
+dim; recommendation text with match count. Everything through pass 38 is now seen on screen.
+NOT yet seen: pass 39's Dashboard chip (needs a timeframe that straddles a ban: the capture's
+default is Standard / 2 weeks, so drive it with Modern / 8 weeks or check by test), the dim
+Placed Higher, EV vs Field amber line.
+Next, in order: ChatGPT check 8 ("RC Prep Tool Review" chat only): the ban finding (7 of
+7,612 post-ban matches for Boros Energy; 263 Modern matches since 11/07), the amber lines,
+the current-field filter -- ask what a Modern RC player preparing in the first weeks after a
+ban most needs that the data can still support (ideas to test with it: weight recent
+decklists over old results; show which of my deck's cards / the field's cards the ban
+touched; "new since the ban" decks in the field with no matchup history; my own match log
+vs the post-ban field); then act on its top point. Also: capture 14_, 00_ and a Modern /
+8-week Dashboard (extend C:\mtg-shots\_capture_ui.py to set the dashboard format and
+timeframe before grabbing, if that is cheap); Dashboard "Vs" column mostly dashes for
+Standard; Head-to-Head (Archetype vs Archetype) placings headline colours.
+
 **Pass 38 (shipped):** My Deck vs Field "In field" column + "Current field only" (default on);
 2026 ban list confirmed complete (Feb 9 and Oct 12: no changes). Seen on screen: all of pass
 37. NOT yet seen: pass 38 (the new column, checkbox, hidden count -- CHECK FIRST that the
