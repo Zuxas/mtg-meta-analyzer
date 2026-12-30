@@ -87,6 +87,17 @@ connect scouting, sideboarding, practice results and deck revisions in one loop.
 Where I disagree: nothing wrong was claimed about the builds; "Arena is not Modern
 testing" is already how the register reads ("Arena only").
 
+**Pass 71 (shipped):** check 13 item 2: Gauntlet `paper_cover` / `paper_alt`. Pass 69's
+events-in-the-cell SEEN. NOT yet seen in the app window: the Gauntlet cover note and
+"paper lists differ" warning (30_, crop 200 170 2560 700 -- the Warnings column is at the
+right edge), pass 70's tested tooltip.
+Check 13 now has only items 3 (plan names its build: schema change) and 4 (loss reason:
+new data entry) left, both waiting on the owner.
+Next: a capture-and-read round on the Prep Checklist flow as a player would use it (24_
+before a row is picked, 25_ with row 0 picked: read the WHOLE plan pane 1700 480 2560
+1340 and the three lines above the table) and cut what is too long or said twice; then
+30_ Gauntlet for this pass.
+
 **Pass 70 (shipped):** check 13 item 5: `tested_coverage` in the register's "Your matches
 since the ban" cell + tooltip. Invisible on the owner's data until he logs a paper or
 MTGO Modern match. No capture this pass; pass 69's "9.3% paper, 27 events" cell and this

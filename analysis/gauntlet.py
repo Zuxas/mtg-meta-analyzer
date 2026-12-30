@@ -156,7 +156,7 @@ def central_deck(con, format_name: str, archetype: str, since: date, until: date
     lists do not form a build (fewer than 5 alike). The newest list is one pilot's
     choices; this is the list the most other lists are within 5 cards of. With
     `paper_first` the build with the most PAPER lists wins: an RC is a paper event."""
-    from analysis.variants import archetype_lists, complete, group_variants
+    from analysis.variants import archetype_lists, complete, group_variants, list_distance
     lists = complete(archetype_lists(con, format_name, archetype, since, until))
     vs = group_variants(lists)["variants"]
     if not vs:
@@ -164,15 +164,31 @@ def central_deck(con, format_name: str, archetype: str, since: date, until: date
     paper = lambda v: sum(1 for m in v["members"] if not m["online"])
     v = max(vs, key=lambda v: (paper(v) if paper_first else 0, len(v["members"])))
     c = v["center"]
-    main = sorted(([n, card] for card, n in c["main"].items()), key=lambda t: (-t[0], t[1]))
-    text = "\n".join(f"{q} {n}" for q, n in main)
-    if c["side"]:
-        text += "\n\nSideboard\n" + "\n".join(f"{q} {n}" for q, n in c["side"])
-    return {"deck_id": c["id"], "event": c["event"], "event_date": c["event_date"],
-            "placement": c["placement"], "player": c["player"], "url": c["url"],
-            "main": main, "side": c["side"], "text": text,
-            "note": f"centre of {'the' if len(vs) == 1 else 'the main paper' if paper_first and paper(v) else 'the biggest'}"
-                    f" build: {len(v['members'])} of {len(lists)} lists within 5 cards, {paper(v)} paper"}
+
+    def as_deck(c):
+        main = sorted(([n, card] for card, n in c["main"].items()), key=lambda t: (-t[0], t[1]))
+        text = "\n".join(f"{q} {n}" for q, n in main)
+        if c["side"]:
+            text += "\n\nSideboard\n" + "\n".join(f"{q} {n}" for q, n in c["side"])
+        return {"deck_id": c["id"], "event": c["event"], "event_date": c["event_date"],
+                "placement": c["placement"], "player": c["player"], "url": c["url"],
+                "main": main, "side": c["side"], "text": text}
+
+    # How much of the PAPER field this one list stands for (ChatGPT check 13): with
+    # under half the paper lists near it, also name the list paper players are nearest to.
+    papers = [m for m in lists if not m["online"]]
+    near = sum(1 for m in papers if list_distance(c["main"], m["main"]) <= 5)
+    out = as_deck(c)
+    out["note"] = (f"centre of {'the' if len(vs) == 1 else 'the main paper' if paper_first and paper(v) else 'the biggest'}"
+                   f" build: {len(v['members'])} of {len(lists)} lists within 5 cards"
+                   + (f"; covers {near} of {len(papers)} paper lists" if papers else "; no paper lists"))
+    out["paper_cover"] = [near, len(papers)]
+    if len(papers) >= 5 and near * 2 < len(papers):
+        pv = group_variants(papers, min_lists=1, min_share=0, max_variants=1)["variants"][0]
+        # two lists alike is not a paper build worth a second test deck
+        if pv["center"]["id"] != c["id"] and len(pv["members"]) >= 3:
+            out["paper_alt"] = {**as_deck(pv["center"]), "paper_cover": [len(pv["members"]), len(papers)]}
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -268,6 +284,11 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
                 con, format_name, e["archetype"], since, today, paper_first=not get_event_scope())
             if centre:      # enough lists to tell the usual build from one pilot's choices
                 e["decklist"], w = centre, ([] if centre["side"] else ["no sideboard recorded"])
+                alt = centre.get("paper_alt")
+                if alt:
+                    w = w + [f"paper lists differ: also test {alt['player'] or '?'} - {alt['event']} "
+                             f"{alt['event_date']} ({alt['paper_cover'][0]} of {alt['paper_cover'][1]} "
+                             "paper lists near it; its 75 is in the list tooltip)"]
             e["warnings"] += w
     finally:
         if own:
@@ -279,7 +300,9 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
          "params": {"size": size, "min_share": min_share, "include": list(include),
                     "exclude": list(exclude), "allow_stale": allow_stale,
                     "list_policy": "list at the centre of the main build in the window "
-                                   "(paper build first); with fewer than 5 lists alike, the "
+                                   "(paper build first), with paper_cover = paper lists within 5 "
+                                   "cards of it and paper_alt = the most central paper list when "
+                                   "under half are; with fewer than 5 lists alike, the "
                                    "newest list, then best placement, then highest deck id"},
          "field_source": source, "total_field": total, "entries": entries}
     return reweight(g, weights=weights or {})
