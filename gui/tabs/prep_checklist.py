@@ -671,6 +671,10 @@ class PrepChecklistTab(QWidget):
         above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows)) if t)
         # nothing row-specific to say in any row: the column is dead width
         self._table.setColumnHidden(6, bool(rows) and not any(_why(r, common) for r in rows) and bool(common))
+        # same for "Your WR" / "SB plan" when every row is a dash and the line above
+        # the table already says so ("Every deck below: no plan, no matches of yours")
+        self._table.setColumnHidden(3, bool(rows) and bool(common) and not any(r["p_n"] for r in rows))
+        self._table.setColumnHidden(4, bool(rows) and bool(common) and not any(r["has_plan"] for r in rows))
         self._ban_lbl.setText(above)
         self._ban_lbl.setVisible(bool(above))
         self._summary_lbl.setText(
@@ -723,7 +727,7 @@ class PrepChecklistTab(QWidget):
         self._plan_view.setHtml(self._back_link() + html + their_list)
 
 
-def _varies_html(fmt: str, opp: str) -> str:
+def _varies_html(fmt: str, opp: str, short: bool = False) -> str:
     """One list is one pilot's choices: name the slots that differ between lists
     (cards in 15-80% of them), from the same average-deck data as Tech Choices."""
     try:
@@ -747,14 +751,18 @@ def _varies_html(fmt: str, opp: str) -> str:
         return ", ".join(f"{c['name']} {c['inclusion_rate']:.0%}" for c in cards[:8])
     main, side = flex("mainboard"), flex("sideboard")
     dim = theme.TEXT_DIM
+    if short:       # under the builds block, whose heading already names the deck and the window
+        opp, window = "", ""
     lines = side_card_lines(avg.get("sideboard"))
     sb = ""
     if lines:       # one list is one pilot's fifteen: what the archetype brings in general
-        sb = (f"<p style='color:{dim}'><b>Sideboard cards</b> across {avg.get('deck_count', 0)} {opp} lists "
-              f"{window} (share of lists running it; average copies in those lists):<br>" + "<br>".join(lines) + "</p>")
+        sb = (f"<p style='color:{dim}'><b>Sideboard cards</b> across {avg.get('deck_count', 0)} "
+              + " ".join(x for x in (opp, "lists", window) if x)
+              + " (share of lists running it; average copies in those lists):<br>" + "<br>".join(lines) + "</p>")
     if not (main or side):
         return sb
-    return sb + (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of {opp} lists {window}; "
+    return sb + (f"<p style='color:{dim}'><b>Flex slots</b> (cards in 15-80% of "
+            + " ".join(x for x in (opp, "lists", window) if x) + "; "
             f"staples above and new tech below that are not listed)<br>Main: {main or '&mdash;'}<br>Side: {side or '&mdash;'}</p>")
 
 
@@ -871,7 +879,7 @@ def _opp_list_html(fmt: str, opp: str) -> str:
     lists to group, to write the plan against."""
     built = _builds_for(fmt, opp)
     if built:
-        return built + _varies_html(fmt, opp)
+        return built + _varies_html(fmt, opp, short=True)
     try:
         from datetime import date, timedelta
         from db.database import get_connection
