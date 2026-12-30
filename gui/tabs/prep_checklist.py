@@ -1460,7 +1460,8 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
     if today:
         out += [f"Written {today}.", ""]
     # a file has no tooltips: drop the screen's pointer to one
-    notes = [ln.replace(" (hover for more)", "") for ln in above.splitlines() if ln.strip()]
+    notes = [ln.replace(" (hover for more)", "").replace(" Dashboard switch: All events / Paper / Online.", "")
+             for ln in above.splitlines() if ln.strip()]      # screen hints mean nothing on paper
     out += [f"> {ln}" for ln in notes] + ([""] if notes else [])
     reg = reg or {}
     key = lambda s: (s or "").strip().lower()
