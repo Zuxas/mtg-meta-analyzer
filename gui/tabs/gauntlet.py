@@ -122,7 +122,15 @@ class GauntletTab(QWidget):
         if self._g is None:       # the line above the table is what a player reads first
             self._summary.setText("Building the gauntlet from recent decklists (a few seconds)...")
         # The worker gets plain values only; it never touches widgets.
-        self._worker = DataLoadWorker(build_gauntlet, self._params(include))
+        def _build(**params):
+            g = build_gauntlet(**params)
+            try:    # kept beside the gauntlet, not in it: the saved file's schema is fixed
+                from analysis.tournament import event_size_text
+                self._size_note = event_size_text(g["format"])
+            except Exception:
+                self._size_note = ""
+            return g
+        self._worker = DataLoadWorker(_build, self._params(include))
         self._worker.result.connect(self._on_built)
         self._worker.error.connect(self._on_error)
         self._worker.finished.connect(self._worker.deleteLater)
@@ -230,7 +238,9 @@ class GauntletTab(QWidget):
         n = f"{g['total_field']:,} decks" if g["total_field"] else "match data"
         self._summary.setText(
             f"{g['format'].capitalize()} · {g['window']['since']} to {g['window']['until']} · "
-            f"field share from {src} ({n}) · {sum(e['selected'] for e in g['entries'])} selected")
+            f"field share from {src} ({n}) · {sum(e['selected'] for e in g['entries'])} selected"
+            + (("\n" + self._size_note + " The shares below pool every event.")
+               if getattr(self, "_size_note", "") else ""))
         self._status.setText("; ".join(g["warnings"]))
 
     # -- save -----------------------------------------------------------------

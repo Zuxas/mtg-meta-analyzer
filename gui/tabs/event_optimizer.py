@@ -563,6 +563,13 @@ class EventWidget(QWidget):
                 "(an RC is paper; the timeframe is not used for it: a few weeks of paper lists are too "
                 "few). Shares are of decks that placed: posted lists are top finishers. "
                 "The Dashboard switch changes the field." if paper else "")
+            if paper:       # the counts are the pooled paper share; an RC is a large event
+                try:
+                    from analysis.tournament import event_size_text
+                    size = event_size_text(fmt)
+                    self._field_note += ("\n" + size) if size else ""
+                except Exception:
+                    pass
             if any(x.get("_source") == "matches" for x in standings):
                 from analysis.tournament import SEATS_NOTE   # matches-table fallback
                 self._field_note = SEATS_NOTE.replace("Field:", "Field loaded:", 1)
