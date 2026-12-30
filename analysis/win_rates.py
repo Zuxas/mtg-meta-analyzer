@@ -1082,16 +1082,24 @@ def get_archetype_matchups(archetype, format_name="standard",
         self_event_ids = {r["event_id"] for r in rows_self}
         ph = ",".join("?" * len(self_event_ids))
         _opp_fc, _opp_fp = format_clause(format_name, "e.format")
+        # Each opponent costs a query, and most share one event with this deck.
+        # An opponent with a single name cannot share more events than this
+        # count, so the ones under the floor are skipped before the query (12 s
+        # -> a few). Names with crosswalk siblings pool, so they are never skipped.
+        from analysis.label_crosswalk import siblings
         opponents = [
             r["archetype"]
             for r in conn.execute(
-                f"""SELECT DISTINCT d.archetype
+                f"""SELECT d.archetype, COUNT(DISTINCT d.event_id) AS n
                     FROM decks d JOIN events e ON e.id = d.event_id
                     WHERE d.event_id IN ({ph}){_opp_fc}
                       AND d.archetype != ''
-                      AND lower(d.archetype) != lower(?)""",
+                      AND lower(d.archetype) != lower(?)
+                    GROUP BY d.archetype""",
                 list(self_event_ids) + _opp_fp + [archetype]
             ).fetchall()
+            if r["n"] >= min_shared_events
+            or len(siblings(r["archetype"], format_name)) > 1
         ]
 
         self_best = _best_per_event(rows_self)

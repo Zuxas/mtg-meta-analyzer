@@ -45,6 +45,21 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 30 (shipped):** My Deck vs Field 12 s -> 5.6 s (skip opponents that cannot reach the
+shared-event floor); Event Optimizer: "Don't over-board" only when clearly ahead, a visible
+"all dates" line under the table, deck-strength tooltip. Seen on screen: final pass-29 headline
+(+/-7, dim letter, "No clear edge", 12 rows). WITHDRAWN: the DD/MM/YY Standard rows are
+inferred bracket rows, excluded by default and normalised by the query -- not an owner
+question after all. NOT yet seen: My Deck vs Field loaded (the capture now waits 9 s there),
+the "all dates" line, Puzzles "All time:", EV vs Field "Post-board need", Calibration hint.
+Next, in order: capture and read 21_, 25_, 35_, 14_, 07_; My Deck vs Field is still 5.6 s --
+one query for all opponents' appearances instead of one each (the per-row MAX(placement)
+subquery in `_fetch_appearances` is the cost), keep `tests/test_exact_archetype_match.py`
+green; Event Optimizer "Favored" verdict / green at 52% from 1,157 matches should follow the
+same clearly-ahead rule as the recommendations; Prep Checklist and Event Optimizer: lower the
+20-match floor inside a short window, or keep all-dates and say so (now said); Dashboard "Vs"
+column mostly dashes for Standard.
+
 **Pass 29 (shipped):** Event Optimizer headline carries a range ("52.7% +/-7"), says "No clear
 edge" and dims the letter when the range includes 50%, top-cut chance is a low-high, the table
 shows all rows, tooltips on the letter / win-rate line / Guides. Seen on screen: layout of the
