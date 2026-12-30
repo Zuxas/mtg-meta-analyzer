@@ -59,6 +59,21 @@ the app does not re-import those eight on its next launch (it de-duplicates on
 arena_match_id, which is gone). That is `scrapers/mtga_log_parser.py` -- do not touch
 without his yes.
 
+**Pass 63 (shipped):** Gauntlet "building" line + faster build; Match Log RD blank for
+ladder rows; Guides dates shown as YYYY-MM-DD. Match Log banner SEEN gone. NOT yet seen
+in the app window: the Gauntlet "(centre of ...)" note -- the capture shot 30_ fires
+while the gauntlet is still building; if it is empty again, check with
+`python C:\mtg-shots\_gaunt_look.py` instead and leave the capture alone.
+Looked at and left: Matchup spread raw labels ("Domaine Zoo", "Eldrazi Ramp - Through
+The B") -- the card already goes through analysis.archetypes.normalize; fixing them means
+new ALIASES entries, which also change how scraped names group everywhere: ask the owner
+before adding aliases in bulk. Settings reads fine.
+Next, in order: (1) My Decks > Match History: shrink the matchup table to its rows;
+(2) Gauntlet: two real builds as two rows with the share split, only if the saved
+gauntlet schema / sim export can take it (read save_gauntlet first); (3) read screens
+09_ Analyze, 13_ Test Hand, 14_ EV vs Field, 21_ My Deck vs Field for stale pre-ban
+numbers shown as current; (4) Prep Checklist builds block: 'e' of the pass 59 list.
+
 **Pass 62 (shipped):** Gauntlet representative list = centre of the main build (paper
 build first), `analysis.gauntlet.central_deck`; Match Log event banner hidden for ladder
 queues. Screens read: Gauntlet, Match Log, Deck Search (fine). NOT yet seen in the app

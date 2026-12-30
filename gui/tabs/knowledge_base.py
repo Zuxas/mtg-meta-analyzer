@@ -336,6 +336,9 @@ class KnowledgeBaseTab(QWidget):
             title   = r.get("title") or r.get("comment") or "—"
             source  = r.get("source") or ("★ Bookmark" if origin == "bookmark" else "—")
             date    = (r.get("date_str") or "")[:10]
+            if len(date) == 10 and date[2] == "/" and date[5] == "/":
+                # the guide sheet writes DD/MM/YYYY; every other screen shows YYYY-MM-DD
+                date = f"{date[6:]}-{date[3:5]}-{date[:2]}"
             url     = r.get("url") or ""
             tooltip = f"{arch} — {rtype}\n{url}"
 
