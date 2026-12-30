@@ -203,17 +203,20 @@ class DeckEvWidget(QWidget):
 
         # Best / worst summaries
         self._clear_layout(self._best_layout)
-        for row in r["best"]:
-            edge_pp = (row["post_board_wr"] - 0.5) * 100
-            contrib = row["contribution"] * 100
+        def _plain(row, color):
+            # "Amulet Titan: 58% over 161 matches, 4.5% of the field"
+            n = row.get("sample_n") or 0
+            basis = f"over {n} matches" if n else "no matches: an estimate"
             lbl = QLabel(
-                f"<b>{row['opponent']}</b>  "
-                f"<span style='color:{theme.OK};'>+{edge_pp:.1f}pp</span>  "
-                f"<span style='color:{theme.TEXT_DIM};font-size:10px;'>"
-                f"({row['share']*100:.1f}% field, contrib {contrib:.2f}pp)</span>"
-            )
+                f"<b>{row['opponent']}</b>: "
+                f"<span style='color:{color};'>{row['post_board_wr']*100:.0f}%</span> "
+                f"<span style='color:{theme.TEXT_DIM};'>{basis}, "
+                f"{row['share']*100:.1f}% of the field</span>")
             lbl.setStyleSheet("font-size: 12px;")
-            self._best_layout.addWidget(lbl)
+            return lbl
+
+        for row in r["best"]:
+            self._best_layout.addWidget(_plain(row, theme.OK))
         if not r["best"]:
             empty = QLabel("(no >55% post-board matchups)")
             empty.setStyleSheet(f"color: {theme.TEXT_DIM}; font-style: italic;")
@@ -222,17 +225,7 @@ class DeckEvWidget(QWidget):
 
         self._clear_layout(self._worst_layout)
         for row in r["worst"]:
-            edge_pp = (row["post_board_wr"] - 0.5) * 100
-            contrib = row["contribution"] * 100
-            drag = (contrib - 0.5 * row["share"] * 100)
-            lbl = QLabel(
-                f"<b>{row['opponent']}</b>  "
-                f"<span style='color:{theme.ERR};'>{edge_pp:+.1f}pp</span>  "
-                f"<span style='color:{theme.TEXT_DIM};font-size:10px;'>"
-                f"({row['share']*100:.1f}% field, drag {drag:+.2f}pp)</span>"
-            )
-            lbl.setStyleSheet("font-size: 12px;")
-            self._worst_layout.addWidget(lbl)
+            self._worst_layout.addWidget(_plain(row, theme.ERR))
         if not r["worst"]:
             empty = QLabel("(no <45% post-board matchups)")
             empty.setStyleSheet(f"color: {theme.TEXT_DIM}; font-style: italic;")
@@ -252,12 +245,12 @@ class DeckEvWidget(QWidget):
 
             pre = QTableWidgetItem(f"{row['pre_board_wr']*100:.1f}%")
             pre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            pre.setForeground(_wr_color(row['pre_board_wr']))
+            pre.setForeground(theme.edge_fg(row['pre_board_wr'], row.get("sample_n") or 0))
             self._tbl.setItem(ri, 2, pre)
 
             post = QTableWidgetItem(f"{row['post_board_wr']*100:.1f}%")
             post.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            post.setForeground(_wr_color(row['post_board_wr']))
+            post.setForeground(theme.edge_fg(row['post_board_wr'], row.get("sample_n") or 0))
             self._tbl.setItem(ri, 3, post)
 
             diff_item = QTableWidgetItem(row.get("difficulty") or "—")

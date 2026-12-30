@@ -337,8 +337,11 @@ class PrepChecklistTab(QWidget):
             n.setData(Qt.ItemDataRole.UserRole, did)
             wr = r["field_weighted_wr"]
             if ok(r):
-                e = QTableWidgetItem(f"{wr:.0%} \u00b1{ev_range(r) * 100:.0f}")
-                e.setForeground(theme.winrate_fg(wr))
+                half = ev_range(r)
+                e = QTableWidgetItem(f"{wr:.0%} \u00b1{half * 100:.0f}")
+                # green / red only when the whole range is on one side of 50%
+                e.setForeground(QColor(theme.WIN if wr - half > 0.5 else
+                                       theme.LOSS if wr + half < 0.5 else theme.TEXT))
             else:
                 e = QTableWidgetItem("not enough data")
                 e.setForeground(QColor(theme.TEXT_OFF))
@@ -578,11 +581,9 @@ def _wr_item(wr, sample) -> QTableWidgetItem:
     else:
         pct = round(wr * 100, 1)
         item = QTableWidgetItem(f"{pct:.0f}%  ({sample})")
+        item.setForeground(theme.edge_fg(wr, sample))
         if sample < 20:      # 20% (5) in bright red read as a verdict
-            item.setForeground(QColor(theme.TEXT_DIM))
             item.setToolTip(f"Only {sample} matches: too few to lean on.")
-        else:
-            item.setForeground(theme.winrate_fg(wr))
     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
     return item
 
