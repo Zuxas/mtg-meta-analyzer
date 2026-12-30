@@ -106,9 +106,10 @@ class DeckEvWidget(QWidget):
         self._tbl = QTableWidget(0, 9)
         self._tbl.setHorizontalHeaderLabels([
             "Opponent", "Field %", "Pre-board WR", "Post-board WR",
-            "Diff", "Source", "N", "Contrib", "Q for 50%"
+            "Diff", "Source", "N", "Contrib", "Post-board to break even"
         ])
         self._tbl.horizontalHeaderItem(8).setToolTip(
+            "How often you must win sideboarded GAMES for this matchup to be an even MATCH.\n"
             "Post-board GAME win rate this sideboard plan has to reach for the\n"
             "matchup to become a 50% MATCH (Chapin MG-12: P = p1(2q-q^2) + (1-p1)q^2,\n"
             "game 1 held at the observed match WR). Shown for matchups under 50%."
