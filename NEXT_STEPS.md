@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 107 (shipped):** `row_status` (top-5-in-every-field-reading deck with no plan = GAP on screen and page); `robustness` skips plans that cannot be done. Dropped: copies-over-4 in `plan_issues` (cannot happen with a legal 75). Next candidates: the summary page from the Event Optimizer; condensing the notes block on the page; per-cell colours under a selected row (delegate, with before/after render).
+
 **Pass 106 (shipped):** PLAN SET status after a ban; summary page = checklist with the plans printed. ChatGPT check 18 in full: 1 READY is wrong, use plan valid / untested (built as PLAN SET); 2 legend contradicts pre-ban rule (built); 3 print the plans (built); 4 top-5-everywhere deck must not be LOW PRIO (built on the page; the SCREEN still shows LOW PRIO for it -- next); 5 broken plans must not count as coverage (built for the deck table; `robustness` still counts them); 6 checklist with checkboxes (built); 7 cut historical percentages (not taken); 8 deck version / fingerprint (not built); 9 caveat to the field heading (built); 10 condense notes (not done). Next: screen status for top-5-everywhere decks, `robustness` skipping broken plans, copies-over-4 in `plan_issues`.
 
 **Pass 105 (shipped):** Prep Checklist > Export summary (Markdown page in exports/, pure `prep_summary_markdown`). Not done: the same page for the Event Optimizer; a print stylesheet. Next candidates: outside review of the summary page (ChatGPT check 18), copies-over-4 in `plan_issues`, per-cell colours under a selected row (delegate).

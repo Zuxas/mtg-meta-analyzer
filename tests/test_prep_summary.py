@@ -1,5 +1,5 @@
 """The RC prep summary is the Prep Checklist as Markdown: same rows, same words."""
-from gui.tabs.prep_checklist import prep_summary_markdown, _readiness
+from gui.tabs.prep_checklist import prep_summary_markdown, _readiness, row_status
 
 
 def _opp(opp, share, **kw):
@@ -42,6 +42,7 @@ def test_summary_carries_every_row_and_the_caveats():
     assert "- [ ] Jund Sacrifice (9.7% of the field)" in lines
     assert "- [ ] Dimir Midrange (4.0% of the field, top-5 in every field reading)" in lines
     assert not any(ln.startswith("- [ ] Brand New Deck") for ln in lines)
+    assert "| Dimir Midrange | 4.0% | 44% (354), mostly pre-ban | none | no | GAP |" in lines   # as the screen
     i = lines.index("## Play against first (top-5 in every field reading, never played)")
     assert lines[i + 2: i + 4] == ["- [ ] Azorius Momo", "- [ ] Dimir Midrange"]
     # the plans themselves, play and draw apart when they differ
@@ -66,3 +67,12 @@ def test_plan_after_a_ban_is_set_not_ready():
     assert _readiness(_opp("X", 0.10, has_plan=True, real_wr=0.30, pre_ban=False))[0] == "PLAN"
     assert _readiness(_opp("X", 0.10, has_plan=True, real_wr=0.60, pre_ban=False))[0] == "READY"
     assert _readiness(_opp("X", 0.10))[0] == "GAP"
+
+
+def test_top5_in_every_field_reading_is_a_gap_under_five_percent():
+    r = _opp("Dimir Midrange", 0.048)
+    assert _readiness(r)[0] == "LOW PRIO"
+    label, why = row_status(r, {"dimir midrange"})
+    assert label == "GAP" and "4.8%" in why and "top 5" in why
+    assert row_status(r, {"other"})[0] == "LOW PRIO"
+    assert row_status(_opp("Dimir Midrange", 0.048, has_plan=True), {"dimir midrange"})[0] == "PLAN SET"
