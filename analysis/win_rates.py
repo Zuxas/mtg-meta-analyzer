@@ -716,7 +716,8 @@ def _ban_floor(format_name):
     try:
         from analysis.tournament import newest_ban
         ban = newest_ban(format_name)
-        return datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
+        # the day AFTER: events dated on the ban day were played with pre-ban lists
+        return datetime.strptime(ban[0], "%Y-%m-%d") + timedelta(days=1) if ban else None
     except Exception:
         return None
 

@@ -411,6 +411,48 @@ def newest_ban(format_name: str):
     return e["date"], name[5:] if name.startswith("B&R: ") else name
 
 
+def share_shift(now_rows, before_rows) -> dict:
+    """{lower-case deck name: change in share of decklists, in points, or "new"}
+    between two meta-standings lists. "new" = lists now, none before. Decks only
+    in `before` are not returned (they are no longer in the field to prepare for)."""
+    before = {str(r["archetype"]).strip().lower(): r.get("meta_share") or 0.0
+              for r in (before_rows or []) if r.get("archetype")}
+    out = {}
+    for r in now_rows or []:
+        name = str(r.get("archetype") or "").strip().lower()
+        if not name:
+            continue
+        out[name] = ("new" if name not in before
+                     else round(((r.get("meta_share") or 0.0) - before[name]) * 100, 1))
+    return out
+
+
+def ban_share_shift(format_name: str, days_before: int = 28, max_age_days: int = 90) -> dict:
+    """How the field moved across the format's newest ban: share_shift() of the
+    decklists since the ban against the `days_before` days before it, plus
+    "_meta": {"date", "name", "lists_now", "lists_before"}. {} when the format has
+    no ban on file, the ban is older than `max_age_days`, or either side is empty."""
+    ban = newest_ban(format_name)
+    if not ban:
+        return {}
+    from datetime import datetime, timedelta
+    from analysis.win_rates import get_meta_standings
+    ban_dt = datetime.strptime(ban[0], "%Y-%m-%d")
+    if (datetime.now() - ban_dt).days > max_age_days:
+        return {}
+    kw = dict(top=300, min_appearances=1, sort_by="appearances")
+    now = get_meta_standings(format_name, since=ban_dt + timedelta(days=1), **kw)
+    before = get_meta_standings(format_name, since=ban_dt - timedelta(days=days_before),
+                                until=ban_dt, **kw)
+    if not now or not before:
+        return {}
+    out = share_shift(now, before)
+    out["_meta"] = {"date": ban[0], "name": ban[1],
+                    "lists_now": sum(r.get("appearances") or 0 for r in now),
+                    "lists_before": sum(r.get("appearances") or 0 for r in before)}
+    return out
+
+
 def ban_evidence(my_archetype: str, format_name: str):
     """{"date", "name", "since", "total"}: the format's newest ban and how many of
     the deck's recorded tournament matches (all pairings) were played since it /
