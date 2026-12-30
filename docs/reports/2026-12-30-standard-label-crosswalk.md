@@ -34,5 +34,6 @@ Not labels. Matchup pairs with 10 or more recorded matches:
 | last 16 weeks | 164 |
 | last 30 weeks | 176 |
 
-Standard match results mostly stop about two months ago; the Dashboard chip says the
-same ("matches behind"). Bringing them up to date is match-scraper work.
+Correction (same day): Standard match results do not stop -- the newest recorded match
+is 2026-12-26. Recent results are thin (the table above), and most recorded matches
+predate the August ban. Deepening them is match-scraper work.
