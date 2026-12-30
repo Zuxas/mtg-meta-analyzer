@@ -417,6 +417,10 @@ def _build_stylesheet(heading: str) -> str:
         border-radius: 8px;
         alternate-background-color: {ALT_ROW};
         outline: none;
+        /* the row behind a selected item: without these Qt paints the palette's
+           solid highlight there and pale text on it is unreadable */
+        selection-background-color: rgba(94, 181, 207, 0.15);
+        selection-color: {ACCENT_LT};
     }}
     QTableWidget::item {{
         padding: 4px 8px;

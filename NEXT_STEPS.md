@@ -105,6 +105,23 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 96 (shipped):** real fix for the selected-row bar (theme `QTableWidget`
+selection-background-color); EV vs Field names its field. Scratch: C:\mtg-shots\
+_sel_look.py <out.png> renders the My Decks table off-screen with row 0 selected --
+use this kind of `widget.grab().save()` probe for visual checks instead of a full capture.
+Lesson: confirm a visual fix with a render before shipping it (pass 95 shipped a guess).
+Open: the app now has FOUR readings of "the field" (Prep Checklist / Event Optimizer:
+paper since the ban; Gauntlet: Dashboard scope over N days, or Paper only; EV vs Field:
+Dashboard scope over 14 days; Dashboard: scope + timeframe). Each now says which it is.
+A single "event field" setting (one place to choose paper-since-ban for everything)
+would be cleaner but changes defaults on several screens: owner's call, fold into
+question 7 ("use paper since the ban as the default field everywhere it matters for an
+RC: Gauntlet and EV vs Field").
+Next, in order: (1) render-probe other tables with a selection (Prep Checklist opponent
+table, Match Log) to confirm the tint reads well with coloured cells (GAP red, WIN green);
+(2) ChatGPT check 17 on what is left for RC prep now that the fields are labelled, or
+(3) read Match History (15_) and Test Hand (13_) screens, not read for a long time.
+
 **Pass 95 (shipped):** inactive-selection style; pass 94 confirmed on screen.
 Seen and left: (a) My Decks "Legal" column reads "format?" for the auto-imported Dimir
 Midrange (an Arena deck filed as modern: owner question 1); (b) EV vs Field uses its own

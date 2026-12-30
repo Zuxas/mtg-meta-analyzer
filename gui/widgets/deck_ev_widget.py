@@ -37,6 +37,18 @@ _SOURCE_COLORS = {
 }
 
 
+def field_words(source: str) -> str:
+    """Plain words for compute_deck_ev's field_source, with the Dashboard scope."""
+    try:
+        from analysis.win_rates import get_event_scope
+        scope = {"paper": "paper events", "online": "online events"}.get(get_event_scope() or "", "all events")
+    except Exception:
+        scope = "all events"
+    return {"decks-14d": f"decklists of {scope}, last 14 days",
+            "matches-14d": "match seats in tournament results, last 14 days (too few decklists)",
+            }.get(source or "", str(source))
+
+
 class DeckEvWidget(QWidget):
     """Per-deck field-weighted EV breakdown."""
 
@@ -205,7 +217,11 @@ class DeckEvWidget(QWidget):
                   if g1.get("p1") is not None else "")
         math_txt = "  ·  post-board math" if r.get("use_match_math") else ""
         fs = r.get("field_source")
-        field_txt = (f"  ·  field from {fs}" if fs and fs != "explicit" else "")
+        field_txt = (f"  ·  field from {field_words(fs)}" if fs and fs != "explicit" else "")
+        self._sub_lbl.setToolTip(
+            "The field here is the last 14 days of the Dashboard's All events / Paper / Online choice.\n"
+            "The Prep Checklist leads with PAPER lists since the newest ban instead, so shares differ\n"
+            "between the two screens (an RC is paper).")
         self._sub_lbl.setText(
             f"{r['deck_archetype']}  ·  "
             f"covers {cov:.0f}% of expected field  ·  "
@@ -300,7 +316,9 @@ class DeckEvWidget(QWidget):
             req = row.get("required_q_for_even")
             if row["post_board_wr"] < 0.5 and req is not None:
                 req_item = QTableWidgetItem(f"{req*100:.1f}%")
-                req_item.setForeground(QColor(theme.WARN if req <= 0.6 else theme.ERR))
+                req_item.setForeground(QColor(
+                    theme.TEXT_DIM if getattr(self, "_stale", False)       # built on pre-ban results
+                    else theme.WARN if req <= 0.6 else theme.ERR))
                 req_item.setToolTip(
                     f"To reach a 50% match win rate vs {row['opponent']}, this sideboard "
                     f"plan has to get post-board games to {req*100:.1f}% "
