@@ -363,6 +363,7 @@ REAL_PRIOR = 20   # pseudo-matches at 50% that real matchup results are shrunk t
 # query's default of 20, a pair with 7 matches was "29% (7: too few)" on one screen
 # and "51%, estimate" on the other (2026-12-30).
 REAL_MIN_MATCHES = 5
+SMALL_SAMPLE = 20       # matches; a matchup number on fewer is marked "too few" on every screen
 # Inside a chosen time window the floor stays at 20: with 5, six recent matches
 # replaced 558 from all dates (Mono Green Landfall vs Dimir Midrange read 46% instead
 # of 55%). A thin window falls through to all dates, and the row says so.
@@ -933,9 +934,12 @@ def matchup_edge(wr: float, n: int) -> str:
 def matchup_verdict(wr: float, n: int) -> str:
     """Word for a pairing: "Favored" / "Unfavored" when the 95% range clears 50%;
     "Close" only when the whole range sits inside 44-56% (enough matches to say
-    it really is near even); "Unclear" when the range includes 50% but is wider
-    than that (a poorly sampled 61% may be lopsided: not the same as close);
-    "No data" with no matches."""
+    it really is near even); "No data" with no matches. Otherwise the range
+    includes 50% but is wider than that, and the word says what the range still
+    allows: "Too few matches" under SMALL_SAMPLE; "Even or ahead" / "Even or
+    behind" when the middle is 52%+ / 48%- (47% from 458 matches: it may be even,
+    it may be worse, it is not shown to be better); "Unclear" in between.
+    One word, "Unclear", used to cover all of these and most rows of a table."""
     if not n:
         return "No data"
     edge = matchup_edge(wr, n)
@@ -943,7 +947,14 @@ def matchup_verdict(wr: float, n: int) -> str:
         return "Favored" if edge == "ahead" else "Unfavored"
     from analysis.wilson import wilson_bounds
     lo, hi = wilson_bounds(round(wr * n), n)
-    return "Close" if lo >= 0.44 and hi <= 0.56 else "Unclear"
+    if lo >= 0.44 and hi <= 0.56:
+        return "Close"
+    if n < SMALL_SAMPLE:
+        return "Too few matches"
+    return "Even or ahead" if wr >= 0.52 else "Even or behind" if wr <= 0.48 else "Unclear"
+
+
+HISTORY_VERDICTS = ("Favored", "Unfavored", "Even or ahead", "Even or behind")   # get "Historically ..." after a ban
 
 
 def rcq_equity(

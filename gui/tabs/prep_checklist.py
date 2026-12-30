@@ -1258,7 +1258,7 @@ def tested_text(tc) -> tuple:
     return short, tip
 
 
-SMALL_SAMPLE = 20       # matches; a matchup number on fewer is marked "too few"
+from analysis.tournament import SMALL_SAMPLE     # 20 matches; fewer is marked "too few"
 PREPARED_SHARE = 0.30   # complete plans against this much of the field = "prepared"
 TESTED_SHARE = 0.10     # paper / MTGO matches against this much of the field = "tested"
 

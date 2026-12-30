@@ -327,7 +327,9 @@ class EventWidget(QWidget):
             "Favored / Unfavored: the range around the match win rate is wholly\n"
             "above / below 50%.\n"
             "Close: enough matches to say it is near even (range inside 44-56%).\n"
-            "Unclear: the range includes 50% but is wide -- it may still be lopsided.\n"
+            "Even or ahead / Even or behind: the range includes 50% and leans that way --\n"
+            "it may be even, it is not shown to be the other side.\n"
+            "Too few matches: under 20. Unclear: a wide range around 50%.\n"
             "No data: an estimate.")
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -1002,6 +1004,8 @@ class EventWidget(QWidget):
                 g23_color = theme.TEXT_DIM
             else:
                 g23_txt   = f"{g23_wr*100:.0f}%"
+                if round(g23_wr * 100) == round(g1_wr * 100):
+                    g23_txt = "no change"       # a second copy of the Match WR number says nothing
                 if flipped and delta < 0:
                     g23_color = theme.LOSS
                 elif flipped and delta > 0:
@@ -1093,7 +1097,8 @@ class EventWidget(QWidget):
             self._table.setItem(row, 4, _item(g23_txt, g23_color))
             self._table.setItem(row, 5, _item(f"{m['exp_rounds']:.1f}"))
             self._table.setItem(row, 6, _item(guide_txt, guide_color))
-            if _stale and verdict in ("Favored", "Unfavored"):
+            from analysis.tournament import HISTORY_VERDICTS
+            if _stale and verdict in HISTORY_VERDICTS:
                 verdict = "Historically " + verdict.lower()
                 vc = theme.TEXT_DIM
             self._table.setItem(row, 7, _item(verdict, vc))
@@ -1101,6 +1106,11 @@ class EventWidget(QWidget):
             p_item = _item(p_txt, {"yes": theme.OK, "draft": theme.WARN, "no": theme.TEXT_OFF}.get(p_txt))
             p_item.setToolTip(p_tip)
             self._table.setItem(row, 8, p_item)
+
+        # "With SB (est.)" with nothing to say in any row is dead width
+        self._table.setColumnHidden(4, self._table.rowCount() > 0 and all(
+            (self._table.item(i, 4).text() if self._table.item(i, 4) else "") in ("no change", "\u2014")
+            for i in range(self._table.rowCount())))
 
         # Store result and render the full recommendations panel
         self._last_result = r

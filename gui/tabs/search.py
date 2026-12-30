@@ -943,8 +943,9 @@ class SearchTab(QWidget):
             "It says nothing about the Verdict, which comes from matches played.")
         self._vsf_table.horizontalHeaderItem(2).setToolTip(
             "From matches played: Favored / Unfavored when the range around the match\n"
-            "win rate clears 50%; Close when it is established as near even; Unclear\n"
-            "when the range is wide; No data with no matches.")
+            "win rate clears 50%; Close when it is established as near even; Even or\n"
+            "ahead / Even or behind when the range includes 50% and leans that way; Too few\n"
+            "matches under 20; Unclear for a wide range around 50%; No data with no matches.")
         self._vsf_table.horizontalHeaderItem(5).setToolTip(
             "Your archetype's win rate in matches actually played against this deck\n"
             "(tournament results, or the MTGDecks table where there are none). All dates on file.")
@@ -1151,7 +1152,8 @@ class SearchTab(QWidget):
                 _mn = int(m.get("match_n") or 0)
                 fav_text = matchup_verdict(m.get("match_wr") or 0.5, _mn if m.get("match_wr") is not None else 0)
                 shown_text = fav_text
-                if m.get("ban_ev") and fav_text in ("Favored", "Unfavored"):
+                from analysis.tournament import HISTORY_VERDICTS
+                if m.get("ban_ev") and fav_text in HISTORY_VERDICTS:
                     shown_text = "Historically " + fav_text.lower()     # same words as the Event Optimizer
                 fav_item = QTableWidgetItem(shown_text)
                 fav_item.setForeground(QColor(

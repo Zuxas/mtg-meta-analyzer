@@ -51,3 +51,16 @@ def test_table_shows_plan_mirror_and_thin_samples(widget):
     out["plans"] = None
     widget._show_results(out)
     assert t.item(0, 8).text() == "\u2014"
+
+
+def test_verdict_words_and_dead_sideboard_column(widget):
+    from analysis import tournament as T
+    from tests.test_event_optimizer_math import _seed_matches
+    _seed_matches([("Rock", "Scissors", 2, 5), ("Rock", "Paper", 215, 243), ("Scissors", "Paper", 30, 30)])
+    out = T.rcq_equity("Rock", {"Scissors": 10, "Paper": 10}, "modern")
+    widget._show_results(out)
+    t = widget._table
+    verdict = {t.item(r, 0).text(): t.item(r, 7).text() for r in range(t.rowCount())}
+    assert verdict["Scissors"].endswith("oo few matches")          # 7 matches
+    assert verdict["Paper"].lower().endswith("even or behind")     # 47% of 458: not "Unclear"
+    assert t.isColumnHidden(4)                                     # no guide moves any number
