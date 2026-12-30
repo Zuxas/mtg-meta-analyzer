@@ -326,6 +326,16 @@ class PrepChecklistTab(QWidget):
                     r = compute_deck_ev(did, format_name=fmt)
                     mine = get_matchup_stats(arch, format_name=fmt).values() if arch else []
                     r["own"] = (sum(m["wins"] for m in mine), sum(m["losses"] for m in mine))
+                    try:        # how much of this is the format as it is now
+                        from analysis.tournament import ban_evidence
+                        r["ban_ev"] = ban_evidence(arch, fmt)
+                        if r["ban_ev"] and arch:
+                            since = get_matchup_stats(arch, format_name=fmt,
+                                                      since=r["ban_ev"]["date"]).values()
+                            r["own_since"] = (sum(m["wins"] for m in since),
+                                              sum(m["losses"] for m in since))
+                    except Exception:
+                        pass
                 except Exception:
                     continue
                 if not r.get("error"):
@@ -343,6 +353,12 @@ class PrepChecklistTab(QWidget):
         rows = sorted(rows, key=lambda t: (not ok(t[2]), -t[2]["field_weighted_wr"]))
         self._reg.setVisible(len(rows) > 1)          # one deck: nothing to choose between
         self._reg.setRowCount(len(rows))
+        # A ranking built on pre-ban matches is history: say so in the header and
+        # take the colour off (ChatGPT check 8: do not rank decks on it).
+        from analysis.tournament import mostly_pre_ban
+        stale = any(mostly_pre_ban(r.get("ban_ev")) for _, _, r in rows)
+        self._reg.horizontalHeaderItem(1).setText(
+            "Win rate vs field (pre-ban results)" if stale else "Win rate vs field")
         for ri, (did, name, r) in enumerate(rows):
             n = QTableWidgetItem(name)
             n.setData(Qt.ItemDataRole.UserRole, did)
@@ -351,7 +367,8 @@ class PrepChecklistTab(QWidget):
                 half = ev_range(r)
                 e = QTableWidgetItem(f"{wr:.0%} \u00b1{half * 100:.0f}")
                 # green / red only when the whole range is on one side of 50%
-                e.setForeground(QColor(theme.WIN if wr - half > 0.5 else
+                e.setForeground(QColor(theme.TEXT_DIM if stale else
+                                       theme.WIN if wr - half > 0.5 else
                                        theme.LOSS if wr + half < 0.5 else theme.TEXT))
             else:
                 e = QTableWidgetItem("not enough data")
@@ -362,7 +379,11 @@ class PrepChecklistTab(QWidget):
                 f"{bad['opponent']}  {bad['post_board_wr']:.0%}  ({bad['share']:.0%} of field)"
                 if bad else "\u2014")
             w_own, l_own = r.get("own") or (0, 0)
-            own = QTableWidgetItem(f"{w_own}-{l_own}" if w_own + l_own else "\u2014")
+            own_txt = f"{w_own}-{l_own}" if w_own + l_own else "\u2014"
+            if r.get("ban_ev") and w_own + l_own:
+                ws, ls = r.get("own_since") or (0, 0)
+                own_txt += f"   (since the ban: {ws}-{ls})"
+            own = QTableWidgetItem(own_txt)
             own.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             for c, it in enumerate((n, e, cov, worst, own)):
                 if c in (1, 2):
@@ -376,7 +397,8 @@ class PrepChecklistTab(QWidget):
             nxt = rows[1][2] if len(rows) > 1 and ok(rows[1][2]) else None
             if nxt is None or (top["field_weighted_wr"] - ev_range(top)
                                > nxt["field_weighted_wr"] + ev_range(nxt)):
-                self._select_register_row(0)
+                if not stale:        # do not auto-pick a deck off pre-ban numbers
+                    self._select_register_row(0)
 
     def _on_register_clicked(self, row: int, _col: int):
         self._auto_pick = False

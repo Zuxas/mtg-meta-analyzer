@@ -411,14 +411,14 @@ def newest_ban(format_name: str):
     return e["date"], name[5:] if name.startswith("B&R: ") else name
 
 
-def ban_evidence_text(my_archetype: str, format_name: str) -> str:
-    """One line for any screen that shows all-dates matchup numbers for a deck:
-    how many of its recorded tournament matches were played since the format's
-    newest ban. "" when the format has no ban on file or the deck no matches.
+def ban_evidence(my_archetype: str, format_name: str):
+    """{"date", "name", "since", "total"}: the format's newest ban and how many of
+    the deck's recorded tournament matches (all pairings) were played since it /
+    in all. None when the format has no ban on file or the deck has no matches.
     (Scraped MTGDecks numbers carry no dates and are not counted.)"""
     ban = newest_ban(format_name)
     if not ban or not my_archetype:
-        return ""
+        return None
     from datetime import datetime
     from analysis.win_rates import get_real_matchup_winrates
     mine = my_archetype.strip().lower()
@@ -433,14 +433,27 @@ def ban_evidence_text(my_archetype: str, format_name: str) -> str:
             format_name, since=datetime.strptime(ban[0], "%Y-%m-%d"),
             min_matches=1, min_arch_appearances=1))
     except Exception:
-        return ""
+        return None
     if not total:
+        return None
+    return {"date": ban[0], "name": ban[1], "since": min(since, total), "total": total}
+
+
+def mostly_pre_ban(ev) -> bool:
+    """True when under half of the matches behind a deck's numbers are post-ban."""
+    return bool(ev) and ev["since"] < ev["total"] / 2
+
+
+def ban_evidence_text(my_archetype: str, format_name: str) -> str:
+    """One line for any screen that shows all-dates matchup numbers for a deck
+    (see ban_evidence); "" when there is nothing to say."""
+    ev = ban_evidence(my_archetype, format_name)
+    if not ev:
         return ""
-    since = min(since, total)
     tail = (": the matchup numbers here are mostly the format as it was before the ban."
-            if since < total / 2 else ".")
-    return (f"Newest {format_name.capitalize()} ban: {ban[0]} ({ban[1]}). "
-            f"{since:,} of {my_archetype}'s {total:,} recorded tournament matches "
+            if mostly_pre_ban(ev) else ".")
+    return (f"Newest {format_name.capitalize()} ban: {ev['date']} ({ev['name']}). "
+            f"{ev['since']:,} of {my_archetype}'s {ev['total']:,} recorded tournament matches "
             f"were played since then{tail}")
 
 

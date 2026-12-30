@@ -45,6 +45,27 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**CAPTURE WROTE TO THE LIVE DB (2026-12-29 evening) -- fixed, rows left for the owner.**
+C:\mtg-shots\_capture_ui.py opens the real window on the live DB; its startup jobs imported 9
+Arena matches (match_log, event MWM_SlowStartBrawl_20261229, Brawl filed as standard; created
+2026-12-30T05-06Z) and saved_decks 28 (Boros Aggro, 94 cards) and 29 (Dimir Midrange). The
+script now disables MtgaLogWatcher.start, MtgoSnapshotWatcher.start,
+MainWindow._auto_sync_mtga_on_launch and MainWindow._background_scrape (search it for
+"CAPTURE MUST NOT WRITE"). Each pass: run C:\mtg-shots\_counts.py before and after the
+capture and compare. OWNER QUESTION (asked in chat, unanswered): leave those rows, or remove
+the 9 Brawl matches and the two decks. Do not touch them without his answer.
+
+**Pass 41 (shipped):** incident recorded; capture verified write-free; Prep Checklist deck
+comparison marked "(pre-ban results)", uncoloured, no auto-pick, "since the ban: W-L" in Your
+record. Seen on screen: Event Optimizer amber note + dim top-cut line. NOT yet seen: pass
+41's Prep Checklist header and record split; Dashboard "pre-ban window" chip.
+Next, in order (ChatGPT check 8 direction, below): (b) post-ban scouting -- per deck in the
+current field: share since the ban vs share in the 4 weeks before it (rising / falling / new
+since the ban); reuse `analysis.meta_change` with the ban date as the split; put it where a
+player preparing looks first (Prep Checklist, a "Since the ban" column beside Meta %, or the
+Dashboard Meta Shift button with a "since the ban" preset). (c) Prep Checklist "Flex slots"
+block: floor its 8-week window at the ban date. (e) capture PREP_CHEC and 00_.
+
 **Pass 40 (shipped):** `recent_meta_standings` floors its window at the newest ban; Event
 Optimizer top-cut line demoted when its evidence is pre-ban. Seen on screen: EV vs Field
 amber line. NOT yet seen: the demoted top-cut line, Dashboard "pre-ban window" chip.
