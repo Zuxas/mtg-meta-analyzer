@@ -105,6 +105,27 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 99 (shipped):** broken-plan flag in My Decks > Sideboard Plans and on the
+Standard-layout deck table. Scratch: C:\mtg-shots\_md_plan_look.py (selects a deck in
+MyDecksTab off-screen via `_on_deck_clicked(model.index(row, 0))` -- `selectRow` alone
+does not load a deck). The Standard-layout name line was not probed (code path only).
+Check 17 status: item 2 built (98-99); item 1 = owner question 7.
+Ideas needing no owner decision, not yet built:
+(a) copies over 4 across main + side after boarding are not checked by `plan_issues`
+    (rarely matters; basic lands exempt);
+(b) My Decks "Suggest Plans" drafts ("4 in, none out") could be listed as "drafts to
+    finish" on the Prep Checklist (they are already excluded from "complete");
+(c) per-cell colours under a selected row (delegate);
+(d) a one-page "RC prep summary" export (Markdown) per saved deck: field (paper since
+    the ban), plans coverage + robustness, untested top decks, broken / missing plans,
+    builds to test -- everything already computed, gathered for printing. This is the
+    closest thing to check 17 item 1 that changes no defaults.
+Next, in order: (1) item (d): pure `prep_summary_markdown(...)` + test + an "Export
+summary" button on the Prep Checklist writing to exports/ (the app already has an
+exports/ folder: see "Prep package saved to exports/" in the Event Optimizer; read how
+it writes files first); (2) off-screen probe of the Standard deck table line; (3) full
+suite.
+
 **Pass 98 (shipped):** `plan_issues` / `plans_issues` on the Prep Checklist.
 Scratch: C:\mtg-shots\_issues_look.py lists broken plans per saved deck (read-only).
 Found in the owner's data (tell him; do NOT edit his plans): Izzet Prowess -- RC
