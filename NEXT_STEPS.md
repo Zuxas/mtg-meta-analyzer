@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 111 (shipped):** optimizer table: Plan column, 'too few', 'mirror'; `REAL_MIN_WINDOW = 20` inside a window, `REAL_MIN_MATCHES = 5` for all dates; package uses the screen's window. Lesson 7 (binding): after changing a threshold in analysis code, re-read BOTH screens' live rows for a Standard and a Modern deck before shipping -- pass 110 shipped a regression that only the on-screen table showed. Next candidates: Verdict column says 'Unclear' for most rows (is that word useful?); per-cell colours under a selected row.
+
 **Pass 110 (shipped):** `REAL_MIN_MATCHES = 5` shared by the Prep Checklist and `rcq_equity`. Left: the mirror row in the package reads '50% estimate' (true, but 'mirror' would be the plain word); the on-screen optimizer table has no plan column; sample counts differ by a few between the screens (375 vs 380 for one pair) -- the crosswalk is applied on one side, harmless, not chased.
 
 **Pass 109 (shipped):** `stats_by_archetype` -- own-record lookups by normalised archetype (Prep Checklist, prep package, Simulate, Hypotheses). Open for the owner (alias table is his): '4 Color Control' -> '4-Color Control' vs '4C Control' -> 'Four-Color Control'. Still raw: the Match Log tab's own per-opponent spread (shows labels as typed, by design until aliases are settled). Next candidates: optimizer vs Prep Checklist numbers for a thin matchup; a plan column on the on-screen optimizer table.
