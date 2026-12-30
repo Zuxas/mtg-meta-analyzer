@@ -1151,6 +1151,7 @@ class SearchTab(QWidget):
                     shown_text = "Historically " + fav_text.lower()     # same words as the Event Optimizer
                 fav_item = QTableWidgetItem(shown_text)
                 fav_item.setForeground(QColor(
+                    theme.TEXT_DIM if m.get("ban_ev") else      # pre-ban history: no green / red
                     {"Favored": theme.WIN, "Unfavored": theme.LOSS, "Close": theme.TEXT}.get(fav_text, theme.TEXT_DIM)))
                 self._vsf_table.setItem(r, 2, fav_item)
 
@@ -1165,7 +1166,8 @@ class SearchTab(QWidget):
                 from analysis.tournament import matchup_edge
                 edge = matchup_edge(mwr, mn) if mwr is not None else ""
                 if edge:
-                    mw_item.setForeground(QColor(theme.WIN if edge == "ahead" else theme.LOSS))
+                    if not m.get("ban_ev"):
+                        mw_item.setForeground(QColor(theme.WIN if edge == "ahead" else theme.LOSS))
                 elif mn >= 20:
                     mw_item.setToolTip("The range around this number includes 50%: close.")
                 elif mn:
