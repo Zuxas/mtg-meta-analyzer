@@ -105,6 +105,19 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 95 (shipped):** inactive-selection style; pass 94 confirmed on screen.
+Seen and left: (a) My Decks "Legal" column reads "format?" for the auto-imported Dimir
+Midrange (an Arena deck filed as modern: owner question 1); (b) EV vs Field uses its own
+field ("field from decks-14d", all events: Eldrazi Tron 11.3%), a fourth reading beside
+the Prep Checklist's paper-since-the-ban field -- say which field it is in its sub-line,
+or let "Recalc" offer the paper field; (c) EV vs Field column "Post-board need" has
+orange numbers with no explanation on screen (check its header tooltip).
+Next, in order: (1) capture: confirm the selected row on My Decks (12_) is readable;
+if the solid bar is still there the cause is elsewhere (a per-table stylesheet in
+gui/tabs/my_decks.py or `make_table`): find it; (2) item (b): name the field in the EV
+vs Field sub-line (gui/widgets/deck_ev_widget.py; read `analysis.deck_ev` for
+`field_source`); (3) item (c) tooltip.
+
 **Pass 94 (shipped):** preparation robustness (check 16 item 2 BUILT). Scratch probe:
 C:\mtg-shots\_robust_look.py prints the deck table's plans cell and tooltip.
 Not yet seen in the app window (the cell is now up to two lines: check row height on 24_).
