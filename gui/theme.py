@@ -880,6 +880,27 @@ def winrate_bg_n(winrate: float, n: int):
     return QColor(base.red(), base.green(), base.blue(), alpha)
 
 
+NEUTRAL_CELL = (58, 62, 76)    # matchup cell: enough matches, no edge either way
+
+
+def matchup_cell_neutral(winrate: float, n: int) -> bool:
+    """True when a matchup cell has enough matches to be read (n at or above
+    LOW_N_THRESHOLD) and the 95% range around its win rate still includes 50%:
+    the grid should not paint an advantage the matches do not support."""
+    from analysis.tournament import matchup_edge
+    return int(n or 0) >= LOW_N_THRESHOLD and matchup_edge(winrate, int(n)) == ""
+
+
+def matchup_cell_bg(winrate: float, n: int):
+    """Background for a Matchup Data cell: neutral grey when
+    matchup_cell_neutral(), otherwise winrate_bg_n() unchanged (so a supported
+    cell keeps its green / red and a low-count cell keeps its faded tint)."""
+    from PyQt6.QtGui import QColor
+    if matchup_cell_neutral(winrate, n):
+        return QColor(*NEUTRAL_CELL)
+    return winrate_bg_n(winrate, n)
+
+
 def empty_state_label(title: str, hint: str = ""):
     """Return a QLabel styled as a centered 'nothing here yet' placeholder.
     title is the headline, hint is a secondary call-to-action. Used by any

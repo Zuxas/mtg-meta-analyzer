@@ -1090,12 +1090,13 @@ class SearchTab(QWidget):
                            "Try another format or a more common deck.")
                 self._vsf_stack.setCurrentIndex(1)
             count = len(matchups)
-            from analysis.tournament import matchup_edge
-            edges = [matchup_edge(m["match_wr"], int(m.get("match_n") or 0))
-                     for m in matchups if m.get("match_wr") is not None]
+            from analysis.tournament import matchup_verdict
+            v = [matchup_verdict(m["match_wr"], int(m.get("match_n") or 0))
+                 for m in matchups if m.get("match_wr") is not None]
             self._vsf_status.setText(
-                f"{count} opponents: {edges.count('ahead')} clearly ahead, "
-                f"{edges.count('behind')} clearly behind on matches played, the rest close or too few"
+                f"{count} opponents, by matches played: {v.count('Favored')} favored, "
+                f"{v.count('Unfavored')} unfavored, {v.count('Close')} close, "
+                f"{count - v.count('Favored') - v.count('Unfavored') - v.count('Close')} unclear or no matches"
                 "   |   Placed Higher = share of shared events where your archetype finished higher (placings)"
             )
 

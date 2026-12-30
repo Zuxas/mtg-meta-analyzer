@@ -195,20 +195,20 @@ _ARCHS = ["Izzet Prowess", "Mono Red Aggro", "Boros Aggro"]
 
 def _synthetic_matrix_with_varied_n():
     """Izzet Prowess vs Mono Red Aggro: same WR as vs Boros Aggro, but N=1
-    vs N=50 -- the literal 'low-N vs robust cell at the same WR' scenario
+    vs N=500 -- the literal 'low-N vs robust cell at the same WR' scenario
     from the handoff. A third cell (Mono Red Aggro vs Boros Aggro) carries
     N=0 to exercise the "no matches logged yet" tooltip path."""
     return {
         "Izzet Prowess": {
             "Mono Red Aggro": {"winrate": 0.55, "matches": 1},
-            "Boros Aggro":    {"winrate": 0.55, "matches": 50},
+            "Boros Aggro":    {"winrate": 0.55, "matches": 500},
         },
         "Mono Red Aggro": {
             "Izzet Prowess": {"winrate": 0.45, "matches": 1},
             "Boros Aggro":   {"winrate": 0.50, "matches": 0},
         },
         "Boros Aggro": {
-            "Izzet Prowess":  {"winrate": 0.45, "matches": 50},
+            "Izzet Prowess":  {"winrate": 0.45, "matches": 500},
             "Mono Red Aggro": {"winrate": 0.50, "matches": 0},
         },
     }
@@ -250,7 +250,7 @@ def _drain_and_close(app, win, tab):
 
 
 def test_matchup_cells_use_winrate_bg_n_not_flat_winrate_bg(app):
-    """Izzet Prowess vs Mono Red Aggro (N=1) and vs Boros Aggro (N=50) share
+    """Izzet Prowess vs Mono Red Aggro (N=1) and vs Boros Aggro (N=500) share
     the identical 55% win rate -- their rendered cell backgrounds must
     differ in alpha by at least ALPHA_DELTA_THRESHOLD, and must match
     theme.winrate_bg_n()'s own output exactly (proves the grid is wired
@@ -275,7 +275,7 @@ def test_matchup_cells_use_winrate_bg_n_not_flat_winrate_bg(app):
         high_n_alpha = high_n_item.background().color().alpha()
 
         assert high_n_alpha - low_n_alpha >= ALPHA_DELTA_THRESHOLD, (
-            f"N=1 alpha={low_n_alpha}, N=50 alpha={high_n_alpha} at the same "
+            f"N=1 alpha={low_n_alpha}, N=500 alpha={high_n_alpha} at the same "
             f"55% WR -- delta {high_n_alpha - low_n_alpha} below threshold "
             f"{ALPHA_DELTA_THRESHOLD}"
         )
@@ -284,7 +284,11 @@ def test_matchup_cells_use_winrate_bg_n_not_flat_winrate_bg(app):
         # is actually calling winrate_bg_n(), not independently reinventing
         # some other alpha scheme that happens to also differ.
         assert low_n_item.background().color() == theme.winrate_bg_n(0.55, 1)
-        assert high_n_item.background().color() == theme.winrate_bg_n(0.55, 50)
+        # The fixture's well-sampled cell has 500 matches (was 50): since
+        # 2026-12-29 a cell whose range includes 50% is shown neutral grey, and
+        # 55% only clears 50% past ~400 matches. Opaque either way (n >= 20).
+        assert high_n_item.background().color() == theme.winrate_bg_n(0.55, 500)
+
     finally:
         _drain_and_close(app, win, tab)
 
@@ -334,7 +338,7 @@ def test_matchup_cells_render_as_different_pixels(app):
 
         row_izzet = _ARCHS.index("Izzet Prowess")
         col_mono  = _ARCHS.index("Mono Red Aggro") + 1   # N=1
-        col_boros = _ARCHS.index("Boros Aggro") + 1      # N=50
+        col_boros = _ARCHS.index("Boros Aggro") + 1      # N=500
 
         low_n_item  = tbl.item(row_izzet, col_mono)
         high_n_item = tbl.item(row_izzet, col_boros)
@@ -355,7 +359,7 @@ def test_matchup_cells_render_as_different_pixels(app):
         ]
         max_delta = max(channel_deltas)
         assert max_delta >= PIXEL_CHANNEL_DELTA_THRESHOLD, (
-            f"rendered N=1 cell RGB={low_rgb} vs N=50 cell RGB={high_rgb} -- "
+            f"rendered N=1 cell RGB={low_rgb} vs N=500 cell RGB={high_rgb} -- "
             f"max channel delta {max_delta} below threshold "
             f"{PIXEL_CHANNEL_DELTA_THRESHOLD} (alpha may not be rendering)"
         )
@@ -368,7 +372,7 @@ def test_matchup_cells_render_as_different_pixels(app):
         high_dist = abs(high_rgb[1] - base.green())
         low_dist  = abs(low_rgb[1]  - base.green())
         assert high_dist < low_dist, (
-            f"N=50 cell (green={high_rgb[1]}) should render closer to "
+            f"N=500 cell (green={high_rgb[1]}) should render closer to "
             f"the un-modulated base green={base.green()} than the N=1 cell "
             f"(green={low_rgb[1]}) does"
         )
@@ -415,3 +419,12 @@ def test_matchup_cell_tooltip_always_includes_match_count(app):
         assert "low sample size" in zero_n_tip.lower()
     finally:
         _drain_and_close(app, win, tab)
+
+
+def test_matchup_cell_bg_goes_neutral_only_when_read_and_unsupported(app):
+    import gui.theme as theme
+    from PyQt6.QtGui import QColor
+    assert theme.matchup_cell_bg(0.55, 50) == QColor(*theme.NEUTRAL_CELL)        # 41-68%
+    assert theme.matchup_cell_bg(0.70, 50) == theme.winrate_bg_n(0.70, 50)      # supported
+    assert theme.matchup_cell_bg(0.55, 1) == theme.winrate_bg_n(0.55, 1)        # low count keeps its fade
+    assert theme.matchup_cell_bg(0.30, 200) == theme.winrate_bg_n(0.30, 200)

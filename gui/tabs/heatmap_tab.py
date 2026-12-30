@@ -709,6 +709,21 @@ class HeatmapTab(QWidget):
             eh.addWidget(lbl)
             fl.addWidget(entry)
 
+        # Neutral key: enough matches, but the range still includes 50%
+        neutral_entry = QWidget()
+        nh = QHBoxLayout(neutral_entry)
+        nh.setContentsMargins(0, 0, 0, 0)
+        nh.setSpacing(4)
+        n_swatch = QLabel()
+        n_swatch.setFixedSize(14, 14)
+        n_swatch.setStyleSheet(
+            "background: rgb({},{},{}); border-radius: 2px;".format(*theme.NEUTRAL_CELL))
+        n_lbl = QLabel("Grey = no clear edge (range includes 50%)")
+        n_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 10px;")
+        nh.addWidget(n_swatch)
+        nh.addWidget(n_lbl)
+        fl.addWidget(neutral_entry)
+
         # Low-N key (GR-8): a two-stop alpha-ramp swatch showing that the
         # SAME favorable win rate renders more faded at a tiny sample size
         # than at a well-supported one -- see theme.winrate_bg_n().
@@ -1287,8 +1302,9 @@ class HeatmapTab(QWidget):
                         # certain than a robust same-WR cell (theme.winrate_bg_n
                         # is a linear alpha ramp by N, opaque at N>=20;
                         # additive helper, winrate_bg/winrate_fg untouched).
-                        item.setBackground(theme.winrate_bg_n(wr, matches))
-                        item.setForeground(_heatmap_fg(wr))
+                        neutral = theme.matchup_cell_neutral(wr, matches)
+                        item.setBackground(theme.matchup_cell_bg(wr, matches))
+                        item.setForeground(QColor(208, 212, 224) if neutral else _heatmap_fg(wr))
                         item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                         verdict = _wr_label(wr)
                         src_tag = {
@@ -1308,6 +1324,8 @@ class HeatmapTab(QWidget):
                             from analysis.wilson import wilson_bounds
                             lo, hi = wilson_bounds(round(wr * matches), matches)
                             tooltip += f"\n95% range: {lo:.0%} to {hi:.0%}"
+                            if neutral:
+                                tooltip += "  (includes 50%: no clear edge, cell shown grey)"
                         if matches < theme.LOW_N_THRESHOLD:
                             tooltip += "  (low sample size \u2014 cell shown faded)"
                         cell_note = notes.get((arch_a, arch_b), "")
@@ -1318,7 +1336,7 @@ class HeatmapTab(QWidget):
                         low_n = 0 < matches < theme.LOW_N_THRESHOLD
                         if low_n:
                             item.setForeground(QColor(theme.TEXT_DIM))
-                        elif pct < 43 or pct > 57:
+                        elif (pct < 43 or pct > 57) and not neutral:
                             f = QFont()
                             f.setBold(True)
                             item.setFont(f)

@@ -215,18 +215,19 @@ class DeckEvWidget(QWidget):
             lbl.setStyleSheet("font-size: 12px;")
             return lbl
 
-        for row in r["best"]:
+        _read = lambda rows: [x for x in rows if (x.get("sample_n") or 0) >= 20]
+        for row in _read(r["best"]):
             self._best_layout.addWidget(_plain(row, theme.OK))
-        if not r["best"]:
+        if not _read(r["best"]):
             empty = QLabel("(no >55% post-board matchups)")
             empty.setStyleSheet(f"color: {theme.TEXT_DIM}; font-style: italic;")
             self._best_layout.addWidget(empty)
         self._best_layout.addStretch()
 
         self._clear_layout(self._worst_layout)
-        for row in r["worst"]:
+        for row in _read(r["worst"]):
             self._worst_layout.addWidget(_plain(row, theme.ERR))
-        if not r["worst"]:
+        if not _read(r["worst"]):
             empty = QLabel("(no <45% post-board matchups)")
             empty.setStyleSheet(f"color: {theme.TEXT_DIM}; font-style: italic;")
             self._worst_layout.addWidget(empty)
