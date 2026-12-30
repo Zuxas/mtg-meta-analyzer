@@ -105,6 +105,19 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 100 (shipped):** deck box / `_loaded_deck` kept in step; page says where its
+numbers come from. The owner's two follow-ups on the prep package are done. The
+"RC prep summary" export planned for pass 100 moves to pass 101 (plan below, under
+"Pass 99": idea d).
+Owner feedback to keep in mind: he generated a prep package for Standard Mono Green
+Landfall on 2026-12-30 -- he is using the Event Optimizer for STANDARD right now, a
+format whose match results are two months behind (question 2). Standard screens deserve
+the same reading the Modern ones got: next passes should probe Standard (Prep Checklist,
+Event Optimizer, EV vs Field, Gauntlet) for Mono Green Landfall and fix what reads wrong.
+Next, in order: (1) Standard read-through via off-screen probes (C:\mtg-shots\
+_eo_probe.py standard "Mono Green Landfall", _std_look.py standard, _eo_large.py
+standard); (2) the summary export (idea d); (3) full suite.
+
 **Fix shipped (owner report, 2026-12-30):** prep package no longer prints another deck's
 75 (`deck_matches`). Still open on the same screen: the "Load saved deck" combo goes on
 SHOWING the old deck after the format / archetype changes (only the package ignores it);
