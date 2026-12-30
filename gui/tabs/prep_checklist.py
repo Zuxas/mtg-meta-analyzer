@@ -565,7 +565,11 @@ def _priority(r: dict) -> float:
 def _why(r: dict) -> str:
     bits = [f"{r['meta_share']:.0%} of field"]
     if _shrunk(r) < 0.47:
-        bits.append("bad matchup")
+        # 44% over 200 matches still reaches 50%: likely bad, not established
+        from analysis.tournament import matchup_edge
+        sure = matchup_edge(r.get("real_wr"), r.get("real_sample") or 0) == "behind" \
+            if r.get("real_wr") is not None else False
+        bits.append("bad matchup" if sure else "likely bad matchup")
     if not r["has_plan"]:
         bits.append("plan unfinished" if r.get("draft") else "no plan")
     if (r["p_n"] or 0) < 5:

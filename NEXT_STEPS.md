@@ -45,6 +45,29 @@ Needs the owner (nothing below was changed):
 
 ## 12/29 -- USABILITY (owner's priority as of 12/29 07:24: "make the app better and useable", less plumbing)
 
+**Pass 35 (shipped):** grid OVERALL column grey by the same rule; Prep Checklist "bad matchup"
+only when established, else "likely bad matchup". Seen on screen: pass 34's grey cells and
+legend. NOT yet seen: pass 35, plus pass 34's My Deck vs Field status line and EV vs Field
+20-match lists.
+FOUND, top of the queue: in the grid, cells under 20 matches keep a colour tint ("80% (10)"
+green, "20% (10)" red) while a 35-match cell whose range includes 50% is grey -- the
+ten-match cell looks surer. Fix: apply the range rule at every count above 0 (grey unless the
+range clears 50%; 91% (11) and 9% (11) still clear it and keep the faded tint). This means
+`theme.matchup_cell_neutral` drops its `n >= LOW_N_THRESHOLD` condition, and
+tests/test_heatmap_low_n_tint.py must be reworked with care: its fixture pairs the SAME 55%
+at N=1 and N=500 to prove the alpha ramp; under the new rule 55% at N=1 is grey. Use a win
+rate that clears 50% at a small count for the pair (100% at N=6 has a low end of 61%; 100% at
+N=500 is opaque) and update the constants that mention 0.55 in the cell tests only -- the
+pure `winrate_bg_n` tests stay as they are. Run the three heatmap test files.
+`format_events.json` (repo root, chart markers) is stale: newest entry 2026-02-13; Modern has
+one ban entry (2024-08-26). To date the Event Optimizer's "all dates" numbers it needs the
+2026 ban and release dates -- look them up from Wizards' announcements (web search, cite the
+pages in the commit), add them, then show on the all-dates line how many matches predate the
+newest ban for the format. It is repo data for chart markers, not a hot zone.
+Then: capture and read 21_, 14_, 24_ (Prep Checklist), 03_; legend percent bands are pinned
+verbatim by test_heatmap_header_elide.py and left alone; Head-to-Head "Placed Higher"
+colours; Dashboard "Vs" column mostly dashes for Standard.
+
 **Pass 34 (shipped):** Matchup Data grid: grey cell when 20+ matches and the range includes
 50% (`theme.matchup_cell_bg`), legend entry; EV vs Field best / worst need 20 matches; My Deck
 vs Field status by `matchup_verdict`. Seen on screen: all of pass 33. NOT yet seen: pass 34
