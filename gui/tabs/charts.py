@@ -265,7 +265,6 @@ class ChartsTab(QWidget):
         self._use_dates = QCheckBox("Use date range")
         cv.addWidget(self._use_dates)
 
-        cv.addStretch()
 
         # Buttons
         self._gen_btn = QPushButton(btn_icon("analyze"), "Generate Chart")
@@ -281,6 +280,7 @@ class ChartsTab(QWidget):
         self._status = QLabel("")
         self._status.setWordWrap(True)
         cv.addWidget(self._status)
+        cv.addStretch()      # Generate sits under the controls, not at the bottom of the pane
 
         outer.addWidget(ctrl)
 
