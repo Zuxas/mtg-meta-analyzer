@@ -46,3 +46,19 @@ Green Sun's Zenith 44%, default AI).
     python -m scripts.forge_calibration run out.jsonl --pairs 12 --games 100
     python -m scripts.forge_calibration report out.jsonl
     python -m scripts.forge_card_audit modern "Izzet Prowess" "Boros Energy" -n 40
+
+## Addendum 2026-12-31: un-flagging the ignored cards
+
+On a copy of Forge, `AI:RemoveDeck:All` was removed from all 2,473 cards. The AI then plays them
+(30-game audit, Boros Energy vs Izzet Affinity: Mishra's Bauble 109% of draws, Engineered Explosives 76%,
+Claws of Gix 83%, Goblin Bombardment 39%; all 0 before). Same four pairs, same settings, 120 games each:
+
+| Matchup (win % of the first deck) | Recorded | Unpatched | Cards un-flagged |
+|---|---|---|---|
+| Boros Energy vs Izzet Affinity | 51.6 | 67.5 | 70.0 |
+| Boros Energy vs Izzet Prowess | 52.5 | 54.2 | 61.7 |
+| Boros Energy vs Eldrazi Tron | 54.3 | 31.7 | 35.0 |
+| Amulet Titan vs Boros Energy | 51.8 | 14.2 | 14.2 |
+| **Mean gap, points** | | **19.5** | **21.1** |
+
+Not adopted. Playing the cards is not the same as playing them well.

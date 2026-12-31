@@ -1323,10 +1323,13 @@ class DeckAnalyzerTab(QWidget):
                 res = check_list(main, side, fmt, conn, fetch)
             finally:
                 conn.close()
-            return {**res, "main_count": sum(main.values()), "side_count": sum(side.values()), "fmt": fmt}
+            from analysis import rotation
+            return {**res, "main_count": sum(main.values()), "side_count": sum(side.values()), "fmt": fmt,
+                    "rot": rotation.loss_line(main, side, fmt), "rot_tip": rotation.loss_tooltip(main, side)}
 
         w = DataLoadWorker(_do, {"main": main, "side": side, "fmt": fmt})
         w.result.connect(self._show_legality)
+        w.result.connect(self._show_rotation)       # after the legality text is set
         w.error.connect(lambda e: (
             self._legality_summary.setText(theme.friendly_error(e)),
             self._legality_btn.setEnabled(True),
@@ -1334,6 +1337,13 @@ class DeckAnalyzerTab(QWidget):
         w.finished.connect(lambda: self._legality_btn.setEnabled(True))
         w.start()
         self._workers.append(w)
+
+    def _show_rotation(self, result):
+        """Standard, before the rotation date: what this list loses, on a second line."""
+        rot = (result or {}).get("rot")
+        self._legality_summary.setToolTip(result.get("rot_tip", "") if rot else "")
+        if rot:
+            self._legality_summary.setText(self._legality_summary.text() + "\n" + rot + " (hover for the cards).")
 
     def _show_legality(self, result):
         issues     = result["issues"]

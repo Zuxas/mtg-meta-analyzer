@@ -462,6 +462,7 @@ class MyDecksTab(QWidget):
 
         self._meta_lbl = QLabel("")
         self._meta_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
+        self._meta_lbl.setWordWrap(True)        # a long note made this one line 1,600 px wide and the window with it
         rv.addWidget(self._meta_lbl)
 
         # Tabs: Decklist / Sideboard Plans
@@ -876,6 +877,11 @@ class MyDecksTab(QWidget):
             # moved out of the deck name itself (GR-6e), still surfaced
             # here so provenance isn't lost, just de-emphasized.
             parts.append(f"Auto-imported {auto_date}")
+        from analysis import rotation
+        rot = rotation.loss_line(main, side, fmt)
+        if rot:                                   # Standard, before the rotation date
+            parts.append(rot + " (hover)")
+        self._meta_lbl.setToolTip(rotation.loss_tooltip(main, side) if rot else "")
         self._meta_lbl.setText("  \u2022  ".join(parts))
 
         self._decklist_pane.set_deck(deck)

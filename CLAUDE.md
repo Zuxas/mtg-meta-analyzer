@@ -438,6 +438,7 @@ analysis/slot_analysis.py       "Why this card?" — role, trend, substitutes, c
 analysis/cross_source_dedup.py  Cross-source duplicate event detection + confidence scoring
 analysis/date_parsing.py        Natural language date range parsing
 analysis/field_optimizer.py     Weighted WR vs expected field
+analysis/rotation.py            What a Standard list loses at the 2027-01-29 rotation (pool: rotation_pool_2027.json, built by scripts/build_rotation_pool.py)
 analysis/deck_ev.py             Single-deck field-weighted EV (paper + Untapped + SB bumps)
 analysis/mulligan_study.py      Monte Carlo mulligan simulator (primer-rule evaluator backend)
 analysis/scout.py               Pre-event pilot intel (priority finishers + handle resolution)

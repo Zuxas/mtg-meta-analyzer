@@ -11,6 +11,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- Standard rotation (January 29): My Decks and the Deck Analyzer now tell you how many cards of a Standard list will not be legal afterwards, and which ones.
 - The deck window's Average Deck tab shows main deck and sideboard side by side, so the sideboard is visible without scrolling.
 - Prep Checklist: the table of your decks no longer cuts its last row in half.
 - Deck Analyzer: the list of similar tournament decks is readable (it was tiny), and a clean deck no longer shows a big empty problems table.
