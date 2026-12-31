@@ -316,6 +316,9 @@ inserted after a Pro one would silently reorder META on every toggle.
   Meta), persisted via `global.dash_banner_dismissed`.
 - State keys live in `gui/state_keys.py`: `UI_LEVEL`, `DASH_BANNER_DISMISSED`.
 
+### Card legality is a snapshot
+`card_data.legalities` is written once per card (first enrichment) and not refreshed, so bans and set releases after `enriched_at` are missing. `gui.tabs.deck_analyzer.legality_age_note` makes the Legality check say so instead of showing a green 'Legal' when the oldest row behind a check is over `LEGALITY_STALE_DAYS`. Do not trust `is_legal` for a recent set or ban until the refresh (owner question) is done.
+
 ### Simulate tab honesty
 `gui/tabs/simulate.py`: `margin_pts(pct, n)` (95% half-width shown beside a sim rate), `sim_vs_real_text` (no verdict under `SMALL_SAMPLE` real matches or inside the combined noise), `mismodel_record(label)` reads mtg-sim's `mismodeled_matchups.py` read-only and flags known-wrong matchups in matchup and Field results. mtg-sim is never edited from here.
 

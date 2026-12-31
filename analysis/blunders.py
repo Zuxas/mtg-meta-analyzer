@@ -356,7 +356,9 @@ def _check_format_legality(main_dict, side_dict, format_name, issues):
             severity="major",
             category="legality",
             description=f"{len(illegal)} card(s) not legal in {format_name.upper()}.",
-            suggestion="Replace illegal cards before registering the deck.",
+            suggestion="Replace illegal cards before registering the deck. Card legality is stored when a "
+                       "card is first seen and not refreshed: a card from a recent set can be listed here "
+                       "wrongly, and a recent ban can be missing. Check the official banned list.",
             detail=", ".join(illegal[:10]) + ("..." if len(illegal) > 10 else ""),
         ))
 

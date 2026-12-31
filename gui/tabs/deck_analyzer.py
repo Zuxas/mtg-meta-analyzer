@@ -225,6 +225,24 @@ def _fetch_decklist_from_url(url: str) -> str:
 # Background worker
 # ------------------------------------------------------------------
 
+LEGALITY_STALE_DAYS = 30
+
+
+def legality_age_note(oldest: str | None, today=None) -> str:
+    """A line for the legality verdict when the card data behind it is old. Each card's
+    legality is stored once, when the card is first seen, and not refreshed: a ban or a
+    new set after that date is missing. '' when the data is recent or the date unknown."""
+    from datetime import date
+    try:
+        then = date.fromisoformat((oldest or "")[:10])
+    except ValueError:
+        return ""
+    if ((today or date.today()) - then).days <= LEGALITY_STALE_DAYS:
+        return ""
+    return (f"Card data for this list goes back to {then.isoformat()}: bans and new sets since then "
+            "may be missing. Check the official banned list before you register.")
+
+
 class _AnalyzeWorker(QThread):
     blunder_done = pyqtSignal(object)
     chapin_done  = pyqtSignal(object)
@@ -1301,13 +1319,14 @@ class DeckAnalyzerTab(QWidget):
             conn = get_combined_connection()
             try:
                 rows = conn.execute(
-                    f"SELECT name, legalities FROM card_data "
+                    f"SELECT name, legalities, enriched_at FROM card_data "
                     f"WHERE name IN ({placeholders})",
                     names,
                 ).fetchall()
             finally:
                 conn.close()
 
+            oldest = min((row["enriched_at"] for row in rows if row["enriched_at"]), default=None)
             legality_map = {}
             for row in rows:
                 try:
@@ -1363,6 +1382,7 @@ class DeckAnalyzerTab(QWidget):
                 "main_count": main_count,
                 "side_count": side_count,
                 "fmt": fmt,
+                "oldest": oldest,
             }
 
         w = DataLoadWorker(_do, {"main": main, "side": side, "fmt": fmt})
@@ -1380,14 +1400,18 @@ class DeckAnalyzerTab(QWidget):
         main_count = result["main_count"]
         side_count = result["side_count"]
         fmt        = result["fmt"]
+        age        = legality_age_note(result.get("oldest"))
+        self._legality_summary.setWordWrap(True)
 
         if not issues:
+            # Old card data cannot confirm "legal": say what was checked, in amber.
             self._legality_summary.setStyleSheet(
-                "color: #3cb44b; font-size: 11px; font-weight: bold;"
+                f"color: {'#d9a441' if age else '#3cb44b'}; font-size: 11px; font-weight: bold;"
             )
             self._legality_summary.setText(
-                f"\u2713 Legal \u2014 {main_count} main / {side_count} side, "
-                f"no issues found for {fmt}."
+                (f"No issues found for {fmt} \u2014 {main_count} main / {side_count} side. {age}" if age else
+                 f"\u2713 Legal \u2014 {main_count} main / {side_count} side, "
+                 f"no issues found for {fmt}.")
             )
             self._legality_table.setVisible(False)
             return
@@ -1399,6 +1423,7 @@ class DeckAnalyzerTab(QWidget):
         self._legality_summary.setText(
             f"\u2717 {n} issue{'s' if n != 1 else ''} found \u2014 "
             f"review before submitting your decklist."
+            + (f" {age} A card from a recent set can be listed here wrongly." if age else "")
         )
 
         self._legality_table.setRowCount(n)
