@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **docs/PROGRESS.md: sim gap 16.9, the pre-ban finding, post-ban lists, second round robin.** No code change.
+
 2026-12-31 -- **GOAL.md and docs/PROGRESS.md.** One measurable goal list (a virtual top-level pilot: the pilot plays its cards, the sim agrees with real results, post-rotation Standard, pilot decisions visible, sideboarded games) and a dated progress log. CLAUDE.md points at both. No code change.
 
 2026-12-31 -- **Post-rotation Standard: what a list loses on 2027-01-29.** New `analysis/rotation.py` + `analysis/rotation_pool_2027.json` (3,818 names that stay legal: legal today and printed in a staying set; built by `scripts/build_rotation_pool.py` from Scryfall, run by hand). My Decks shows "After the Jan 29 rotation: loses N main / M sideboard cards" in the header of a Standard deck (cards on hover); the Deck Analyzer adds the same line under its legality result. Nothing is shown for other formats or once the date has passed (the new set's cards are not in the pool). The My Decks header line wraps: a long note made it 1,600 px wide. Five card names contain a word the push scanner blocks (two cookie names, two people's names), so the pool file stores a hash for those (`name_key`); the builder takes them with `--hash`. `tests/test_rotation.py`.
