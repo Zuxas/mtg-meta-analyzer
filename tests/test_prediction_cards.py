@@ -18,7 +18,7 @@ def test_pending_text_says_when_a_week_can_be_scored():
     from gui.tabs.predictions import pending_text
     assert pending_text("2026-12-28", date(2026, 12, 30)) == "week ends Jan 3"
     assert pending_text("2026-12-28", date(2027, 1, 3)) == "week ends Jan 3"      # Sunday: still running
-    assert pending_text("2026-12-28", date(2027, 1, 4)) == "week over: press Validate"
+    assert pending_text("2026-12-28", date(2027, 1, 4)) == "week over: scored at the next daily run"
     assert pending_text("2026-12-28T00:00:00", date(2026, 12, 30)) == "week ends Jan 3"
     assert pending_text(None, date(2027, 1, 4)) == pending_text("soon", date(2027, 1, 4)) == "not yet scored"
 
@@ -47,7 +47,7 @@ def test_table_uses_the_plain_call_words(monkeypatch):
         {"archetype": "C", "prediction_type": "odd", "target_week": None, "correct": 0}])
     cell = lambda r, c: tab._table.item(r, c).text()
     assert [cell(r, 1) for r in range(3)] == ["Stays top 5", "Share rises", "odd"]
-    assert cell(0, 5) == "week over: press Validate" and "correct" in cell(1, 5) and "wrong" in cell(2, 5)
+    assert cell(0, 5) == "week over: scored at the next daily run" and "correct" in cell(1, 5) and "wrong" in cell(2, 5)
     assert "top_meta" not in tab._table.horizontalHeaderItem(1).toolTip()
     assert tab._status.text() == "Newest predictions: made 1999-12-27 for the week of 2000-01-03."
 

@@ -70,6 +70,8 @@ def plan(con, legal: dict):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--commit", action="store_true")
+    ap.add_argument("--no-backup", action="store_true",
+                    help="for the weekly job: legalities can always be rebuilt from the bulk file")
     ap.add_argument("--db", default=None)
     ap.add_argument("--bulk", default=None)
     a = ap.parse_args(argv)
@@ -92,11 +94,12 @@ def main(argv=None):
     print(f"bulk file dated {age}: {len(changes)} of the stored cards" + ("" if a.commit else " would change"))
     if not a.commit or not changes:
         return 0
-    dst = Path(a.db).with_name(f"{Path(a.db).stem}.pre_legalities_{time.strftime('%Y%m%d_%H%M%S')}.db")
-    bak = sqlite3.connect(dst)
-    con.backup(bak)
-    bak.close()
-    print(f"backup: {dst.name}")
+    if not a.no_backup:
+        dst = Path(a.db).with_name(f"{Path(a.db).stem}.pre_legalities_{time.strftime('%Y%m%d_%H%M%S')}.db")
+        bak = sqlite3.connect(dst)
+        con.backup(bak)
+        bak.close()
+        print(f"backup: {dst.name}")
     now = datetime.now().isoformat()
     with con:
         con.executemany("UPDATE card_data SET legalities=?, enriched_at=? WHERE name=?",
