@@ -1637,6 +1637,9 @@ def _build_prep_html(pkg: dict) -> str:
                             f'<span class="out">{_cards(d_out, "-")}</span>')
             if not sb_text:
                 sb_text = '<span class="notes">plan saved (no cards)</span>'
+            if sp.get("opp_build"):
+                from html import escape
+                sb_text = f'<span class="notes">for: {escape(sp["opp_build"])}</span><br>' + sb_text
         elif not has_deck:
             sb_text = '<span class="notes">no deck selected</span>'
             row_cls = ""

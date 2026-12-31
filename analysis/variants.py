@@ -69,6 +69,20 @@ def distinguishing_cards(members, others, top: int = 5, min_gap: float = 1.0) ->
     return sorted(rows, key=lambda r: (-abs(r[1] - r[2]), r[0]))[:top]
 
 
+def build_names(lists, radius: float = 5) -> list:
+    """What to call each current build of a deck, biggest first: the two maindeck cards it
+    plays most above the other builds ("Mind Stone + Chalice"). [] when the lists form
+    fewer than two builds -- then there is nothing to tell apart."""
+    vs = group_variants(lists, radius=radius)["variants"]
+    out = []
+    for v in vs if len(vs) > 1 else []:
+        others = [m for w in vs if w is not v for m in w["members"]]
+        cards = [c for c, a, b in distinguishing_cards(v["members"], others, top=12) if a > b][:2]
+        if cards:
+            out.append(" + ".join(cards))
+    return out
+
+
 def archetype_lists(con, format_name: str, archetype: str, since, until=None) -> list:
     """Every list of `archetype` dated `since` (a date) or later (and up to `until`),
     with its cards:

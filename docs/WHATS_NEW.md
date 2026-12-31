@@ -9,6 +9,10 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - New line above the table: your win rate in game 1 against games 2 and 3, for the matches listed. Pick a deck to see where your sideboarding helps and where it costs you.
 - Fixed: changing the filter, editing a match or syncing could freeze the app for most of a minute with a long log. It is instant now.
 
+**Sideboard plans**
+- A plan can say which version of the opposing deck it is for: My Decks > Sideboard Plans > Edit Plan > "Their build". It offers the versions in recent tournament lists (Eldrazi Tron has two right now), or type your own words. Your saved plans are unchanged.
+- The IN and OUT columns line up again when one side has fewer different cards.
+
 **Event Optimizer**
 - "Games 2-3 (est.)" now fills in for every matchup where your loaded deck has a finished sideboard plan. It is an estimate from recorded results and the difficulty you gave the plan; hover it for how it is worked out.
 
