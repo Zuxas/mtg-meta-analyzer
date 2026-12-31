@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **docs/PROGRESS.md: sim gap 13.4, the fetch-land and Chalice faults, kill turns per pilot.** No code change.
+
 2026-12-31 -- **docs/PROGRESS.md: sim gap 12.2 and the shared pilot faults behind it.** No code change.
 
 2026-12-31 -- **docs/PROGRESS.md: sim gap 16.9, the pre-ban finding, post-ban lists, second round robin.** No code change.
