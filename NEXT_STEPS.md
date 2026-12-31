@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Community data (17) shipped 2026-12-31** as card_matches.db. Later: the daily melee job stores no decklists, so new events still use typed names (naming them by cards needs the lists: ask before adding melee volume); re-run the import if the collection updates; ratings / conversion could read the same file.
+
 **Paper default field (7) shipped 2026-12-31.** (6) 'why I lost' shipped the same day. Table speed sweep, Event Hub calendar and broken styles shipped the same day. (9) games 2-3 estimate shipped. Worth building on: the owner's games 2-3 run 8 points under game 1 (LIVE, 388 complete matches); per-opponent split once decks are linked. (5) shipped: plans name the opposing build, (17) community match data.
 
 **Forge calibration (2026-12-30): not usable as match data yet** (mean miss 19 points with the stronger AI, 29 with the default, four Modern pairs only; see docs/reports). Do NOT blend it. To raise it: (a) run the calibration on pairs with no dead cards on either side; (b) give the AI logic for the few dead cards that matter (Forge reads custom card scripts from its user folder). TopDeck.gg: too few matches with decks to matter now; an import needs a visible credit and link to TopDeck.gg.
