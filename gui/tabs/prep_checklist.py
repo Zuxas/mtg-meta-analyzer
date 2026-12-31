@@ -426,9 +426,10 @@ class PrepChecklistTab(QWidget):
                 self._size_text = ""
             try:        # mostly pre-ban results must not set the practice order
                 from analysis.tournament import ban_evidence, mostly_pre_ban
-                pre_ban = mostly_pre_ban(ban_evidence(archetype, fmt))
+                self._ban_ev = (ban_evidence(archetype, fmt), archetype, fmt)
+                pre_ban = mostly_pre_ban(self._ban_ev[0])
             except Exception:
-                pre_ban = False
+                pre_ban, self._ban_ev = False, None
             # Real results first, the scraped MTGDecks table where there are none.
             # The lookup below is lower-case; the raw tables are not, so before
             # 2026-12-29 this column never found a single number.
@@ -902,12 +903,12 @@ class PrepChecklistTab(QWidget):
         from analysis.tournament import field_line
         shape = (rows[0].get("shape") or ("", "")) if rows else ("", "")
         fl = field_line(rows[0].get("scope"), rows[0].get("venue") or {}, shape[0]) if rows else ""
+        fl_short = fl.split(". ")[0].rstrip(".") + "." if fl else ""
         if rows and rows[0].get("seats"):     # get_meta_standings fell back to the matches table
             from analysis.tournament import SEATS_NOTE
-            fl = SEATS_NOTE
+            fl = fl_short = SEATS_NOTE
         elif rows and rows[0].get("paper_first") and getattr(self, "_size_text", ""):
             fl += "\n" + self._size_text
-        self._ban_lbl.setToolTip(shape[1])
         above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, mirror_line(rows),
                                       common_reasons_text(rows), next_to_test(rows, top5)) if t)
         # nothing row-specific to say in any row: the column is dead width
@@ -919,7 +920,14 @@ class PrepChecklistTab(QWidget):
         # "Since ban" has nothing to show when the newest ban is old (Standard): a blank column
         self._table.setColumnHidden(7, bool(rows) and not any(
             (self._table.item(i, 7).text() if self._table.item(i, 7) else "") for i in range(len(rows))))
-        self._ban_lbl.setText(above)
+        # On screen: one short line each for what decides something. The full wording (five
+        # long lines nobody read) is the hover text and what Export summary writes.
+        short = "\n".join(t for t in (ban_short(getattr(self, "_ban_ev", None)), fl_short, mirror_line(rows),
+                                      common_reasons_text(rows), next_to_test(rows, top5)) if t)
+        self._ban_lbl.setText(short or above)
+        from html import escape
+        self._ban_lbl.setToolTip("<qt>" + "<br><br>".join(escape(t) for t in (above + "\n" + shape[1]).splitlines() if t)
+                                 + "</qt>")
         self._rows, self._above = rows, above       # what Export summary writes
         self._ban_lbl.setVisible(bool(above))
         self._summary_lbl.setText(
@@ -1018,13 +1026,24 @@ class PrepChecklistTab(QWidget):
         self._plan_view.setHtml(self._back_link() + self._session_head(opp) + html + their_list)
 
 
+def ban_short(stored) -> str:
+    """The ban line cut to what it changes: how much of the matchup numbers is current.
+    `stored` = (ban_evidence(), archetype, format) or None. "" when most matches are current."""
+    from analysis.tournament import mostly_pre_ban
+    ev, arch, fmt = stored or (None, "", "")
+    if not ev or not mostly_pre_ban(ev):
+        return ""
+    return (f"{fmt.capitalize()} ban {ev['date']}: {ev['since']:,} of {arch}'s {ev['total']:,} recorded "
+            "matches are since then, so the matchup numbers below are mostly pre-ban.")
+
+
 def mirror_line(rows) -> str:
     """The mirror is not a row of the table: one line with its share, plan and record."""
     m = (rows[0].get("mirror") if rows else None) or None
     if not m:
         return ""
     w, l = m["record"]
-    return (f"Mirror ({m['name']}): {m['share']:.1%} of the field, not listed below. "
+    return (f"Mirror ({m['name']}): {m['share']:.1%} of the field, not a row below. "
             f"Sideboard plan: {m['plan']}. Your record in it: {f'{w}-{l}' if w + l else 'no matches'}.")
 
 

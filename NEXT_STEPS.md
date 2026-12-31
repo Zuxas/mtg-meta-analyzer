@@ -6,6 +6,10 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 
 Standard: 22 recorded matches since 2026-11-30. The melee job is healthy and finds nothing newer; MTG_decklistcache stops at 2026-11-29 (re-run `scripts/import_decklistcache.py` when it moves).
 
+## Write actions checked (12/31)
+
+Done, read-only on live data or with the database calls replaced: match edit, deck Edit + OK (13 decks and their plans read back unchanged), plan Edit + OK, Import JSON, Share. Not yet: copy sideboard plans between decks, the orphan resolver (do not run on live data without the owner's yes), bookmark delete (no confirm prompt), puzzle save, the replay viewer window.
+
 ## Screens viewed as pictures (12/31)
 
 Done: Dashboard, Event Hub, Event Optimizer, Match Log, My Decks > Sideboard Plans, Prep Checklist, Scout, Breaker Math, Gauntlet, Hypotheses, Simulate, Charts, Matchup Data, Ladder, Predictions, Calibration, Search, My Decks, Guides, Puzzles > Solve. Analyze and the deck window too. Puzzles > Inbox, Search > My Deck vs Field and Match Log at 1300 px too. Settings: labels only (never picture its fields).
