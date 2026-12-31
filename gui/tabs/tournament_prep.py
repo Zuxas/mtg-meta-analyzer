@@ -147,6 +147,7 @@ class TournamentPrepTab(QWidget):
         inner.addTab(self._hypotheses,     "HYPOTHESES")   # must stay last (Basic/Pro)
         layout.addWidget(inner)
         self._inner = inner
+        self._rcq.open_checklist.connect(self._open_checklist)
         # HYPOTHESES is Pro-only; MainWindow toggles it via the same
         # add/removeTab pattern the Ask-Claude tab uses (widget stays alive).
         self._hypotheses_added = True
@@ -161,6 +162,11 @@ class TournamentPrepTab(QWidget):
                 "padding: 4px 8px 0 8px; background: transparent; border: none;"
             )
             hub_lay.insertWidget(0, hub_sub)
+
+    def _open_checklist(self, archetype: str, fmt: str):
+        """Event Optimizer -> Prep Checklist for the same archetype and format."""
+        if self._prep_checklist.open_for(archetype, fmt):
+            self._inner.setCurrentWidget(self._prep_checklist)
 
     def set_hypotheses_visible(self, visible: bool):
         """Add/remove the HYPOTHESES sub-tab (Basic/Pro progressive

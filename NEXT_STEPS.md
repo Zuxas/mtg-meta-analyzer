@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 123 (shipped):** Event Optimizer button 'Open in Prep Checklist' (`open_checklist` signal, `open_for`, `saved_deck_index`). The reverse link (checklist -> optimizer with the same archetype) and remembering the last no-saved-deck archetype across restarts are not built.
+
 **Pass 122 (shipped):** Prep Checklist without a saved deck (`pseudo_deck`, `open_archetype`). Next steps here: a button in the Event Optimizer that opens the checklist for its current archetype (the Tournament Prep wrapper holds both tabs); remember the last typed archetype in UI state; the archetype box could complete from the format's current archetypes.
 
 **Pass 121 (shipped):** prep package prints a current list of the archetype when no saved deck matches; note under the optimizer table for the dash Plan column. Not built: a button 'save this list to My Decks' (writes saved_decks: the owner's data, his click on Add Deck / Import instead); the Prep Checklist still needs a saved deck to open at all -- an 'archetype without a saved deck' mode would be the next step if he keeps prepping decks he has not saved.

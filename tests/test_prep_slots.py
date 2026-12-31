@@ -150,3 +150,23 @@ def test_checklist_opens_for_an_archetype_without_a_saved_deck(tab, monkeypatch)
     text = tab._plan_view.toPlainText()
     assert "No sideboard plan for Azorius Momo" in text and "THEIR LIST" in text
     assert "save your 75 in My Decks first" in text
+
+
+def test_open_for_prefers_the_saved_deck(tab, monkeypatch):
+    import gui.tabs.prep_checklist as P
+    decks = [{"id": 1, "name": "A", "archetype": "Boros Energy", "format": "modern"},
+             {"id": 2, "name": "B", "archetype": "Esper Blink", "format": "modern"},
+             {"id": 3, "name": "C", "archetype": "Esper Blink", "format": "legacy"}]
+    assert P.saved_deck_index(decks, "esper blink", "Modern") == 1
+    assert P.saved_deck_index(decks, "Esper Blink", "standard") is None
+    assert P.saved_deck_index(decks, "", "modern") is None and P.saved_deck_index([], "X", "modern") is None
+
+    monkeypatch.setattr(tab, "_refresh_checklist", lambda: None)
+    tab._decks = decks
+    tab._deck_combo.blockSignals(True); tab._deck_combo.clear()
+    tab._deck_combo.addItems(["-- pick a saved deck --", "A  [modern]", "B  [modern]", "C  [legacy]"])
+    tab._deck_combo.blockSignals(False)
+    assert tab.open_for("Esper Blink", "modern") == "B  [modern]" and tab._current_deck["id"] == 2
+    text = tab.open_for("Mono Green Landfall", "standard")
+    assert "(no saved deck)" in text and tab._current_deck["id"] is None
+    assert tab.open_for("", "standard") == ""

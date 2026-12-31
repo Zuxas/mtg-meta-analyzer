@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QFrame,
     QCheckBox, QGroupBox, QScrollArea,
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 
 from gui.worker_threads import DataLoadWorker
@@ -82,6 +82,7 @@ def _skip_if_widgets_deleted(fn):
 # ---------------------------------------------------------------------------
 
 class EventWidget(QWidget):
+    open_checklist = pyqtSignal(str, str)   # (archetype, format): show it in the Prep Checklist
     def __init__(self, parent=None):
         super().__init__(parent)
         self._workers = []
@@ -247,6 +248,13 @@ class EventWidget(QWidget):
         self._prep_btn.setToolTip("Printable HTML: your 75 + field analysis + SB plans + gap warnings")
         self._prep_btn.clicked.connect(self._generate_prep_package)
         lv.addWidget(self._prep_btn)
+
+        self._checklist_btn = QPushButton("Open in Prep Checklist")
+        self._checklist_btn.setStyleSheet(theme.btn_secondary())
+        self._checklist_btn.setToolTip("Show this archetype in the Prep Checklist: your saved deck of it if there is\n"
+                                       "one, else the archetype without a saved deck (no plans).")
+        self._checklist_btn.clicked.connect(self._emit_open_checklist)
+        lv.addWidget(self._checklist_btn)
 
         self._gauntlet_btn = QPushButton(btn_icon("export"), "Export Gauntlet CSV")
         self._gauntlet_btn.setStyleSheet(theme.btn_secondary())
@@ -740,6 +748,13 @@ class EventWidget(QWidget):
         w.finished.connect(w.deleteLater)
         w.start()
         self._workers.append(w)
+
+    def _emit_open_checklist(self):
+        archetype = self._my_arch.currentText().strip()
+        if not archetype:
+            self._status.setText("Enter your archetype first.")
+            return
+        self.open_checklist.emit(archetype, self._fmt.currentText())
 
     def _generate_prep_package(self):
         """Generate a full printable prep package HTML."""
