@@ -13,6 +13,9 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Event Optimizer has an **Open in Prep Checklist** button, and the checklist has **Open in Event Optimizer**. Both carry the deck across.
 - The Prep Checklist works for a deck you have not saved: type the archetype, pick the format, press Open. It remembers the last one you typed.
 
+**Deck Analyzer**
+- The legality check no longer shows a green "Legal" when the card data behind it is old. It says how far back the data goes and tells you to check the official banned list. Reason: the app's stored legality is out of date for recent sets and recent bans (it flagged a legal Standard list and would pass a banned Modern card). The real fix, refreshing that data, is waiting on a yes.
+
 **Simulate (Pro mode)**
 - A simulated matchup now shows its margin: 53% from 200 games reads "+-6.9 pts", because a second run can land anywhere in that range.
 - "Sim vs meta" no longer says the sim is wrong on a small gap or a handful of real matches. It says "too few to judge" or "inside the noise" when that is the truth.
