@@ -253,7 +253,7 @@ class EventFinderTab(QWidget):
         frame = QFrame()
         frame.setStyleSheet(
             f"QFrame {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; "
-            "border-radius: 4px; }}"
+            "border-radius: 4px; }"
         )
         row = QHBoxLayout(frame)
         row.setContentsMargins(theme.SPACE_MD, theme.SPACE_SM,
@@ -315,7 +315,7 @@ class EventFinderTab(QWidget):
         self._btn.setFixedWidth(110)
         self._btn.setStyleSheet(
             f"QPushButton {{ background: {theme.ACCENT}; color: #111; font-weight: 600; "
-            "font-size: 12px; border-radius: 4px; padding: 6px 12px; border: none; }}"
+            "font-size: 12px; border-radius: 4px; padding: 6px 12px; border: none; }"
             f"QPushButton:hover {{ background: {theme.ACCENT_LT}; }}"
             f"QPushButton:disabled {{ background: {theme.BORDER}; color: {theme.TEXT_OFF}; }}"
         )
@@ -358,12 +358,12 @@ class EventFinderTab(QWidget):
         tbl.setStyleSheet(
             f"QTableWidget {{ background: {theme.BG}; color: {theme.TEXT}; "
             f"gridline-color: {theme.BORDER_LO}; border: 1px solid {theme.BORDER}; "
-            "border-radius: 4px; font-size: 12px; }}"
+            "border-radius: 4px; font-size: 12px; }"
             f"QTableWidget::item:alternate {{ background: #161822; }}"
             f"QTableWidget::item:selected {{ background: {theme.ACCENT_DK}; color: #fff; }}"
             f"QHeaderView::section {{ background: {theme.SURFACE}; color: {theme.TEXT_DIM}; "
             f"border: none; border-bottom: 1px solid {theme.BORDER}; "
-            "padding: 4px 8px; font-size: 11px; font-weight: 600; }}"
+            "padding: 4px 8px; font-size: 11px; font-weight: 600; }"
         )
 
         tbl.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -426,6 +426,7 @@ class EventFinderTab(QWidget):
         from PyQt6.QtGui import QColor
 
         self._table.setSortingEnabled(False)
+        self._table.setRowCount(0)      # refilling in place is slow
         self._table.setRowCount(len(events))
 
         # Soft navy tint for RCQ rows -- keeps the dark theme readable.
@@ -562,7 +563,7 @@ class EventFinderTab(QWidget):
         return (
             f"QLineEdit {{ background: {theme.BG}; color: {theme.TEXT}; "
             f"border: 1px solid {theme.BORDER}; border-radius: 3px; "
-            "padding: 4px 8px; font-size: 12px; }}"
+            "padding: 4px 8px; font-size: 12px; }"
             f"QLineEdit:focus {{ border-color: {theme.ACCENT}; }}"
         )
 
@@ -571,7 +572,7 @@ class EventFinderTab(QWidget):
         return (
             f"QComboBox {{ background: {theme.BG}; color: {theme.TEXT}; "
             f"border: 1px solid {theme.BORDER}; border-radius: 3px; "
-            "padding: 4px 8px; font-size: 12px; }}"
+            "padding: 4px 8px; font-size: 12px; }"
             f"QComboBox:focus {{ border-color: {theme.ACCENT}; }}"
             f"QComboBox QAbstractItemView {{ background: {theme.SURFACE}; "
             f"color: {theme.TEXT}; selection-background-color: {theme.ACCENT_DK}; }}"

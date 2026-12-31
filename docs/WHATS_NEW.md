@@ -8,6 +8,12 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Say why you lost: click "add" in the new last column of a loss and pick a reason, or type your own line. The line above the table adds them up for the matches you are looking at; hover it for the split by opponent.
 - Fixed: changing the filter, editing a match or syncing could freeze the app for most of a minute with a long log. It is instant now.
 
+**Event Hub**
+- Fixed: the calendar showed every Sunday, and its events, one week too early.
+- The RCQ count above the calendar is for the month shown, not every month.
+- Buttons and the Competitive REL bar now look the way they were meant to; their styling was being ignored.
+- Long tables (Deck Search, event lists, Ladder) refresh without a pause.
+
 **The field you prepare for is paper**
 - The Gauntlet and EV vs Field now start from paper lists since the last ban, like the Prep Checklist, because an RC is a paper event. Both say which field they used and how many lists it rests on.
 - With under 300 paper lists (Standard and Pioneer right now) they use every event of the last 14 days and say so.

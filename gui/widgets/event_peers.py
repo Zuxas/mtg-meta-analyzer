@@ -115,6 +115,7 @@ class EventPeersDialog(QDialog):
 
     def _populate(self, decks: list):
         self._table.setSortingEnabled(False)
+        self._table.setRowCount(0)      # refilling in place is slow
         self._table.setRowCount(len(decks))
 
         for ri, d in enumerate(decks):

@@ -1555,6 +1555,7 @@ class DashboardTab(QWidget):
             tbl, bool(ranked),
             override=_BELOW_THRESHOLD_TEXT if standings else None,
         )
+        tbl.setRowCount(0)      # refilling in place is slow
         tbl.setRowCount(len(ranked))
         any_sig = False
         for ri, s in enumerate(ranked):
@@ -1893,6 +1894,7 @@ class DashboardTab(QWidget):
         prior_total     = sum(p.get("appearances", 0) for p in prior_map.values()) or 1 \
                           if prior_map else 1
         _apply_empty_state(tbl, bool(ranked))
+        tbl.setRowCount(0)      # refilling in place is slow
         tbl.setRowCount(len(ranked))
         for ri, s in enumerate(ranked):
             ident = _color_identity(s["archetype"])
@@ -1973,6 +1975,7 @@ class DashboardTab(QWidget):
         tbl = self._recent_tbl
         tbl.setSortingEnabled(False)
         _apply_empty_state(tbl, bool(recent))
+        tbl.setRowCount(0)      # refilling in place is slow
         tbl.setRowCount(len(recent))
         for ri, r in enumerate(recent):
             pl  = r["placement"]

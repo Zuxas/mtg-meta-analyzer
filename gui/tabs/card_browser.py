@@ -822,6 +822,7 @@ class CardBrowserTab(QWidget):
         self._search_btn.setEnabled(True)
         self._table.horizontalHeaderItem(5).setText("Set")
         self._table.setSortingEnabled(False)
+        self._table.setRowCount(0)      # refilling in place is slow
         self._table.setRowCount(len(cards))
 
         for row, card in enumerate(cards):

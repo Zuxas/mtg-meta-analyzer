@@ -185,6 +185,7 @@ class GauntletTab(QWidget):
         self._g = g
         self._filling = True
         try:
+            self._table.setRowCount(0)      # refilling in place is slow
             self._table.setRowCount(len(g["entries"]))
             for r, e in enumerate(g["entries"]):
                 chk = QTableWidgetItem()

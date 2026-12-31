@@ -222,6 +222,7 @@ class ScoutTab(QWidget):
         )
 
         # Pilot summary
+        self._pilot_tbl.setRowCount(0)      # refilling in place is slow
         self._pilot_tbl.setRowCount(len(pilots))
         for ri, v in enumerate(pilots):
             self._pilot_tbl.setItem(ri, 0, QTableWidgetItem(v["player"]))
@@ -243,6 +244,7 @@ class ScoutTab(QWidget):
             self._pilot_tbl.setItem(ri, 4, h_item)
 
         # Finisher table
+        self._fin_tbl.setRowCount(0)      # refilling in place is slow
         self._fin_tbl.setRowCount(len(rows))
         for ri, r in enumerate(rows):
             self._fin_tbl.setItem(ri, 0, QTableWidgetItem(r["player"]))
