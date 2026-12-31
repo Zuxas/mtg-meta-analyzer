@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Forge vs the field shipped 2026-12-31.** Seen while looking at screens: about 25 old MTGDecks events (January-May 2026, paper, 'League' / 'Challenge' in the name) are typed mtgo_*; none in a current window, so left as they are.
+
 **Community data (17) shipped 2026-12-31** as card_matches.db. Later: the daily melee job stores no decklists, so new events still use typed names (naming them by cards needs the lists: ask before adding melee volume); re-run the import if the collection updates; ratings / conversion could read the same file.
 
 **Paper default field (7) shipped 2026-12-31.** (6) 'why I lost' shipped the same day. Table speed sweep, Event Hub calendar and broken styles shipped the same day. (9) games 2-3 estimate shipped. Worth building on: the owner's games 2-3 run 8 points under game 1 (LIVE, 388 complete matches); per-opponent split once decks are linked. (5) shipped: plans name the opposing build, (17) community match data.
