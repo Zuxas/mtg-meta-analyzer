@@ -189,7 +189,7 @@ def test_headers_never_clip_mid_glyph(app):
 
         for col in range(1, tbl.columnCount()):
             full = _ARCHETYPES[col - 1]
-            disp = tbl.horizontalHeaderItem(col).text()
+            disp = tbl.horizontalHeaderItem(col).text().replace("\n", " ")
             if disp == full:
                 continue
             parts = disp.split("…")
@@ -227,7 +227,7 @@ def test_header_text_never_exceeds_its_own_column_width(app):
 
             for col in range(1, tbl.columnCount()):
                 text = tbl.horizontalHeaderItem(col).text()
-                advance = fm.horizontalAdvance(text)
+                advance = max(fm.horizontalAdvance(t) for t in text.split("\n"))   # widest line
                 col_w = tbl.columnWidth(col)
                 assert advance <= col_w, (
                     f"width={width} col={col} {text!r}: advance {advance}px "
