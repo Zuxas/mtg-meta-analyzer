@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 4: Event Optimizer.** The four action buttons and the status row are pinned under the scrolling inputs (at 900 px high one was cut and one was off screen). The 36 px grade placeholder is hidden when no letter is given, so the "Not graded" lines start at the left edge.
+
 2026-12-31 -- **Visual pass 3: Matchup Data, Match Log, Match History filter.** My Decks > Match History opened on "Ranked (any)" and told a paper-only deck "No matches in this filter"; it now switches to "All matches" when the deck has no ranked ones. Matchup grid rows stretch to fill the pane (26 to 44 px). Match Log: button row one height and style; the matchup-spread card gets 640 of the right column (it was cut mid-row above a one-line idle panel).
 
 2026-12-31 -- **Visual pass 2: My Decks.** Decklist tab: the list was one 60-row strip with two thirds of the pane empty; now three columns (creatures + spells | lands | sideboard) at 12 px, so a 75 shows without scrolling; the mana curve is capped at 460 px instead of stretched across the pane (`DecklistPane`). The three button rows are one height (28) and the bare buttons (Edit, Export, Export Guide, Share JSON) get the secondary style.
