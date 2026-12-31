@@ -304,7 +304,8 @@ class EventWidget(QWidget):
 
         # Matchup breakdown table
         rv.addWidget(QLabel("Matchup breakdown:"))
-        self._table = QTableWidget(0, 9)
+        from gui.widgets.table_helpers import keep_colors
+        self._table = keep_colors(QTableWidget(0, 9))
         self._table.setHorizontalHeaderLabels(
             ["Archetype", "Count", "Encounter %", "Match WR", "With SB (est.)", "Exp. Rds", "Guides", "Verdict", "Plan"]
         )

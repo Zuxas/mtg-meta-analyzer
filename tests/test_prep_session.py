@@ -51,3 +51,9 @@ def test_a_started_plan_is_not_called_no_plan():
     assert _readiness(_opp("Izzet Affinity", 0.098))[1].startswith("No SB plan")
     assert _readiness(_opp("X", 0.02, draft=True))[1].startswith("Sideboard plan unfinished, but only")
     assert row_status(_opp("X", 0.02, draft=True), {"x"})[1].startswith("Sideboard plan unfinished. Only")
+
+
+def test_draft_reason_says_finish():
+    from gui.tabs.prep_checklist import _readiness
+    assert _readiness(_opp("X", 0.10, draft=True))[1].endswith("High priority to finish it.")
+    assert _readiness(_opp("X", 0.10))[1].endswith("High priority to build one.")

@@ -4,8 +4,50 @@ Shared table helpers — sort-aware items and table factory.
 Consolidates _NumItem, _DateSortItem, _SortItem from multiple tabs.
 """
 
-from PyQt6.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView
+from PyQt6.QtWidgets import QTableWidget, QTableWidgetItem, QHeaderView, QStyledItemDelegate, QStyle
+from PyQt6.QtGui import QBrush, QColor, QPalette
 from PyQt6.QtCore import Qt
+
+# gui/theme.py tints a selected cell twice: the view's selection-background-color, then the
+# `::item:selected` rule (rgba(94, 181, 207, 0.15) each). A cell drawn as unselected gets only the
+# first, so KeepColorDelegate paints the second itself -- measured from a render, the cells match.
+SELECTION_TINT = (94, 181, 207, 38)
+DIM_LIGHTNESS = 120     # a text colour darker than this is lightened on a selected row
+
+
+class KeepColorDelegate(QStyledItemDelegate):
+    """A selected cell keeps its own text colour.
+
+    The theme's `selection-color` paints every selected cell in one colour, and a
+    stylesheet wins over the palette, so a red GAP or a dimmed "too few" lost its
+    meaning the moment its row was clicked. For a cell that HAS a foreground this
+    delegate draws it as unselected on the selection tint; cells without one are
+    left to the theme."""
+
+    @staticmethod
+    def keeps(option, index) -> bool:
+        return bool(option.state & QStyle.StateFlag.State_Selected) and \
+            index.data(Qt.ItemDataRole.ForegroundRole) is not None
+
+    def paint(self, painter, option, index):
+        if self.keeps(option, index):
+            painter.fillRect(option.rect, QColor(*SELECTION_TINT))
+        super().paint(painter, option, index)
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if self.keeps(option, index):
+            option.state &= ~QStyle.StateFlag.State_Selected
+            # the dimmest greys ("LOW PRIO", a dash) vanish on the lighter selected row
+            c = QColor(index.data(Qt.ItemDataRole.ForegroundRole))
+            if c.lightness() < DIM_LIGHTNESS:
+                option.palette.setBrush(QPalette.ColorRole.Text, QBrush(c.lighter(170)))
+
+
+def keep_colors(table):
+    """Install KeepColorDelegate on a table; returns the table."""
+    table.setItemDelegate(KeepColorDelegate(table))
+    return table
 
 
 # ── Custom sort role ──────────────────────────────────────────────────────

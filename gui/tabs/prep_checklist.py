@@ -138,7 +138,8 @@ class PrepChecklistTab(QWidget):
 
         # "What should I register?" -- every saved deck of this format against
         # the field of the last 14 days, best first. Click a row to prep that deck.
-        self._reg = QTableWidget(0, 5)
+        from gui.widgets.table_helpers import keep_colors
+        self._reg = keep_colors(QTableWidget(0, 5))
         self._reg.setHorizontalHeaderLabels(
             ["Your decks vs this field", "Win rate vs field", "Field with data", "Worst common matchup", "Your record with it"])
         self._reg.horizontalHeaderItem(1).setToolTip(
@@ -171,7 +172,7 @@ class PrepChecklistTab(QWidget):
         # Splitter: matchup table on left, SB plan detail on right
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
-        self._table = QTableWidget(0, 8)
+        self._table = keep_colors(QTableWidget(0, 8))
         self._table.setHorizontalHeaderLabels([
             "Archetype", "Meta %", "Matchup WR", "Your WR", "SB Plan", "Ready", "Why this high",
             "Since ban"
@@ -1648,7 +1649,7 @@ def _readiness(r: dict) -> tuple:
     lead = "Sideboard plan unfinished" if r.get("draft") else "No SB plan"
     if meta_share >= 0.05:
         return "GAP", (f"{lead} — {round(meta_share * 100, 1)}% of the "
-                       f"field. High priority to build one.")
+                       f"field. High priority to {'finish it' if r.get('draft') else 'build one'}.")
     return "LOW PRIO", (f"{lead}, but only {round(meta_share * 100, 1)}% "
                         f"of the field. Low priority.")
 

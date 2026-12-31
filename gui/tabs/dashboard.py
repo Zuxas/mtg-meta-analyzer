@@ -637,6 +637,8 @@ class DashboardTab(QWidget):
         self._winrate_tbl, self._winrate_hdr = self._build_ranked_panel(
             top_layout, "WIN RATE THIS WEEK", ["", "Archetype", "Win%", "Change", "Rating", "Prep", "Status", "Tier", "Role", "Vs mine"],
             stretch=4)
+        from gui.widgets.table_helpers import keep_colors
+        keep_colors(self._winrate_tbl)      # a selected row keeps its greens, reds and dims
         self._winrate_tbl.horizontalHeader().moveSection(9, 3)      # right after Win%
         self._winrate_tbl.horizontalHeaderItem(3).setToolTip(
             "Change in WIN RATE against the period before this one, in points.")
