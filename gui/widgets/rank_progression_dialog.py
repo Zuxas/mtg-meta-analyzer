@@ -150,15 +150,15 @@ class RankProgressionDialog(QDialog):
             n = len(xs)
             first, last = rows[0], rows[-1]
             delta = ys[-1] - ys[0]
-            arrow = "+" if delta >= 0 else ""
+            # the season reset clears the counters: "-17--21 in the window"
+            w, l = last["wins"] - first["wins"], last["losses"] - first["losses"]
+            record = f"; {w}-{l} in between" if w >= 0 and l >= 0 else ""
             color_word = "climbed" if delta > 0 else "dropped" if delta < 0 else "held"
             self._status.setText(
                 f"<i style='color:#9aa3b8;'>{n} snapshots from "
                 f"<b>{first['class']} {first['level']}</b> -> "
                 f"<b>{last['class']} {last['level']}</b> "
-                f"({color_word} {arrow}{delta} pts; "
-                f"{last['wins']-first['wins']}-{last['losses']-first['losses']} "
-                f"in the window).</i>"
+                f"({color_word}{record}). A new season starts you lower.</i>"
             )
             ax.plot(xs, ys, "-o", color=theme.ACCENT, linewidth=2,
                     markersize=5, markerfacecolor=theme.ACCENT)
@@ -185,7 +185,7 @@ class RankProgressionDialog(QDialog):
         ax.set_ylabel("Rank", color=theme.TEXT_DIM)
         ax.grid(True, color=theme.BORDER, alpha=0.3)
         ax.set_title(
-            f"MTGA {fmt.title()} climb",
+            f"MTGA {fmt.title()} rank",
             color=theme.TEXT, fontsize=12,
         )
 

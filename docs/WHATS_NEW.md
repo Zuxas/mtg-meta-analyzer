@@ -10,6 +10,16 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - The Dashboard chart and the Charts tab no longer draw decks a ban removed. Meta Shift compares the time since the ban with the same number of days before it.
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
+**Editing a match**
+- Fixed: pressing Edit and OK on a match changed the opponent's deck to the most played deck of the format. If you have edited matches before, check their opponents.
+- Matches without a round (Arena ladder) can be edited, and swap notes on a new match are saved.
+- A new match starts with no opponent filled in.
+
+**Post-Event, Clusters and Test Hand**
+- Post-Event compares your results with recorded matches between the two decks. That column was always empty. Ladder days are listed separately.
+- Clusters show the current field. They mixed in decks from years back.
+- The 1000-hand study no longer lists Standard opponents for a Modern deck.
+
 **Match Log and Puzzles**
 - Match Log shows the opponent's deck in a smaller window. It was cut to three dots.
 - Puzzle inbox: Promote and Dismiss now act on the puzzle you selected. After sorting or filtering they could hit a different one. The list also no longer gives away the solution.

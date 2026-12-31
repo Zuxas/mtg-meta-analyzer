@@ -87,12 +87,15 @@ class _MatchDialog(QDialog):
 
         self._fmt = QComboBox()
         self._fmt.addItems(_FORMATS)
+        if match and match.get("format") and match["format"] not in _FORMATS:
+            self._fmt.addItem(match["format"])      # "limited": saving turned it into Standard
         self._fmt.setCurrentText(match.get("format", default_format) if match else default_format)
         form.addRow("Format:", self._fmt)
 
         self._round = QSpinBox()
-        self._round.setRange(1, 20)
-        self._round.setValue(match.get("round", default_round) if match else default_round)
+        self._round.setRange(0, 20)
+        self._round.setSpecialValueText("none")     # ladder matches have no round
+        self._round.setValue((match.get("round") or 0) if match else default_round)
         form.addRow("Round:", self._round)
 
         self._my_deck = QComboBox()
@@ -100,14 +103,16 @@ class _MatchDialog(QDialog):
         self._editing_deck_id = (match.get("my_deck_id") if match else None)
         self._repopulate_my_deck(self._fmt.currentText())
         self._fmt.currentTextChanged.connect(self._repopulate_my_deck)
+        if match:
+            self._my_deck.setEnabled(False)
+            self._my_deck.setToolTip("Not changed here. Use Resolve\u2026 on the Match Log to give a match a deck.")
         form.addRow("My Deck:", self._my_deck)
 
         self._opp_deck = QComboBox()
         self._opp_deck.setEditable(True)
         self._opp_deck.lineEdit().setPlaceholderText("Opponent's deck")
-        if match:
-            self._opp_deck.setCurrentText(match.get("opp_deck", ""))
-        # Populate with meta archetypes
+        # Fill the list first: adding items to an empty box selects the first one, so editing
+        # any match turned its opponent into the most played deck on OK (2026-12-31).
         try:
             from analysis.win_rates import recent_meta_standings
             fmt = self._fmt.currentText()
@@ -115,6 +120,8 @@ class _MatchDialog(QDialog):
             self._opp_deck.addItems([s["archetype"] for s in top])
         except Exception:
             pass
+        self._opp_deck.setCurrentIndex(-1)
+        self._opp_deck.setEditText((match.get("opp_deck") or "") if match else "")
         form.addRow("Opponent Deck:", self._opp_deck)
 
         self._opp_name = QLineEdit()
@@ -998,8 +1005,8 @@ class MatchLogTab(QWidget):
         # Translate dialog keys to match resolve_and_save kwargs
         format_name = data.pop("format")
         round_num = data.pop("round")
-        from db.match_log import resolve_and_save
-        resolve_and_save(
+        from db.match_log import get_matches, resolve_and_save, save_match
+        new_id = resolve_and_save(
             event_name=data["event_name"],
             event_date=data["event_date"],
             format_name=format_name,
@@ -1015,6 +1022,13 @@ class MatchLogTab(QWidget):
             notes=data["notes"],
             source="manual",
         )
+        if data["swap_notes"] or data["swap_verdict"]:      # the insert has no swap fields
+            row = next((x for x in get_matches() if x["id"] == new_id), None)
+            if row:
+                keep = {k: data[k] for k in ("event_name", "event_date", "opp_deck", "opp_name", "result", "play_draw",
+                                             "g1_result", "g2_result", "g3_result", "notes", "swap_notes", "swap_verdict")}
+                save_match(format_name=format_name, round_num=round_num, my_deck=row.get("my_deck") or "",
+                           match_id=new_id, **keep)
         # Remember for next entry
         self._last_event = data["event_name"]
         self._last_format = format_name
@@ -1031,7 +1045,7 @@ class MatchLogTab(QWidget):
             return
         data = dlg.get_data()
         format_name = data.pop("format")
-        round_num = data.pop("round")
+        round_num = data.pop("round") or m.get("round")
         # my_deck_id is in data but save_match uses the legacy my_deck string;
         # preserve the existing my_deck value from the stored row for the edit path.
         data.pop("my_deck_id", None)
@@ -1063,7 +1077,7 @@ class MatchLogTab(QWidget):
         m = self._matches[row]
         reply = QMessageBox.question(
             self, "Delete Match",
-            f"Delete round {m.get('round', '?')} vs {m.get('opp_deck', '?')}?",
+            f"Delete the match of {m.get('event_date') or '?'} vs {m.get('opp_deck') or 'an unknown deck'}?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if reply != QMessageBox.StandardButton.Yes:
             return

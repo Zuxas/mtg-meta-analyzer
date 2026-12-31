@@ -248,8 +248,8 @@ class MulliganEvaluator(QWidget):
         self._study_btn = QPushButton("Run 1000-hand study")
         self._study_btn.setStyleSheet(theme.btn_secondary())
         self._study_btn.setToolTip(
-            "Simulate 1000 hands per matchup x play/draw combination "
-            "(~12k total). Reports keep/mull-to-6/mull-to-5 rates."
+            "Draws 1000 opening hands on the play and 1000 on the draw,\n"
+            "and shows how often you keep seven, six, five or four."
         )
         self._study_btn.clicked.connect(self._run_study)
         controls.addWidget(self._study_btn)
@@ -473,8 +473,8 @@ class MulliganStudyDialog(QDialog):
 
         note = QLabel(
             f"<span style='color:{theme.TEXT_DIM};font-size:10px;'>"
-            "Re-uses the primer-rule evaluator (mulligan_evaluator.evaluate_hand). "
-            "Each MULL re-draws under London rules until keep at 4."
+            "Keeps and mulligans follow simple rules (lands, cheap card draw, threats, answers), "
+            "not your own judgement. London mulligan; a four-card hand is always kept."
             "</span>"
         )
         note.setTextFormat(Qt.TextFormat.RichText)
