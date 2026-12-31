@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 11: deck window, Average Deck side by side.** The Average Deck tab was one table of 75+ rows with the sideboard out of sight at the bottom; main deck and sideboard are now two tables side by side (a splitter; one table as before when either half is empty).
+
 2026-12-31 -- **Visual pass 10: Prep Checklist deck table ends on a whole row.** With ten saved decks the 340 px cap cut a row in half at the bottom edge; `whole_rows_height` stops at the last row that fits (the rest scroll).
 
 2026-12-31 -- **Visual pass 9: Deck Analyzer text sizes.** "Similar scraped decks" was a 9 px typewriter table and the lines around it 10 px: now the app font at 12 px. A deck with no blunders no longer shows an empty 200 px table (header only). Hypotheses and Event Hub pictured: already follow the pattern, no change.
