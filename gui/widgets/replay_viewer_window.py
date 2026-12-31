@@ -391,6 +391,10 @@ class ReplayViewerWindow(QMainWindow):
             proxy_idx = self._proxy.mapFromSource(self._model.index(src_row, 0))
             if proxy_idx.isValid():
                 self._table.selectRow(proxy_idx.row())
+                # Jump To / the tree left the row just under the bottom edge. A row already in
+                # view (one the player clicked) must not move.
+                if not self._table.viewport().rect().contains(self._table.visualRect(proxy_idx)):
+                    self._table.scrollTo(proxy_idx, self._table.ScrollHint.PositionAtCenter)
         total = self._model.rowCount()
         self._counter_lbl.setText(f"Event {src_row + 1}/{total}")
         leaf = getattr(self, "_leaf_by_seq", {}).get(seq)
@@ -635,7 +639,7 @@ class ReplayViewerWindow(QMainWindow):
         menu = self._jump_btn.menu()
         menu.clear()
         meta = (self._stream or {}).get("match_meta") or {}
-        for tgt in vm.jump_to_targets(meta):
+        for tgt in vm.jump_to_targets(meta, (self._stream or {}).get("events")):
             act = QAction(tgt["label"], self)
             act.triggered.connect(lambda _=False, s=tgt["seq"]: self._select_seq(s))
             menu.addAction(act)

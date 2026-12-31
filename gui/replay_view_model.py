@@ -109,6 +109,25 @@ def _targets_str(event: dict) -> str:
     return ", ".join(names)
 
 
+def _zone_text(event: dict, card, details: dict) -> str:
+    """What moved where. Nine in ten zone changes carry no card name and read as a bare "Zone"."""
+    cat = details.get("category")
+    if card:
+        return f"{cat or 'Moved'}: {card}"
+    moves = [m for m in (event.get("board_diff") or []) if isinstance(m, dict) and m.get("to")]
+    if not moves:
+        return cat or "Board update"
+    if len(moves) > 2:
+        by_to: dict = {}
+        for m in moves:
+            by_to[m["to"]] = by_to.get(m["to"], 0) + 1
+        text = ", ".join(f"{n} cards \u2192 {to}" for to, n in by_to.items())
+    else:
+        text = ", ".join(f"{m.get('card') or ('Ability' if m['to'] == 'stack' else 'A card')} \u2192 {m['to']}"
+                         for m in moves)
+    return f"{cat}: {text}" if cat else text
+
+
 def event_summary(event: dict, *, opp_name: str = "Opp") -> str:
     """One human-readable line describing the event for the table / tree."""
     kind = event.get("kind", "raw")
@@ -116,6 +135,8 @@ def event_summary(event: dict, *, opp_name: str = "Opp") -> str:
     tgts = _targets_str(event)
     details = event.get("details") or {}
 
+    if kind == "zone_change":
+        return _zone_text(event, card, details)
     if kind in ("cast_spell", "play_land", "activate_ability",
                 "trigger_ability", "resolve", "counter_spell",
                 "counter_ability", "draw_card", "zone_change",
@@ -390,7 +411,7 @@ _JUMP_LABELS = {
 }
 
 
-def jump_to_targets(match_meta: dict) -> list:
+def jump_to_targets(match_meta: dict, events=None) -> list:
     """Flatten match_meta.key_events_by_turn into [{label, seq}] for the
     Jump-To menu."""
     out = []
@@ -409,6 +430,12 @@ def jump_to_targets(match_meta: dict) -> list:
         elif ke.get("actor"):
             label += f" ({ke['actor']})"
         out.append({"label": label, "seq": ke.get("seq")})
+    # "T14 Concede, T11 Concede, T18 Concede" is three games; say which.
+    game_of = {e.get("seq"): e.get("game_num") for e in events or []}
+    if len(set(game_of.values())) > 1:
+        for o in out:
+            if game_of.get(o["seq"]) is not None:
+                o["label"] = f"G{game_of[o['seq']]} {o['label']}"
     return out
 
 

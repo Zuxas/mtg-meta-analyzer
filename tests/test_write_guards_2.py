@@ -40,3 +40,18 @@ def test_replay_timeline_has_no_stale_turn_before_turn_one():
     assert [t["label"] for t in tree[1]["children"]] == ["Before turn 1", "Turn 1 \u2014 Opp", "Turn 2 \u2014 You"]
     # a log cut off mid-game (no turn 1) keeps its real turn numbers
     assert build_timeline_tree([ev(1, 5)], 1, 2, "Opp")[0]["children"][0]["label"] == "Turn 5 \u2014 You"
+
+
+def test_replay_zone_changes_say_what_moved():
+    from gui.replay_view_model import event_summary, jump_to_targets
+    z = lambda **k: dict({"kind": "zone_change"}, **k)
+    assert event_summary(z(card_name="Lively Dirge", details={"category": "Discard"})) == "Discard: Lively Dirge"
+    assert event_summary(z(board_diff=[{"card": None, "to": "stack"}])) == "Ability \u2192 stack"
+    assert event_summary(z(board_diff=[{"card": "Swamp", "to": "battlefield"}])) == "Swamp \u2192 battlefield"
+    assert event_summary(z(board_diff=[{"card": None, "to": "hand"}] * 7)) == "7 cards \u2192 hand"
+    assert event_summary(z()) == "Board update"
+    meta = {"key_events_by_turn": [{"turn": 14, "kind": "concede", "actor": "opp", "seq": 5},
+                                   {"turn": 11, "kind": "concede", "actor": "opp", "seq": 9}]}
+    evs = [{"seq": 5, "game_num": 1}, {"seq": 9, "game_num": 2}]
+    assert [t["label"] for t in jump_to_targets(meta, evs)] == ["G1 T14 Concede (opp)", "G2 T11 Concede (opp)"]
+    assert [t["label"] for t in jump_to_targets(meta)] == ["T14 Concede (opp)", "T11 Concede (opp)"]
