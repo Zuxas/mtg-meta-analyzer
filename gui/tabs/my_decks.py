@@ -624,56 +624,26 @@ class MyDecksTab(QWidget):
 
     @staticmethod
     def _find_banned_cards(decks: list) -> dict:
-        """Return {deck_id: [banned_card_names]} for any mainboard card
-        banned in the deck's format. Empty list = all legal. Silently
-        returns {} on DB errors so the table still loads."""
-        if not decks:
-            return {}
-        names = set()
-        for d in decks:
-            names.update((d.get("mainboard") or {}).keys())
-            names.update((d.get("sideboard") or {}).keys())
-        if not names:
-            return {}
-        import json
+        """{deck_id: ["Card: why it is not legal"]}; decks with no problem are left out.
+        Sizes are checked by the caller. {} on DB errors so the table still loads."""
+        from analysis.legality import check_list
+        result = {}
         try:
             from db.database import get_combined_connection
             conn = get_combined_connection()
             try:
-                placeholders = ",".join("?" * len(names))
-                rows = conn.execute(
-                    f"SELECT name, legalities FROM card_data "
-                    f"WHERE name IN ({placeholders})",
-                    list(names),
-                ).fetchall()
+                for d in decks:
+                    fmt, main = (d.get("format") or "").lower(), d.get("mainboard") or {}
+                    if fmt and main:
+                        issues = check_list(main, d.get("sideboard") or {}, fmt, conn)["issues"]
+                        cards = list(dict.fromkeys(f"{x['card']}: {x['issue']}" for x in issues
+                                                   if not x["card"].endswith(" total")))
+                        if cards:
+                            result[d.get("id")] = cards
             finally:
                 conn.close()
         except Exception:
             return {}
-
-        legality_map = {}
-        for row in rows:
-            try:
-                legality_map[row["name"]] = json.loads(row["legalities"] or "{}")
-            except (json.JSONDecodeError, TypeError):
-                pass
-
-        result = {}
-        for d in decks:
-            fmt = (d.get("format") or "").lower()
-            if not fmt:
-                continue
-            banned_here = []
-            for card in (d.get("mainboard") or {}):
-                status = (legality_map.get(card, {}) or {}).get(fmt)
-                if status == "banned":
-                    banned_here.append(card)
-            for card in (d.get("sideboard") or {}):
-                status = (legality_map.get(card, {}) or {}).get(fmt)
-                if status == "banned" and card not in banned_here:
-                    banned_here.append(card)
-            if banned_here:
-                result[d.get("id")] = banned_here
         return result
 
     def _load_decks(self):
@@ -749,13 +719,12 @@ class MyDecksTab(QWidget):
                 legal_item.setToolTip(
                     f"Not a legal list: {n_main} main / {n_side} side "
                     "(needs 60+ main, at most 15 side)."
-                    + ("\nAlso banned: " + ", ".join(banned) if banned else ""))
+                    + ("\n" + "\n".join(banned) if banned else ""))
             elif banned:
                 legal_item = QTableWidgetItem(f"\u26A0 {len(banned)}")
                 legal_item.setForeground(QColor(theme.ERR))
                 legal_item.setToolTip(
-                    "Banned in " + (d.get("format") or "?").capitalize() + ":\n  "
-                    + "\n  ".join(banned)
+                    "Not legal to register:\n  " + "\n  ".join(banned)
                 )
             elif arena_format_suspect(d):
                 legal_item = QTableWidgetItem("\u26A0 format?")

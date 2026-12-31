@@ -831,6 +831,15 @@ class HeatmapTab(QWidget):
     # Worker lifecycle — safe start / cancel
     # ------------------------------------------------------------------
 
+    def _field_since(self, fmt: str):
+        """Where the list of decks starts: the timeframe, but not before the last ban if
+        that falls inside it (Broodscale Combo was still a row a month after its ban)."""
+        from datetime import datetime
+        from analysis.tournament import newest_ban
+        since, ban = self._since_dt(), newest_ban(fmt)
+        day = datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
+        return day if day and since and since < day <= datetime.now() else since
+
     def _since_dt(self):
         """Return a datetime for the selected timeframe, or None for All Time."""
         from datetime import datetime, timedelta
@@ -941,7 +950,7 @@ class HeatmapTab(QWidget):
     def _load_gauntlet(self):
         """Build a live gauntlet: top 12 meta decks with real matchup data."""
         fmt = self._fmt.currentText()
-        since = self._since_dt()
+        since, field_since = self._since_dt(), self._field_since(fmt)
         self._prepare_load("gauntlet")
         gen = self._load_gen
         self._status.setText(f"Building {fmt} gauntlet from top 12 meta decks\u2026")
@@ -951,7 +960,7 @@ class HeatmapTab(QWidget):
             from analysis.archetypes import normalize as norm_arch
 
             # Get top 12 by appearances
-            standings = get_meta_standings(fmt, top=12, since=since,
+            standings = get_meta_standings(fmt, top=12, since=field_since,
                                            sort_by="appearances")
             if not standings:
                 return None, {}
@@ -1104,7 +1113,7 @@ class HeatmapTab(QWidget):
         try:
             from analysis.win_rates import get_meta_standings
             standings = get_meta_standings(format_name, top=top, min_appearances=2,
-                                           since=self._since_dt(), sort_by="appearances")
+                                           since=self._field_since(format_name), sort_by="appearances")
         except Exception:
             standings = []
 

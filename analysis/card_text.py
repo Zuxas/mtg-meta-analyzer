@@ -35,7 +35,7 @@ import re
 # you" on a pain land, "deals 2 damage to its controller") is not counted as
 # removal, which a bare "damage to" would wrongly pick up.
 _DAMAGE_REMOVAL = re.compile(
-    r"deals?\s+(?:\d+|x)?\s*damage\s+to\s+"
+    r"deals?\s+(?:\d+|x|that much)?\s*damage\s+to\s+"
     r"(?:any target|target|each creature|each other creature|"
     r"that creature|that permanent)",
     re.IGNORECASE,
