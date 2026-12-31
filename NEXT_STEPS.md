@@ -105,7 +105,7 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
-**Paper default field (7) shipped 2026-12-31.** Next approved: (6) one-line 'why I lost'.
+**Paper default field (7) shipped 2026-12-31.** (6) 'why I lost' shipped the same day. Next: time the other tables that pair `setRowCount(len(...))` with ResizeToContents (Match Log froze 50 s on reload; `git grep` finds 22 more files, only long lists matter), then approved (9) Event Optimizer games 2-3 estimate, (5) plans name the opposing build, (17) community match data.
 
 **Forge calibration (2026-12-30): not usable as match data yet** (mean miss 19 points with the stronger AI, 29 with the default, four Modern pairs only; see docs/reports). Do NOT blend it. To raise it: (a) run the calibration on pairs with no dead cards on either side; (b) give the AI logic for the few dead cards that matter (Forge reads custom card scripts from its user folder). TopDeck.gg: too few matches with decks to matter now; an import needs a visible credit and link to TopDeck.gg.
 

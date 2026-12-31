@@ -32,6 +32,7 @@ def extra_formats(present, known=_FORMATS) -> list:
 _RESULTS = ["win", "loss", "draw"]
 _PLAY_DRAW = ["", "play", "draw"]
 _GAME_RESULTS = ["", "win", "loss"]
+_WHY_COL = 10
 # get_matches() defaults to 200 rows; with the MTGO import the log is 500+ and
 # older matches silently vanished. Loaded in a worker, so a high cap is cheap.
 MATCH_ROW_LIMIT = 5000
@@ -340,11 +341,16 @@ class MatchLogTab(QWidget):
         filt.addWidget(self._summary_lbl)
         lv.addLayout(filt)
 
+        self._why_lbl = QLabel("")
+        self._why_lbl.setWordWrap(True)
+        self._why_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
+        lv.addWidget(self._why_lbl)
+
         # Match table
         self._table = QTableWidget()
-        self._table.setColumnCount(10)
+        self._table.setColumnCount(11)
         self._table.setHorizontalHeaderLabels(
-            ["Date", "Event", "Rd", "My Deck", "vs", "Result", "P/D", "Games", "Var", "Swap"])
+            ["Date", "Event", "Rd", "My Deck", "vs", "Result", "P/D", "Games", "Var", "Swap", "Why lost"])
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -361,6 +367,8 @@ class MatchLogTab(QWidget):
         self._table.setAlternatingRowColors(True)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_matches_menu)
+        hh.setSectionResizeMode(_WHY_COL, QHeaderView.ResizeMode.ResizeToContents)
+        self._table.cellClicked.connect(self._on_cell_clicked)
         lv.addWidget(self._table, 1)
 
         # Buttons
@@ -519,6 +527,7 @@ class MatchLogTab(QWidget):
         self._active_format = data.get("active_format") or "modern"
         self._sync_spread(data.get("active_deck"), data.get("active_format"))
         self._populate_table(data["matches"])
+        self._refresh_why()
         self._refresh_event_banner()
         ov = data["overall"]
         if ov["total"] > 0:
@@ -771,9 +780,13 @@ class MatchLogTab(QWidget):
             watch = menu.addAction("Watch replay")
         if self._on_simulate_matchup is not None and my_deck and opp_deck:
             act = menu.addAction(f"Simulate: {my_deck} vs {opp_deck}")
-        if watch is None and act is None:
+        reasons = self._reason_actions(menu.addMenu("Why I lost"), m) if m.get("result") == "loss" else {}
+        if watch is None and act is None and not reasons:
             return
         chosen = menu.exec(self._table.viewport().mapToGlobal(pos))
+        if chosen in reasons:
+            self._choose_reason(row, reasons[chosen])
+            return
         if chosen is not None and chosen is watch:
             self._open_mtgo_replay(m)
             return
@@ -782,6 +795,85 @@ class MatchLogTab(QWidget):
                 self._on_simulate_matchup(my_deck, opp_deck, fmt)
             except Exception:
                 pass
+
+    # -- why I lost ------------------------------------------------------
+
+    @staticmethod
+    def _reason_actions(menu, m) -> dict:
+        """Fill `menu`; {action: reason}. None = type your own, "" = clear."""
+        from db.match_log import LOSS_REASONS, loss_reason
+        now = loss_reason(m.get("notes"))
+        out = {}
+        for r in LOSS_REASONS:
+            a = menu.addAction(r)
+            a.setCheckable(True)
+            a.setChecked(r == now)
+            out[a] = r
+        menu.addSeparator()
+        out[menu.addAction("In my own words...")] = None
+        if now:
+            out[menu.addAction("Clear")] = ""
+        return out
+
+    def _on_cell_clicked(self, row, col):
+        if col != _WHY_COL or not 0 <= row < len(self._matches) or self._matches[row].get("result") != "loss":
+            return
+        from PyQt6.QtGui import QCursor
+        from PyQt6.QtWidgets import QMenu
+        menu = QMenu(self._table)
+        reasons = self._reason_actions(menu, self._matches[row])
+        chosen = menu.exec(QCursor.pos())
+        if chosen in reasons:
+            self._choose_reason(row, reasons[chosen])
+
+    def _choose_reason(self, row, reason):
+        if reason is None:
+            from PyQt6.QtWidgets import QInputDialog
+            from db.match_log import loss_reason
+            m = self._matches[row]
+            reason, ok = QInputDialog.getText(
+                self, "Why I lost", f"vs {_shown_name(m.get('opp_deck', '')) or 'unknown deck'}, in one line\n"
+                "(start with a reason and a colon, like \"Misplay: missed lethal\", to have it counted together):",
+                text=loss_reason(m.get("notes")))
+            if not ok:
+                return
+        self._save_reason(row, reason)
+
+    def _save_reason(self, row, reason: str) -> None:
+        m = self._matches[row]
+        try:
+            from db.match_log import set_loss_reason
+            m["notes"] = set_loss_reason(m["id"], reason)
+        except Exception as e:      # never raise in a slot
+            self._status_lbl.setText(f"Could not save the reason: {theme.friendly_error(e)}")
+            return
+        self._table.setItem(row, _WHY_COL, self._why_item(m))
+        self._refresh_why()
+
+    @staticmethod
+    def _why_item(m):
+        from db.match_log import loss_reason
+        if m.get("result") != "loss":
+            return QTableWidgetItem("")
+        why = loss_reason(m.get("notes"))
+        it = QTableWidgetItem((why[:26] + "\u2026" if len(why) > 27 else why) or "add")
+        it.setToolTip(why or "Click to say why you lost this one.")
+        if not why:
+            it.setForeground(QColor(theme.TEXT_DIM))
+        return it
+
+    def _refresh_why(self):
+        from db.match_log import loss_reason_tally
+        t = loss_reason_tally(self._matches)
+        self._why_lbl.setVisible(bool(t["losses"]))
+        if not t["tagged"]:
+            self._why_lbl.setText("Why you lose: nothing noted yet. Click \"add\" in the last column of a loss.")
+            self._why_lbl.setToolTip("")
+            return
+        say = lambda rows: ", ".join(f"{r} {n}" for r, n in rows)
+        self._why_lbl.setText(f"Why you lose ({t['tagged']} of {t['losses']} losses noted): {say(t['reasons'][:6])}")
+        self._why_lbl.setToolTip("By opponent, for the matches listed:\n" + "\n".join(
+            f"{_shown_name(o)}: {say(rows)}" for o, rows in list(t["by_opp"].items())[:12]))
 
     def _open_mtgo_replay(self, m) -> None:
         try:
@@ -805,6 +897,9 @@ class MatchLogTab(QWidget):
             self._status_lbl.setText(f"Could not open replay: {e}")
 
     def _populate_table(self, matches):
+        # Empty first: replacing cells of laid-out rows makes every ResizeToContents column
+        # measure all rows again per cell (535 matches: over 50 s frozen, against 0.1 s).
+        self._table.setRowCount(0)
         self._table.setRowCount(len(matches))
         for ri, m in enumerate(matches):
             self._table.setItem(ri, 0, QTableWidgetItem(m.get("event_date", "")[:10]))
@@ -863,6 +958,7 @@ class MatchLogTab(QWidget):
             else:
                 swap_item = QTableWidgetItem("")
             self._table.setItem(ri, 9, swap_item)
+            self._table.setItem(ri, _WHY_COL, self._why_item(m))
 
             # Store match id
             self._table.item(ri, 0).setData(Qt.ItemDataRole.UserRole, m.get("id"))
