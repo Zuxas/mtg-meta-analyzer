@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Small readability fixes.** Bookmark save says when it replaced a link already bookmarked (INSERT OR REPLACE was silent). Prep Checklist column "Historical benchmark (pre-ban results)" was cut off; now "Pre-ban benchmark". Replay viewer "Always Visible" list reads Life / Mana / Phase / Stack. Standard view of the Prep Checklist viewed after the short-lines change: reads fine.
+
 2026-12-31 -- **Replay viewer: zone changes say what moved.** On the replay viewed, 208 of 765 listed events read just "Zone". `_zone_text` now gives "Discard: <card>", "<card> -> battlefield", "Ability -> stack", "7 cards -> hand" from the event's category and board diff. Jump To entries carry the game number when a match has more than one game; choosing one scrolls the event table to it. `tests/test_write_guards_2.py`.
 
 2026-12-31 -- **Bookmark delete asks first; a puzzle needs a question and a solution; replay viewer timeline.** Replay viewer viewed as a picture on a cached replay: mulligan/keep events sat under "Turn 0 -- ?" in game 1 and under the previous game's last turn in games 2 and 3 (now "Before turn 1", `build_timeline_tree`); the disabled Speed and Animate controls are gone. Deleting a bookmark had no confirm step. The puzzle author window saved "(no question)" / "(no solution)" puzzles that the daily feed then served. `tests/test_write_guards_2.py`. Checked and left alone: delete deck / plan / match all ask first; there is no copy-plans action.

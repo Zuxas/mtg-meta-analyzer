@@ -392,6 +392,7 @@ class KnowledgeBaseTab(QWidget):
             init_db()
             conn = get_connection()
             try:
+                had = conn.execute("SELECT 1 FROM bookmarks WHERE url = ?", [url]).fetchone() is not None
                 conn.execute(
                     """INSERT OR REPLACE INTO bookmarks
                        (added_at, url, title, format, archetype, type, note)
@@ -401,7 +402,7 @@ class KnowledgeBaseTab(QWidget):
                 conn.commit()
             finally:
                 conn.close()
-            return True
+            return "updated" if had else True
 
         self._add_btn.setEnabled(False)
         w = DataLoadWorker(_do)
@@ -413,14 +414,16 @@ class KnowledgeBaseTab(QWidget):
         w.start()
         self._workers.append(w)
 
-    def _on_saved(self, _):
-        self._form_status.setText("Saved!")
+    def _on_saved(self, how):
+        # Saving a link that is already bookmarked replaces its title and note; say so.
+        self._form_status.setText("That link was already bookmarked: its details were replaced."
+                                  if how == "updated" else "Saved!")
         self._add_btn.setEnabled(True)
         # Clear form
         self._url_input.clear()
         self._title_input.clear()
         self._note_input.clear()
-        QTimer.singleShot(2000, lambda: self._form_status.setText(""))
+        QTimer.singleShot(5000 if how == "updated" else 2000, lambda: self._form_status.setText(""))
         self._load_all()
 
     def _delete_selected(self):
