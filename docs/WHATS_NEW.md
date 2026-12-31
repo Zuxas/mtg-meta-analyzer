@@ -11,6 +11,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- My Decks: the decklist shows in three columns (spells, lands, sideboard) so the whole 75 fits on screen, and the buttons along the bottom match.
 - Dashboard looks tidier: the top row of controls lines up, the three tables show more rows, and the chart is wider (its zoom and save buttons are behind "Chart tools").
 - Saving a bookmark for a link you already had now tells you it replaced the old one.
 - Replay viewer: events that used to say only "Zone" now say what moved where, Jump To shows which game each entry is in, and the list scrolls to the event you jump to.

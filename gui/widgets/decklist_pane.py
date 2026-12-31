@@ -153,16 +153,19 @@ class DecklistPane(QWidget):
         top_row.addWidget(self._pip_container, 0)
 
         self._curve = ManaCurveWidget()
+        self._curve.setMaximumWidth(460)      # eight bars stretched over 1100 px read as stripes
         top_row.addWidget(self._curve, 1)
+        top_row.addStretch(1)
         root.addLayout(top_row)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         inner = QWidget()
-        self._groups_layout = QVBoxLayout(inner)
+        # Columns side by side: spells | lands | sideboard (visual pass 2026-12-31).
+        self._groups_layout = QHBoxLayout(inner)
         self._groups_layout.setContentsMargins(4, 4, 4, 4)
-        self._groups_layout.setSpacing(theme.SPACE_MD)
+        self._groups_layout.setSpacing(theme.SPACE_LG if hasattr(theme, "SPACE_LG") else 24)
         scroll.setWidget(inner)
         root.addWidget(scroll, 1)
 
@@ -212,17 +215,27 @@ class DecklistPane(QWidget):
                 idx = min(max(int(cmc), 0), 7)
                 curve_counts[idx] += qty
 
-        for group in ("Creatures", "Spells", "Lands"):
-            cards = sorted(buckets[group])
-            count = sum(q for _, q in cards)
-            self._groups_layout.addWidget(self._make_group_section(group, cards, count))
+        def column(*sections):
+            col = QWidget()
+            cl = QVBoxLayout(col)
+            cl.setContentsMargins(0, 0, 0, 0)
+            cl.setSpacing(theme.SPACE_MD)
+            for s in sections:
+                cl.addWidget(s)
+            cl.addStretch()
+            col.setMinimumWidth(200)
+            col.setMaximumWidth(320)
+            self._groups_layout.addWidget(col, 1)
 
+        def section(group):
+            cards = sorted(buckets[group])
+            return self._make_group_section(group, cards, sum(q for _, q in cards))
+
+        column(section("Creatures"), section("Spells"))
+        column(section("Lands"))
         side_cards = sorted(side.items())
-        side_count = sum(q for _, q in side_cards)
-        self._groups_layout.addWidget(
-            self._make_group_section("Sideboard", side_cards, side_count)
-        )
-        self._groups_layout.addStretch()
+        column(self._make_group_section("Sideboard", side_cards, sum(q for _, q in side_cards)))
+        self._groups_layout.addStretch(2)
 
         self._curve.set_counts(curve_counts)
 
@@ -255,11 +268,11 @@ class DecklistPane(QWidget):
 
             qty_lbl = QLabel(f"{qty}")
             qty_lbl.setFixedWidth(18)
-            qty_lbl.setStyleSheet(f"color: {theme.ACCENT}; font-weight: bold; font-size: 11px;")
+            qty_lbl.setStyleSheet(f"color: {theme.ACCENT}; font-weight: bold; font-size: 12px;")
             rl.addWidget(qty_lbl)
 
             name_lbl = QLabel(name)
-            name_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 11px;")
+            name_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 12px;")
             install_card_hover(name_lbl, name)
             rl.addWidget(name_lbl, 1)
             self._name_labels.append(name_lbl)

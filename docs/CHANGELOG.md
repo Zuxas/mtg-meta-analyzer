@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 2: My Decks.** Decklist tab: the list was one 60-row strip with two thirds of the pane empty; now three columns (creatures + spells | lands | sideboard) at 12 px, so a 75 shows without scrolling; the mana curve is capped at 460 px instead of stretched across the pane (`DecklistPane`). The three button rows are one height (28) and the bare buttons (Edit, Export, Export Guide, Share JSON) get the secondary style.
+
 2026-12-31 -- **Visual pass 1: Dashboard.** Control row: every control 28 px high on one centre line (`CTRL_H`), labels dimmed; the "N archetypes loaded" line moved off its own row to the chart-mode row. Top tables: splitter 340/420 so they show nine rows at 1700x950 instead of six; panel widths 7:8:5 so Recent Top Finishes has room for player and event. Chart: the stock zoom/pan icon strip is hidden behind a "Chart tools" toggle; the deck checklist is capped at 250 px so the chart takes the width.
 
 2026-12-31 -- **Small readability fixes.** Bookmark save says when it replaced a link already bookmarked (INSERT OR REPLACE was silent). Prep Checklist column "Historical benchmark (pre-ban results)" was cut off; now "Pre-ban benchmark". Replay viewer "Always Visible" list reads Life / Mana / Phase / Stack. Standard view of the Prep Checklist viewed after the short-lines change: reads fine.
