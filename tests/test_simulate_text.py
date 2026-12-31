@@ -67,3 +67,36 @@ def test_borrowed_pilot_flag_only_for_the_deck_that_borrows():
     assert S._borrowed_applies(rec, "Not Listed (Modern)", rows) is rec
     other = {"direction": "INFLATED", "sim": "x", "truth": "y", "why": "z"}
     assert S._borrowed_applies(other, "Dimir Midrange (Standard)", rows) is other and S._borrowed_applies(None, "A", rows) is None
+
+
+def _forge(**kw):
+    d = {"a_label": "A (Modern)", "b_label": "B (Modern)", "games": 100, "a_wins": 60, "b_wins": 40, "draws": 0,
+         "a_win_pct": 65.0, "play_pct": 80.0, "draw_pct": 50.0, "balanced": True, "a_source": "Event X, 2026-12-20",
+         "b_source": "your pasted list", "unsupported": [], "real_a_wr": None, "real_sample_size": 0}
+    d.update(kw)
+    return S.format_forge(d)
+
+
+def test_forge_text():
+    t = _forge()
+    assert "A (Modern): 65.0%  (+-9.3 pts)" in t and "On the play 80.0%, on the draw 50.0%" in t
+    assert "Event X, 2026-12-20" in t and "your pasted list" in t and "second opinion" in t and "!!" not in t
+    assert "Fewer than 10 recorded matches" in t
+    t = _forge(unsupported=["Odd Card"], real_a_wr=0.5, real_sample_size=300, balanced=False)
+    assert "!! Forge does not know" in t and "Odd Card" in t and "Real matches  50.0%  (n=300)" in t and "On the play" not in t
+    assert "Stopped before a game finished" in _forge(games=0, a_wins=0, b_wins=0, a_win_pct=None)
+
+
+def test_forge_button_needs_forge_and_an_opponent(monkeypatch):
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    import analysis.forge_runner as F
+    tab = S.SimulateTab()
+    monkeypatch.setattr(F, "find_forge", lambda: None)
+    tab._forge_btn.click()
+    assert "not installed" in tab._results.toPlainText() and tab._forge_stop is None
+    monkeypatch.setattr(F, "find_forge", lambda: {"home": "x"})
+    tab._opponent.setCurrentIndex(0)
+    tab._forge_btn.click()
+    if tab._opponent.currentIndex() == 0:
+        assert "Pick an opponent" in tab._status.text() and tab._forge_stop is None

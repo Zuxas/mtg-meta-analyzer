@@ -316,8 +316,8 @@ inserted after a Pro one would silently reorder META on every toggle.
   Meta), persisted via `global.dash_banner_dismissed`.
 - State keys live in `gui/state_keys.py`: `UI_LEVEL`, `DASH_BANNER_DISMISSED`.
 
-### Forge driver
-`analysis/forge_runner.py` drives Forge's headless `sim` mode (AI-vs-AI, full rules engine) through FORGE_HOME / FORGE_JAVA. Forge is not bundled and was not installed as of 2026-12-30; `parse_sim_output` is UNVERIFIED until real output is seen. A Forge result is a second opinion (AI pilot: fair on aggro / midrange, poor on control / combo), shown beside mtg-sim and real matches, never as the matchup's win rate.
+### Forge (real games)
+`analysis/forge_runner.py` plays rules-correct AI-vs-AI games with Forge's headless `sim` mode; Simulate > 'Play in Forge' uses it, and `python -m analysis.forge_runner <format> "A" "B" -n 100` runs it from a shell. Forge and Java live outside the repo; `config.ini` [forge] home / java (or FORGE_HOME / FORGE_JAVA) say where. The loser of a game starts the next one, so use `a_win_pct` (play / draw averaged), not the raw count. Main decks only, no sideboarding. The AI is fair on aggro / midrange and poor on control / combo, and the first pairs measured were 22-26 points off recorded results: show it beside real matches, never blend it in before a calibration run.
 
 ### Card legality is a snapshot
 `card_data.legalities` is written once per card (first enrichment) and not refreshed by the weekly job, so bans and set releases after `enriched_at` are missing until `python -m scripts.refresh_card_legalities --commit` is run (last run 2026-12-30). `gui.tabs.deck_analyzer.legality_age_note` makes the Legality check say so instead of showing a green 'Legal' when the oldest row behind a check is over `LEGALITY_STALE_DAYS`. Do not trust `is_legal` for a recent set or ban until the refresh (owner question) is done.
