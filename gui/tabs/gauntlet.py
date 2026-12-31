@@ -290,5 +290,6 @@ def _ro(item):
 def _list_text(d):
     if not d:
         return "none"
-    place = f"#{d['placement']} " if d["placement"] else ""
+    from analysis.finishes import finish_text
+    place = (finish_text(d["placement"], d.get("event")) + " ").lstrip()
     return f"{place}{d['player'] or '?'} · {d['event']} · {d['event_date']}" + (f"   ({d['note']})" if d.get("note") else "")

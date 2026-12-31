@@ -84,7 +84,7 @@ def get_priority_finishers(
     FROM decks d JOIN events e ON e.id = d.event_id
     WHERE lower(e.format) = ?
       AND d.archetype IN ({placeholders})
-      AND d.placement <= ?
+      AND (d.placement <= ? OR lower(e.name) LIKE '%mtgo league%')
       AND d.placement > 0
       AND ({_norm_date}) >= ?
     ORDER BY ({_norm_date}) DESC,
@@ -149,7 +149,9 @@ def get_pilot_history(
 
 
 def get_pilot_counts(finishers: list) -> list:
-    """Aggregate the finishers list: pilot -> top-cut count + last finish."""
+    """Aggregate the finishers list: pilot -> top cuts ("count", "best") and League 5-0s
+    ("leagues") apart. best is None for a pilot with 5-0s only."""
+    from analysis.finishes import is_league
     by_pilot: dict = {}
     for r in finishers:
         p = r["player"]
@@ -157,16 +159,20 @@ def get_pilot_counts(finishers: list) -> list:
             by_pilot[p] = {
                 "player":      p,
                 "count":       0,
-                "best":        r["placement"],
+                "leagues":     0,
+                "best":        None,
                 "archetypes":  set(),
                 "handle":      r.get("handle"),
                 "last_event":  r["event_name"],
                 "last_date":   r["date"],
             }
-        by_pilot[p]["count"] += 1
-        by_pilot[p]["best"] = min(by_pilot[p]["best"], r["placement"])
+        if is_league(r["event_name"]):
+            by_pilot[p]["leagues"] += 1
+        else:
+            by_pilot[p]["count"] += 1
+            by_pilot[p]["best"] = min(by_pilot[p]["best"] or r["placement"], r["placement"])
         by_pilot[p]["archetypes"].add(r["archetype"])
     for v in by_pilot.values():
         v["archetypes"] = sorted(v["archetypes"])
     return sorted(by_pilot.values(),
-                  key=lambda v: (-v["count"], v["best"]))
+                  key=lambda v: (-(v["count"] + v["leagues"]), -v["count"], v["best"] or 999))

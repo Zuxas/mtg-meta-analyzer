@@ -94,9 +94,11 @@ class EventPeersDialog(QDialog):
             try:
                 # Get event format
                 ev_row = conn.execute(
-                    "SELECT format FROM events WHERE id = ?", [self._event_id]
+                    "SELECT format, name FROM events WHERE id = ?", [self._event_id]
                 ).fetchone()
                 self._format = ev_row[0] if ev_row else ""
+                from analysis.finishes import is_league
+                self._league = is_league(ev_row[1]) if ev_row else False
 
                 # Simpler query without card count subqueries for speed
                 rows = conn.execute("""
@@ -119,10 +121,10 @@ class EventPeersDialog(QDialog):
         self._table.setRowCount(len(decks))
 
         for ri, d in enumerate(decks):
-            pl = d.get("placement", 0)
+            pl = d.get("placement") or 0
             pl_item = QTableWidgetItem()
-            pl_item.setData(Qt.ItemDataRole.DisplayRole, pl)
-            if pl <= 4:
+            pl_item.setData(Qt.ItemDataRole.DisplayRole, "5-0" if self._league else pl)
+            if 0 < pl <= 4 and not self._league:
                 pl_item.setForeground(QColor(theme.ACCENT))
                 f = pl_item.font()
                 f.setBold(True)

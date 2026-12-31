@@ -204,8 +204,8 @@ def _fmt_date(raw: str) -> str:
 
 
 def _placement_str(p: int) -> str:
-    s = {1: "1st", 2: "2nd", 3: "3rd"}
-    return s.get(p, f"{p}th")
+    from analysis.finishes import ordinal
+    return ordinal(p)
 
 
 # ---------------------------------------------------------------------------

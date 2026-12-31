@@ -147,9 +147,10 @@ def encounter_summary(total_opponents: int, archetype_count: int,
     }
 
 
-def tournament_structure(players: int) -> dict:
+def tournament_structure(players: int, top_cut: int | None = None) -> dict:
+    """`top_cut` = the event's own cut; None = the usual one for its size."""
     rounds     = swiss_rounds(players)
-    top_cut    = top_cut_size(players)
+    top_cut    = top_cut or top_cut_size(players)
     single_elim = (players == 8)
     return {
         "players":     players,
@@ -236,7 +237,7 @@ def record_pts(wins: int, draws: int = 0) -> int:
 # Breaker math — pure calculations, no DB required
 # ---------------------------------------------------------------------------
 
-def standing_analysis(wins: int, losses: int, draws: int, players: int) -> dict:
+def standing_analysis(wins: int, losses: int, draws: int, players: int, top_cut: int | None = None) -> dict:
     """
     Analyse current tournament standing and calculate draw/win scenarios.
 
@@ -247,7 +248,7 @@ def standing_analysis(wins: int, losses: int, draws: int, players: int) -> dict:
       win:  {pts, viable, wins_needed, remaining},
       alive_records: list of {record, points, over}
     """
-    struct    = tournament_structure(players)
+    struct    = tournament_structure(players, top_cut)
     rounds    = struct["rounds"]
     thr       = struct["threshold"]
     played    = wins + losses + draws
@@ -296,6 +297,8 @@ def standing_analysis(wins: int, losses: int, draws: int, players: int) -> dict:
         status, sc = "ELIMINATED", "#e6194b"
     elif cur_pts >= thr and remaining == 0:
         status, sc = "LOCKED IN", "#3cb44b"
+    elif played == 0:
+        status, sc = "BEFORE ROUND 1", "#8a9aaa"
     elif safe:
         status, sc = "SAFE TO DRAW", "#3cb44b"
     elif d_ok and remaining > 0:
@@ -326,11 +329,11 @@ def standing_analysis(wins: int, losses: int, draws: int, players: int) -> dict:
 def id_recommendation(
     my_w: int, my_l: int, my_d: int,
     op_w: int, op_l: int, op_d: int,
-    players: int,
+    players: int, top_cut: int | None = None,
 ) -> dict:
     """Should two players ID? Returns analysis for both + a plain-English recommendation."""
-    me  = standing_analysis(my_w, my_l, my_d, players)
-    opp = standing_analysis(op_w, op_l, op_d, players)
+    me  = standing_analysis(my_w, my_l, my_d, players, top_cut)
+    opp = standing_analysis(op_w, op_l, op_d, players, top_cut)
 
     if me["eliminated"] and opp["eliminated"]:
         rec, rc = "Both players are eliminated — play for fun, result doesn't matter.", "#888888"

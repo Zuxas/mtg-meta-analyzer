@@ -47,7 +47,7 @@ _WORKED_EXAMPLE_HTML = f"""
   <td style="padding-right:12px;">R4</td>
   <td style="padding-right:12px;">Rakdos Goblins</td>
   <td style="color:{theme.OK}; padding-right:12px;">Win</td>
-  <td>3-1-0 (9 pts) ✓ Locked top 4</td></tr>
+  <td>3-1-0 (9 pts), good shape for top 4</td></tr>
 <tr>
   <td style="padding-right:12px; color:{theme.WARN};">R5 (pair-down)</td>
   <td style="padding-right:12px; color:{theme.WARN};">Unknown (2-2 player)</td>
@@ -57,13 +57,13 @@ _WORKED_EXAMPLE_HTML = f"""
 
 <p style="margin: 8px 0; color: {theme.HILITE};"><b>What happened:</b></p>
 <ul style="margin: 4px 0; padding-left: 20px;">
-<li>At 9 pts in a 5-round event (top 4 cut at 9 pts), you were <b>locked for top 4</b> before R5.</li>
+<li>At 9 pts in a 5-round event (top 4 cut at 9 pts), you had the points for top 4 before R5: only tiebreakers could keep you out.</li>
 <li>You were seeded <b>2nd</b> at 3-1 on tiebreakers — your opponents (including the 3-1 Dimir player)
   had strong records, giving you a high OMW%.</li>
 <li>The R5 loss didn't eliminate you — still 9 pts — but dropped you to <b>3rd seed</b>
   because your GW% fell and you lost the seeding tiebreak to other 9-pt players.</li>
-<li>Seeding 3rd vs 2nd means you face the <b>1st seed</b> in top 4 instead of the 4th seed.
-  In top 4, higher seed plays lower seed: 1st vs 4th, 2nd vs 3rd.</li>
+<li>In a top 4 the pairings are 1st vs 4th and 2nd vs 3rd, so 2nd and 3rd play each other either way.
+  What the higher seed usually gets is the choice to play first.</li>
 </ul>
 
 <p style="margin: 8px 0; color: {theme.HILITE};"><b>Why your R5 opponent (now 3-2) didn't make top 4:</b></p>
@@ -105,10 +105,10 @@ when OMW% and GW% are both perfectly tied.
 <p style="margin: 8px 0; color: {theme.OK};">
 <b>Practical tips:</b><br>
 &nbsp;• Playing fast matters — a 2-0 win is worth more GW% than a 2-1 grind<br>
-&nbsp;• If you're already eliminated and your opponent is fighting for top 8, conceding
-  quickly is a common sportsmanship gesture — it doesn't affect your standing<br>
-&nbsp;• An unintentional draw costs you 2 points vs a win, and reduces your OMW%
-  since your opponent gets 1 point instead of 0 or 3 — plan carefully in later rounds<br>
+&nbsp;• If you are out and your opponent can still make the cut, you may concede. It costs you
+  match points, so check the prizes first, and never offer or accept anything for a result<br>
+&nbsp;• An unintentional draw gives you both 1 point: 2 fewer than a win, and usually worse for
+  both of you than one player winning. Watch the clock from game 2 on<br>
 &nbsp;• A 3-1-1 finish at 10 pts can sometimes miss if opponent records are weak;
   a 3-2 with strong opponents can sometimes squeak through on OMW%
 </p>
@@ -189,8 +189,7 @@ def _build_results_html(standing: dict, id_data: dict | None, show_examples: boo
         lines.append(
             f'<p style="color: {theme.WARN}; margin: 6px 0;">'
             f'⚠ You have {d_count} draw(s) on your record — '
-            f'each draw cost you 2 points vs a win ({pts_lost} pts total lost). '
-            f'Your OMW% is also slightly reduced since opponents get 1 pt from you instead of 0 or 3.'
+            f'each is 2 points fewer than a win ({pts_lost} in all) and 1 more than a loss.'
             f'</p>'
         )
 
@@ -245,7 +244,7 @@ def _build_results_html(standing: dict, id_data: dict | None, show_examples: boo
 
         # Win scenario
         if w["wins_needed"] == 0:
-            win_desc = '<span style="color:{theme.OK};">✓ At or above threshold!</span>'
+            win_desc = f'<span style="color:{theme.OK};">✓ At or above threshold!</span>'
         else:
             win_desc = (
                 f'Then need <b>{w["wins_needed"]}</b> more win(s) from {w["remaining"]} remaining.'
@@ -399,6 +398,7 @@ class BreakerWidget(QWidget):
         my_h.addWidget(QLabel("D:"))
         self._my_d = QSpinBox(); self._my_d.setRange(0, 20); self._my_d.setFixedWidth(55)
         my_h.addWidget(self._my_d)
+        my_h.addStretch()       # keeps each letter next to its own box
         rec_row.addWidget(my_box)
 
         op_box = QGroupBox("Opponent Record  (for Draw Equity Calculator)")
@@ -412,6 +412,7 @@ class BreakerWidget(QWidget):
         op_h.addWidget(QLabel("D:"))
         self._op_d = QSpinBox(); self._op_d.setRange(0, 20); self._op_d.setFixedWidth(55)
         op_h.addWidget(self._op_d)
+        op_h.addStretch()
         rec_row.addWidget(op_box)
 
         layout.addLayout(rec_row)
@@ -477,10 +478,10 @@ class BreakerWidget(QWidget):
                 f"{struct['threshold']} pts  \u2022  Need {min_w}-{max_l} or better")
             self._struct_lbl.setStyleSheet(f"color: {theme.ACCENT}; font-size: 11px;")
 
-        standing = standing_analysis(my_w, my_l, my_d, players)
+        standing = standing_analysis(my_w, my_l, my_d, players, custom_cut)
         id_data  = None
         if op_w + op_l + op_d > 0:
-            id_data = id_recommendation(my_w, my_l, my_d, op_w, op_l, op_d, players)
+            id_data = id_recommendation(my_w, my_l, my_d, op_w, op_l, op_d, players, custom_cut)
 
         show_ex = self._show_examples.isChecked()
         body = _build_results_html(standing, id_data, show_examples=show_ex)

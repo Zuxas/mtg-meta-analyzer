@@ -24,6 +24,11 @@ import gui.theme as theme
 # Card image helpers  (unchanged)
 # ---------------------------------------------------------------------------
 
+def _finish(placement, event: str) -> str:
+    from analysis.finishes import finish_text
+    return finish_text(placement, event)
+
+
 def _card_image_cache_path(card_name: str) -> str:
     here = os.path.dirname(__file__)
     cache_dir = os.path.normpath(os.path.join(here, "..", "..", "data", "card_images"))
@@ -197,7 +202,7 @@ class _DeckDetailDialog(QDialog):
         self._mainboard = {}
         self._sideboard = {}
 
-        title = f"{archetype}  —  {player or 'Unknown'}  (#{placement})"
+        title = f"{archetype}  —  {player or 'Unknown'}  ({_finish(placement, event) or 'no placing'})"
         self.setWindowTitle(title)
         self.setMinimumSize(*theme.DIALOG_MD)
 
@@ -207,7 +212,7 @@ class _DeckDetailDialog(QDialog):
 
         # Header
         hdr = QLabel(f"<b>{archetype}</b>  ·  {player or '—'}  ·  "
-                     f"Placement: <b>{placement}</b>  ·  {event}  ·  {date}")
+                     f"Finish: <b>{_finish(placement, event) or 'unknown'}</b>  ·  {event}  ·  {date}")
         hdr.setStyleSheet(f"color: {theme.ACCENT}; font-size: 11px;")
         hdr.setWordWrap(True)
         layout.addWidget(hdr)
@@ -624,8 +629,10 @@ class SearchTab(QWidget):
                 self._deck_table.setItem(r, 0, arch_item)
                 self._deck_table.setItem(r, 1, QTableWidgetItem(row["player"] or ""))
 
-                place_item = _NumItem(str(row["placement"] or ""))
-                place_val  = row["placement"] or 9999
+                finish = _finish(row["placement"], row["event_name"] or "")
+                league = finish == "5-0"        # no placing: no medal colour
+                place_item = _NumItem(finish if league else str(row["placement"] or ""))
+                place_val  = 9999 if league else row["placement"] or 9999
                 if place_val == 1:
                     place_item.setForeground(QColor(theme.HILITE))
                 elif place_val <= 4:

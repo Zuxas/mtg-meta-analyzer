@@ -4,7 +4,7 @@ from analysis.tournament import standing_analysis, id_recommendation
 
 def test_round_one_is_not_safe_to_draw():
     s = standing_analysis(0, 0, 0, 32)          # 5 rounds, 12 points to cut
-    assert s["status"] == "DRAW KEEPS YOU ALIVE" and not s["safe_to_draw"]
+    assert s["status"] == "BEFORE ROUND 1" and not s["safe_to_draw"]
     assert "ID is correct" not in str(id_recommendation(0, 0, 0, 0, 0, 0, 32))
 
 
