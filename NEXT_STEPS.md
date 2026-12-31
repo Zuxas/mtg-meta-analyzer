@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Arena format fix (shipped 2026-12-30, owner question 1 closed):** `arena_format` + `scripts/retag_arena_formats.py`; 24 matches and 1 deck re-tagged on LIVE with a backup. Follow-ups, not done: Match Log format pickers list standard / pioneer / modern / legacy / pauper only, so historic and limited rows show under all formats only; three Arena matches are linked to a saved deck of another format (deck links were not changed).
+
 **Pass 126 (shipped):** Calibration cells (`cell_view`). Left: real rates are looked up by the sim registry's deck names, so a deck the match data spells differently reads 'no real' (168 of 406 Standard pairs, 43 of 136 Modern) -- naming work, owner-gated; Predictions 'Pending only' stays off by default (changing it changes what the owner sees first: ask). Next unaudited screens: Simulate, Chapin.
 
 **Pass 125 (shipped):** Predictions tab wording (`actual_text`, `pending_text`, `newest_line`). Findings left for the owner or a model change: 56 of 101 scored rows name a deck with no lists in the target week (old names), so the accuracy cards stay 'untested'; rise / fall calls made from a 0.0% share cannot be judged; the list mixes old and new weeks with no week filter. Next unaudited screens: Calibration, Simulate, Chapin.

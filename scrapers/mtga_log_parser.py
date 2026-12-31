@@ -611,6 +611,26 @@ def is_brawl(event_name) -> bool:
     return "brawl" in (event_name or "").lower()
 
 
+_STANDARD_EVENTS = {"ladder", "traditional_ladder", "play", "traditional_play", "ranked", "ranked (bo3)",
+                    "ranked (bo1)", "constructed_bestof3", "constructed_bestof1", "constructed_bestof3_ranked",
+                    "constructed_bestof1_ranked", "standard event", "traditional event", "cons_event",
+                    "traditional_cons_event"}
+
+
+def arena_format(event_name, fallback: str = "standard") -> str:
+    """The format an Arena match was played in, read from its event name. The caller's
+    format (whichever screen started the sync) is only the fallback for events that do
+    not say: direct games, bot matches, unknown names."""
+    name = (event_name or "").strip().lower()
+    if "draft" in name or "sealed" in name:
+        return "limited"
+    for word, fmt in (("explorer", "pioneer"), ("historic", "historic"), ("alchemy", "alchemy"),
+                      ("timeless", "timeless"), ("standard", "standard")):
+        if word in name:
+            return fmt
+    return "standard" if name in _STANDARD_EVENTS else fallback
+
+
 def save_matches_to_db(matches: list[dict], format_name: str = "standard",
                        my_deck: str = "") -> int:
     """Save parsed matches to match_log table. Skips duplicates by arena_match_id.
@@ -640,11 +660,14 @@ def save_matches_to_db(matches: list[dict], format_name: str = "standard",
     existing_ids = {r["arena_match_id"] for r in rows}
 
     saved = 0
+    caller_format = format_name
     for m in matches:
         if m["match_id"] in existing_ids:
             continue
         if is_brawl(m.get("event_name")):      # before any deck is auto-created for it
             continue
+        # From here on the match's own format, not the caller's (2026-12-30, owner's yes).
+        format_name = arena_format(m.get("event_name"), caller_format)
 
         # Build notes from extra data
         notes_parts = []
@@ -667,7 +690,7 @@ def save_matches_to_db(matches: list[dict], format_name: str = "standard",
         # one named after the closest meta archetype.
         my_deck_id = None
         my_grp_ids = m.get("deck_card_ids") or []
-        if my_grp_ids:
+        if my_grp_ids and format_name != "limited":    # a draft or sealed pool is not a saved deck
             try:
                 my_deck_id = classify_my_deck(my_grp_ids, format_name)
             except Exception:
