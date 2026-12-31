@@ -23,10 +23,13 @@ Schema:
         draw_out            — JSON list of card names to take out on the draw
         notes               — free-text notes for this matchup
         difficulty          — "Easy" | "Medium" | "Hard" (sideboarding difficulty)
+        opp_build           — which version of the opposing deck the plan is for, in the
+                              player's words; NULL = never said
         updated_at          — ISO-8601 timestamp
 """
 
 import json
+import sqlite3
 
 from db.database import get_connection
 from db.helpers import ensure_table as _do_ensure, utc_now as _now, json_loads_dict, json_loads_list
@@ -55,6 +58,7 @@ _CREATE_SQL = """
         notes               TEXT    NOT NULL DEFAULT '',
         difficulty          TEXT    NOT NULL DEFAULT 'Medium',
         updated_at          TEXT    NOT NULL,
+        opp_build           TEXT,
         UNIQUE(deck_id, opponent_archetype)
     );
 
@@ -67,6 +71,13 @@ _CREATE_SQL = """
 
 def _ensure_tables():
     _do_ensure(_CREATE_SQL)
+    with get_connection() as conn:          # databases from before 2026-12-31
+        if "opp_build" not in {r[1] for r in conn.execute("PRAGMA table_info(saved_sb_plans)")}:
+            try:
+                conn.execute("ALTER TABLE saved_sb_plans ADD COLUMN opp_build TEXT")
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e):        # another process added it first
+                    raise
 
 
 # ---------------------------------------------------------------------------
@@ -163,9 +174,10 @@ def _deserialize_deck(row: dict) -> dict:
 def save_sb_plan(deck_id: int, opponent_archetype: str,
                  play_in: list = None, play_out: list = None,
                  draw_in: list = None, draw_out: list = None,
-                 notes: str = "", difficulty: str = "Medium") -> int:
+                 notes: str = "", difficulty: str = "Medium", opp_build: str | None = None) -> int:
     """
     Upsert a sideboard plan for a (deck, opponent) pair.
+    opp_build: which version of their deck it is for. None keeps what is stored, "" clears it.
     play_in/out and draw_in/out are lists of card name strings.
     Returns the row id.
     """
@@ -183,6 +195,7 @@ def save_sb_plan(deck_id: int, opponent_archetype: str,
                 notes,
                 difficulty,
                 _now(),
+                opp_build,
             ),
         )
         return cur.lastrowid
@@ -191,8 +204,8 @@ def save_sb_plan(deck_id: int, opponent_archetype: str,
 _UPSERT_PLAN_SQL = """
     INSERT INTO saved_sb_plans
         (deck_id, opponent_archetype, play_in, play_out,
-         draw_in, draw_out, notes, difficulty, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         draw_in, draw_out, notes, difficulty, updated_at, opp_build)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(deck_id, opponent_archetype) DO UPDATE SET
         play_in    = excluded.play_in,
         play_out   = excluded.play_out,
@@ -200,7 +213,8 @@ _UPSERT_PLAN_SQL = """
         draw_out   = excluded.draw_out,
         notes      = excluded.notes,
         difficulty = excluded.difficulty,
-        updated_at = excluded.updated_at
+        updated_at = excluded.updated_at,
+        opp_build  = COALESCE(excluded.opp_build, opp_build)
 """
 
 
@@ -236,6 +250,7 @@ def save_sb_plans_atomic(deck_id: int, plans: list[dict]) -> int:
                     p.get("notes", ""),
                     p.get("difficulty", "Medium"),
                     stamp,
+                    p.get("opp_build"),
                 ),
             )
     return len(plans)

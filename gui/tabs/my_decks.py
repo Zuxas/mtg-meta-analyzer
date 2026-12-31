@@ -22,6 +22,8 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QColor, QFont
 
+from html import escape as _esc
+
 import gui.theme as theme
 from gui.widgets.kit import toast_info
 from gui.worker_threads import DataLoadWorker
@@ -228,6 +230,17 @@ class _SBPlanDialog(QDialog):
         self._diff.setCurrentText("Medium")
         form.addRow("Difficulty:", self._diff)
 
+        self._build = QComboBox()
+        self._build.setEditable(True)
+        self._build.lineEdit().setPlaceholderText("optional: which version of their deck")
+        self._build.setToolTip("Which version of the opposing deck this plan is for. The list offers the builds\n"
+                               "in recent tournament lists, named by the cards that set them apart; you can\n"
+                               "type your own words. Empty = the deck as a whole.")
+        self._fmt = format_name
+        form.addRow("Their build:", self._build)
+        self._opp.activated.connect(lambda _i: self._offer_builds())
+        self._opp.lineEdit().editingFinished.connect(self._offer_builds)
+
         self._notes = QLineEdit()
         self._notes.setPlaceholderText("Optional notes")
         form.addRow("Notes:", self._notes)
@@ -276,6 +289,20 @@ class _SBPlanDialog(QDialog):
             self._play_out.setPlainText("\n".join(plan.get("play_out", [])))
             self._draw_in.setPlainText("\n".join(plan.get("draw_in", [])))
             self._draw_out.setPlainText("\n".join(plan.get("draw_out", [])))
+            self._build.setEditText(plan.get("opp_build") or "")
+        self._offer_builds()
+
+    def _offer_builds(self):
+        """Fill the build list for the opponent entered; what is typed stays."""
+        opp = self._opp.currentText().strip()
+        if opp == getattr(self, "_builds_of", None):
+            return
+        self._builds_of = opp
+        from gui.tabs.prep_checklist import current_build_names
+        text = self._build.currentText()
+        self._build.clear()
+        self._build.addItems(current_build_names(self._fmt, opp) if opp else [])
+        self._build.setEditText(text)
 
     def get_data(self) -> dict:
         def _lines(te):
@@ -284,6 +311,7 @@ class _SBPlanDialog(QDialog):
             "opponent_archetype": self._opp.currentText().strip(),
             "difficulty":         self._diff.currentText(),
             "notes":              self._notes.text().strip(),
+            "opp_build":          self._build.currentText().strip(),
             "play_in":            _lines(self._play_in),
             "play_out":           _lines(self._play_out),
             "draw_in":            _lines(self._draw_in),
@@ -982,6 +1010,7 @@ class MyDecksTab(QWidget):
             item = self._sb_detail_layout.takeAt(0)
             w = item.widget()
             if w:
+                w.hide()        # deleteLater leaves it on screen, under the new plan, until Qt gets to it
                 w.deleteLater()
 
         if plan is None:
@@ -1020,6 +1049,12 @@ class MyDecksTab(QWidget):
         header_wrap = QWidget()
         header_wrap.setLayout(header)
         self._sb_detail_layout.addWidget(header_wrap)
+        if plan.get("opp_build"):
+            their = QLabel(f"Their build: {plan['opp_build']}")
+            their.setTextFormat(Qt.TextFormat.PlainText)
+            their.setWordWrap(True)
+            their.setStyleSheet(f"color: {theme.TEXT}; font-size: 12px;")
+            self._sb_detail_layout.addWidget(their)
 
         iss = self._plan_issues(plan)
         if iss:
@@ -1164,6 +1199,7 @@ class MyDecksTab(QWidget):
 
         install_card_tooltip(t, card_name_column=1)
         cl.addWidget(t)
+        cl.addStretch()         # the shorter of IN / OUT stays at the top, level with the other
         return col
 
     def _clear_detail(self):
@@ -1288,6 +1324,7 @@ class MyDecksTab(QWidget):
             draw_out=data["draw_out"],
             notes=data["notes"],
             difficulty=data["difficulty"],
+            opp_build=data["opp_build"],
         )
         self._load_sb_plans(self._current_deck["id"])
 
@@ -1324,6 +1361,7 @@ class MyDecksTab(QWidget):
             draw_out=data["draw_out"],
             notes=data["notes"],
             difficulty=data["difficulty"],
+            opp_build=data["opp_build"],
         )
         self._load_sb_plans(self._current_deck["id"])
 
@@ -1504,6 +1542,7 @@ class MyDecksTab(QWidget):
                 "draw_in": p.get("draw_in", []),
                 "draw_out": p.get("draw_out", []),
                 "notes": p.get("notes", ""),
+                "opp_build": p.get("opp_build") or "",
             } for p in plans],
             "exported_at": datetime.now().isoformat(timespec="seconds"),
         }
@@ -1553,6 +1592,7 @@ class MyDecksTab(QWidget):
                 draw_out=p.get("draw_out", []),
                 notes=p.get("notes", ""),
                 difficulty=p.get("difficulty", "Medium"),
+                opp_build=p.get("opp_build"),
             )
 
         self._load_decks()
@@ -1836,6 +1876,8 @@ def _generate_sb_print_html(deck: dict, plans: list[dict]) -> str:
             f'<div class="mu-name">{opp} '
             f'<span class="diff {dc}">{diff.upper()}</span></div>'
         )
+        if p.get("opp_build"):
+            parts.append(f'<div class="sb-line">their build: {_esc(p["opp_build"])}</div>')
 
         same_pd = (play_in == draw_in and play_out == draw_out)
 
@@ -1937,6 +1979,8 @@ def _generate_guide_html(deck: dict, plans: list[dict]) -> str:
 
             parts.append(f'<div class="matchup">\n')
             parts.append(f'<b>{opp}</b> <span class="diff" style="color:{dc};">[{diff}]</span><br>\n')
+            if p.get("opp_build"):
+                parts.append(f'<span class="notes">their build: {_esc(p["opp_build"])}</span><br>\n')
 
             play_in  = p.get("play_in", [])
             play_out = p.get("play_out", [])

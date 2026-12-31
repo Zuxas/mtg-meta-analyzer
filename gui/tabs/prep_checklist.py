@@ -964,7 +964,7 @@ class PrepChecklistTab(QWidget):
              if norm_arch(p.get("opponent_archetype") or "").lower() == opp_norm),
             None,
         )
-        their_list = _opp_list_html(deck.get("format") or "", opp, has_plan=bool(match))
+        their_list = _opp_list_html(deck.get("format") or "", opp, has_plan=((match or {}).get("opp_build") or bool(match)))
         if not match:
             self._plan_view.setHtml(
                 self._back_link() + self._session_head(opp) +
@@ -1037,7 +1037,7 @@ def side_card_lines(cards, top: int = 10) -> list:
 
 
 def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bool = False,
-                skipped: int = 0, plan_note: bool = False) -> str:
+                skipped: int = 0, plan_note=False) -> str:
     """The builds of an opposing deck (analysis.variants), each with the list at its
     centre -- a deck someone registered, never an average. "" when the lists do not
     form even one build (too few), so the caller falls back to one recent list."""
@@ -1074,10 +1074,15 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
     parts = [f"<hr><h4 style='color:{theme.ACCENT}'>Builds of {opp} {window} ({out['total']} lists{cut})</h4>"]
     if plan_note and len(vs) > 1:
         # a plan is written against the archetype; these are different decks to board against
-        # (ChatGPT check 14). ponytail: a note only -- plans cannot name a build until the
-        # owner approves a column on saved sideboard plans.
-        parts.append(f"<p style='color:{theme.WARN}'>Your plan is for {opp} as a whole: it has not been "
-                     "checked against these builds. The cards that set each build apart are listed below.</p>")
+        # (ChatGPT check 14). `plan_note` = the build the plan names, or True for a plan that names none.
+        if isinstance(plan_note, str):
+            from html import escape
+            parts.append(f"<p>Your plan is written for <b>{escape(plan_note)}</b>. It has not been checked "
+                         "against the other builds below.</p>")
+        else:
+            parts.append(f"<p style='color:{theme.WARN}'>Your plan is for {opp} as a whole: it has not been "
+                         "checked against these builds. The cards that set each build apart are listed below. "
+                         "To name one: My Decks, Edit Plan, Their build.</p>")
     if unsettled:
         parts.append(f"<p style='color:{theme.WARN}'>Paper lists of {opp} are not settled: {left} of the "
                      f"{paper_total} fit no build below. The builds are mostly the online picture; "
@@ -1117,30 +1122,46 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
     return "".join(parts)
 
 
-def _builds_for(fmt: str, opp: str, has_plan: bool = False) -> str:
-    """builds_html() from the database: lists since the newest ban, else 8 weeks."""
+def _current_lists(fmt: str, opp: str) -> tuple:
+    """(complete lists, how many incomplete ones were left out, window words) of a deck:
+    since the newest ban, else the last 8 weeks."""
+    from datetime import date, timedelta
+    from db.database import get_connection
+    from analysis.variants import archetype_lists, complete
+    since, window = date.today() - timedelta(weeks=8), "from the last 8 weeks"
+    from analysis.tournament import newest_ban
+    ban = newest_ban(fmt)
+    if ban and ban[0] > since.isoformat():
+        since = date.fromisoformat(ban[0]) + timedelta(days=1)
+        window = f"since the {ban[0]} ban"
+    with get_connection() as con:
+        every = archetype_lists(con, fmt, opp, since)
+    lists = complete(every)
+    return lists, len(every) - len(lists), window
+
+
+def current_build_names(fmt: str, opp: str) -> list:
+    """Names to offer for "which build is this plan for"; [] on any failure."""
     try:
-        from datetime import date, timedelta
-        from db.database import get_connection
-        from analysis.variants import archetype_lists, complete
-        since, window = date.today() - timedelta(weeks=8), "from the last 8 weeks"
-        from analysis.tournament import newest_ban
-        ban = newest_ban(fmt)
-        if ban and ban[0] > since.isoformat():
-            since = date.fromisoformat(ban[0]) + timedelta(days=1)
-            window = f"since the {ban[0]} ban"
-        with get_connection() as con:
-            every = archetype_lists(con, fmt, opp, since)
-        lists = complete(every)
+        from analysis.variants import build_names
+        return build_names(_current_lists((fmt or "").lower(), opp)[0])
+    except Exception:
+        return []
+
+
+def _builds_for(fmt: str, opp: str, has_plan=False) -> str:
+    """builds_html() of the deck's current lists. `has_plan`: see builds_html's plan_note."""
+    try:
+        lists, skipped, window = _current_lists(fmt, opp)
         from analysis.win_rates import get_event_scope
         # the app is on "All events": lead with what paper players register
         return builds_html(opp, lists, window, paper_first=not get_event_scope(),
-                           skipped=len(every) - len(lists), plan_note=has_plan)
+                           skipped=skipped, plan_note=has_plan)
     except Exception:
         return ""
 
 
-def _opp_list_html(fmt: str, opp: str, has_plan: bool = False) -> str:
+def _opp_list_html(fmt: str, opp: str, has_plan=False) -> str:
     """The builds of the opposing deck, or one recent list when there are too few
     lists to group, to write the plan against."""
     built = _builds_for(fmt, opp, has_plan)
@@ -1783,6 +1804,9 @@ def _format_plan_html(plan: dict, opponent: str) -> str:
     ]
     if difficulty:
         lines.append(f"<p><b>Difficulty:</b> {difficulty}</p>")
+    if plan.get("opp_build"):
+        from html import escape
+        lines.append(f"<p><b>Their build:</b> {escape(plan['opp_build'])}</p>")
     if notes:
         lines.append(f"<p style='color:{theme.TEXT_DIM};'>{notes}</p>")
     lines.extend([

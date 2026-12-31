@@ -63,6 +63,8 @@ def test_builds_html_names_each_build_and_what_is_left_out():
     assert note not in html
     assert note in builds_html("Eldrazi Tron", a + b + odd, "x", plan_note=True)
     assert "Your plan is for" not in builds_html("Boros Energy", a + odd, "x", plan_note=True)    # one build
+    named = builds_html("Eldrazi Tron", a + b + odd, "x", plan_note="Mind Stone")
+    assert "written for <b>Mind Stone</b>" in named and "as a whole" not in named
     # paper first: the build paper players register leads even when it is the smaller one
     b2 = [full(300 + i, False, **{"Talisman": 4, "Mycospawn": 4, "Boulder": 3, "Plains": 2}) for i in range(6)]
     pf = builds_html("Eldrazi Tron", a + b2, "since the 2026-11-30 ban", paper_first=True)
