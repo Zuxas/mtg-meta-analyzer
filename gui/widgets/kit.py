@@ -80,6 +80,7 @@ class StatCard(QFrame):
         lay.addWidget(self._label)
         lay.addWidget(self._value)
         lay.addWidget(self._hint)
+        lay.addStretch()        # a taller card keeps its label level with its neighbours
 
     def set_value(self, value: str, hint: str | None = None,
                   tone: str = "neutral") -> None:

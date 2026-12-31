@@ -359,10 +359,15 @@ class MatchLogTab(QWidget):
             ["Date", "Event", "Rd", "My Deck", "vs", "Result", "P/D", "Games", "Var", "Swap", "Why lost"])
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        hh.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        # The opponent always shows. As a Stretch column beside eight sized ones it was three
+        # dots at 1300 px; the event name is the one that gives way.
+        hh.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+        hh.resizeSection(1, 130)
         hh.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        hh.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        hh.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
+        hh.setStretchLastSection(True)
+        hh.setMaximumSectionSize(190)
         hh.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(6, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(7, QHeaderView.ResizeMode.ResizeToContents)
@@ -911,9 +916,15 @@ class MatchLogTab(QWidget):
         # measure all rows again per cell (535 matches: over 50 s frozen, against 0.1 s).
         self._table.setRowCount(0)
         self._table.setRowCount(len(matches))
+        # columns with nothing in them only squeezed the rest
+        self._table.setColumnHidden(2, not any(m.get("round") for m in matches))
+        self._table.setColumnHidden(8, not any(m.get("my_variant_hash") for m in matches))
+        self._table.setColumnHidden(9, not any((m.get("swap_notes") or "").strip() for m in matches))
         for ri, m in enumerate(matches):
             self._table.setItem(ri, 0, QTableWidgetItem(m.get("event_date", "")[:10]))
-            self._table.setItem(ri, 1, QTableWidgetItem(m.get("event_name", "")))
+            ev_item = QTableWidgetItem((m.get("event_name") or "").replace("_", " "))
+            ev_item.setToolTip(m.get("event_name", ""))
+            self._table.setItem(ri, 1, ev_item)
             rd_item = QTableWidgetItem(str(m.get("round") or ""))    # ladder games have no round
             rd_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._table.setItem(ri, 2, rd_item)

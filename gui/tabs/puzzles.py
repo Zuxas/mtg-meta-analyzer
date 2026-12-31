@@ -21,6 +21,7 @@ from gui.state_keys import PUZZLES_DAILY_TARGET
 from gui.widgets.puzzle_scene import PuzzleSceneWidget, is_boardless
 from gui.widgets.puzzle_author_dialog import PuzzleAuthorDialog
 
+from gui.widgets.table_helpers import NumItem
 import gui.theme as theme
 from gui.widgets.kit import toast_info
 
@@ -179,13 +180,11 @@ class PuzzlesTab(QWidget):
         top.addStretch(1)
         v.addLayout(top)
 
-        # Table: id / category / score / match / game / turn / evidence
-        self._inbox_table = QTableWidget(0, 7)
-        self._inbox_table.setHorizontalHeaderLabels(
-            ["id", "category", "score", "match", "game", "turn", "evidence"]
-        )
+        self._inbox_table = QTableWidget(0, 4)
+        self._inbox_table.setHorizontalHeaderLabels(["Type", "Position", "Turn", "Score"])
+        self._inbox_table.verticalHeader().setVisible(False)
         self._inbox_table.horizontalHeader().setSectionResizeMode(
-            6, QHeaderView.ResizeMode.Stretch
+            1, QHeaderView.ResizeMode.Stretch
         )
         self._inbox_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._inbox_table.setSelectionBehavior(
@@ -460,26 +459,20 @@ class PuzzlesTab(QWidget):
         self._inbox_table.setSortingEnabled(False)
         self._inbox_table.setRowCount(len(rows))
         for r, row in enumerate(rows):
-            self._inbox_table.setItem(r, 0, QTableWidgetItem(str(row["id"])))
-            self._inbox_table.setItem(r, 1, QTableWidgetItem(row["category"]))
-            self._inbox_table.setItem(r, 2, QTableWidgetItem(
-                f"{row['heuristic_score']:.2f}"))
-            self._inbox_table.setItem(r, 3, QTableWidgetItem(row["arena_match_id"]))
-            self._inbox_table.setItem(r, 4, QTableWidgetItem(
-                str(row["game_num"] or "")))
-            self._inbox_table.setItem(r, 5, QTableWidgetItem(str(row["turn_num"])))
-            self._inbox_table.setItem(r, 6, QTableWidgetItem(row.get("evidence") or ""))
+            kind = QTableWidgetItem((row["category"] or "").replace("_", " ").capitalize())
+            kind.setData(Qt.ItemDataRole.UserRole, row)
+            self._inbox_table.setItem(r, 0, kind)
+            self._inbox_table.setItem(r, 1, QTableWidgetItem(_inbox_position(row)))
+            self._inbox_table.setItem(r, 2, NumItem(str(row["turn_num"])))
+            self._inbox_table.setItem(r, 3, NumItem(f"{row['heuristic_score']:.2f}"))
         self._inbox_table.setSortingEnabled(True)
         self._inbox_table.setUpdatesEnabled(True)
 
     def _selected_inbox_row(self) -> Optional[dict]:
-        sel = self._inbox_table.currentRow()
-        if sel < 0:
-            return None
-        rows = db_puzzles.get_inbox(top_n=200)
-        if sel >= len(rows):
-            return None
-        return rows[sel]
+        # The row carries its own candidate: looking it up by row number in the unsorted,
+        # unfiltered list promoted or dismissed a different puzzle after a sort or filter.
+        item = self._inbox_table.item(self._inbox_table.currentRow(), 0)
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
 
     def _on_promote_selected(self) -> None:
         row = self._selected_inbox_row()
@@ -557,6 +550,18 @@ def _format_line(line: list) -> tuple[str, list]:
             cards.append(kind)
     steps.append("Then attack for lethal.")
     return "\n".join(steps), cards
+
+
+def _inbox_position(row: dict) -> str:
+    """One line on the position, without the solution the evidence carries."""
+    try:
+        sc = json.loads(row.get("evidence") or "")["scene"]
+        me, opp = sc["you"], sc["opp"]
+        n = len(me.get("hand") or [])
+        return (f"{me.get('name') or 'You'} at {me.get('life')} against {opp.get('name') or 'opponent'} at "
+                f"{opp.get('life')}, {n} card{'' if n == 1 else 's'} in hand")
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return f"From your match {str(row.get('arena_match_id') or '')[:8]}, game {row.get('game_num') or 1}"
 
 
 def _prefill_from_evidence(row: dict):
