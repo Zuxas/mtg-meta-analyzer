@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 115 (shipped):** EV vs Field cells: dash for a guess, tooltips for the label-driven post-board shift, 'too few'. Open: `analysis/deck_ev.py` floor is 10 matches and unshrunk, the other two screens use `REAL_MIN_MATCHES = 5` (optimizer shrinks). Aligning it changes the EV headline for every deck -- do it only with a before/after table of all 13 saved decks (lesson 7). Probe note: in My Deck vs Field the archetype box fills a few seconds after a format change; set the archetype after that (C:\mtg-shots\_vsf_rows.py).
+
 **Pass 114 (shipped):** dead-input audit: EV vs Field inputs live; Dashboard Rating column hidden under three rated decks; 'too few' on the Vs-my-deck cell. Still to audit the same way: Predictions tab (171 predictions, all validation stamped 2026-12-19 -- does the accuracy line say how old that is?), Meta > Calibration, Simulate, Deck Analyzer Chapin / Blunder scores across the 13 saved decks.
 
 **Pass 113 (shipped):** sideboard data = a guide that lists cards (none of 814 does today); dead G2/G3 columns gone; 'Sideboard heavily' needs a clear disadvantage. For the owner to know: the guide model (`estimate_postboard_wr`) has no input on current data -- the Skill Issue Magic sheet sync stores links, not plans. Feeding it the owner's OWN saved plans (cards in per matchup) is possible but is a modelling choice, not done. Seen: guide lookup matches on the first word ('Mono-Green Aggro' guides count for Mono Green Landfall) -- only affects the link counts shown.
