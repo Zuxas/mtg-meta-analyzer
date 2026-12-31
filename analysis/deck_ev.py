@@ -66,8 +66,13 @@ def compute_deck_ev(
     format_name: Optional[str] = None,
     pre_post_bumps: Optional[dict] = None,
     use_match_math: bool = False,
+    paper_first: bool = True,
 ) -> dict:
     """Compute expected field-weighted win rate for a saved deck.
+
+    Field when `field_shares` is not given: paper lists since the last ban (an RC is a
+    paper event; analysis.tournament.paper_field_rows). paper_first=False, or too few
+    paper lists: the last 14 days in the app's All events / Paper / Online scope.
 
     use_match_math=False (default, one release): the sideboard bump is added
     flat to the match win rate, as before. True: the bump is applied to the
@@ -94,10 +99,11 @@ def compute_deck_ev(
     raw_archetype = norm_arch(deck.get("archetype", ""))
     deck_archetype = key(raw_archetype)
 
-    # Build field_shares from 14d meta if not provided
     field_source = "explicit"
     if field_shares is None:
-        field_shares, field_source = _default_field_shares(format_name)
+        field_shares, field_source = (_paper_field_shares(format_name) if paper_first else ({}, None))
+        if not field_shares:
+            field_shares, field_source = _default_field_shares(format_name)
         if not field_shares:
             return {"error": "no recent meta data to derive field shares"}
 
@@ -250,6 +256,32 @@ def compute_deck_ev(
     }
 
 
+def _pool_shares(counts, total: int, format_name: str) -> dict:
+    """{deck: share}. A deck's stored names are pooled before the floor, so two names of
+    one deck that each sit under it still count (#70)."""
+    pooled: dict = {}
+    for arch, n in counts:
+        k = field_label(arch, format_name)
+        pooled[k] = pooled.get(k, 0) + n
+    floor = max(3, total // 100)
+    return {k: n / total for k, n in pooled.items() if n >= floor}
+
+
+def _paper_field_shares(format_name: str) -> tuple[dict, str | None]:
+    """(shares, "paper events since the ... ban, 399 decklists"), or ({}, None) when paper
+    cannot lead. Best effort: a failure here leaves the 14-day field."""
+    try:
+        from analysis.tournament import paper_field_rows
+        from analysis.win_rates import get_event_scope
+        rows, lists, words = paper_field_rows(format_name, get_event_scope())
+    except Exception:
+        return {}, None
+    if not rows:
+        return {}, None
+    return (_pool_shares([(r["archetype"], r["appearances"]) for r in rows], lists, format_name),
+            f"paper events {words}, {lists:,} decklists")
+
+
 def _default_field_shares(format_name: str = "standard", *, con=None) -> tuple[dict, str | None]:
     """
     Expected field shares for the last 14 days -> (shares, source).
@@ -284,14 +316,7 @@ def _default_field_shares(format_name: str = "standard", *, con=None) -> tuple[d
                   AND {norm_date} >= '{since}'{scope}
                 GROUP BY d.archetype
             """, (format_name.lower(),)).fetchall()
-            # Pool a deck's stored names before the floor, so two names of
-            # one deck that each sit under it still count (#70).
-            pooled: dict = {}
-            for arch, n in rows:
-                k = field_label(arch, format_name)
-                pooled[k] = pooled.get(k, 0) + n
-            floor = max(3, total // 100)
-            return {k: n / total for k, n in pooled.items() if n >= floor}, "decks-14d"
+            return _pool_shares(rows, total, format_name), "decks-14d"
 
         from analysis.conversion import conversion_by_archetype
         conv = conversion_by_archetype(format_name, since, con=con)

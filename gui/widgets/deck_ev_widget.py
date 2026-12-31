@@ -5,13 +5,13 @@ Per-deck dashboard that combines paper matchup data + Untapped Bo3 +
 SB plan difficulty bumps into a single field-weighted WR with a
 matchup-by-matchup breakdown.
 
-Auto-runs when a deck is loaded. Recalc button pulls fresh field shares
-from the last 14 days of paper meta.
+Auto-runs when a deck is loaded. The field is paper lists since the last ban when there
+are enough of them, else the last 14 days (analysis.deck_ev).
 """
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QFrame, QTableWidget, QTableWidgetItem, QHeaderView, QGroupBox,
+    QCheckBox, QFrame, QTableWidget, QTableWidgetItem, QHeaderView, QGroupBox,
 )
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont
@@ -85,7 +85,16 @@ class DeckEvWidget(QWidget):
         header_row.addWidget(self._head_lbl, 1)
 
         self._recalc_btn = QPushButton(
-            btn_icon("refresh"), "Recalc (pull latest 14d field)")
+            btn_icon("refresh"), "Recalculate")
+        self._paper = QCheckBox("Paper field")
+        self._paper.setChecked(True)
+        self._paper.setToolTip(
+            "On: the field is paper lists since the last ban (or the last 28 days when the ban is\n"
+            "over 90 days old). An RC is paper. Needs 300 paper lists; with fewer, or with the\n"
+            "Dashboard set to Paper or Online, the last 14 days are used and the line below says so.\n"
+            "Off: always the last 14 days of the Dashboard's All events / Paper / Online choice.")
+        self._paper.toggled.connect(lambda _on: self._recompute())
+        header_row.addWidget(self._paper)
         self._recalc_btn.setStyleSheet(theme.btn_secondary())
         self._recalc_btn.clicked.connect(self._recompute)
         header_row.addWidget(self._recalc_btn)
@@ -160,7 +169,7 @@ class DeckEvWidget(QWidget):
             return
         try:
             from analysis.deck_ev import compute_deck_ev
-            self._result = compute_deck_ev(self._deck_id)
+            self._result = compute_deck_ev(self._deck_id, paper_first=self._paper.isChecked())
         except Exception as exc:
             self._head_lbl.setText(f"Error: {exc}")
             self._sub_lbl.setText("")
@@ -229,11 +238,14 @@ class DeckEvWidget(QWidget):
                   if g1.get("p1") is not None else "")
         math_txt = "  ·  post-board math" if r.get("use_match_math") else ""
         fs = r.get("field_source")
+        if fs == "decks-14d" and self._paper.isChecked():
+            from analysis.win_rates import get_event_scope
+            if not get_event_scope():
+                fs = field_words(fs) + " (under 300 recent paper lists)"
         field_txt = (f"  ·  field from {field_words(fs)}" if fs and fs != "explicit" else "")
         self._sub_lbl.setToolTip(
-            "The field here is the last 14 days of the Dashboard's All events / Paper / Online choice.\n"
-            "The Prep Checklist leads with PAPER lists since the newest ban instead, so shares differ\n"
-            "between the two screens (an RC is paper).")
+            "The field each matchup is weighted by is named at the end of this line. With 'Paper field'\n"
+            "on it follows the Prep Checklist's rule: paper lists since the last ban, when there are 300.")
         self._sub_lbl.setText(
             f"{r['deck_archetype']}  ·  "
             f"covers {cov:.0f}% of expected field  ·  "

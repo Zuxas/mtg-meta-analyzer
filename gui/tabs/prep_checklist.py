@@ -203,7 +203,8 @@ class PrepChecklistTab(QWidget):
         self._reg.setHorizontalHeaderLabels(
             ["Your decks vs this field", "Win rate vs field", "Field with data", "Worst common matchup", "Your record with it"])
         self._reg.horizontalHeaderItem(1).setToolTip(
-            "Each matchup's win rate weighted by that deck's share of the last 14 days.\n"
+            "Each matchup's win rate weighted by that deck's share of the field: paper lists since\n"
+            "the last ban when there are 300 of them, else the last 14 days.\n"
             "A matchup with no results counts as 50%, so read it with the next column:\n"
             "under half of the field with data shows 'not enough data' instead of a number.\n"
             "\u00b1 is a rough range, not a formal interval: each matchup's sampling range weighted by "
