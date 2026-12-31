@@ -4,7 +4,7 @@
 def test_the_mirror_gets_a_line():
     from gui.tabs.prep_checklist import mirror_line
     rows = [{"mirror": {"share": 0.113, "plan": "none", "record": (2, 2), "name": "Boros Energy"}}]
-    assert mirror_line(rows) == ("Mirror (Boros Energy): 11.3% of the field, not listed below. "
+    assert mirror_line(rows) == ("Mirror (Boros Energy): 11.3% of the field, not a row below. "
                                  "Sideboard plan: none. Your record in it: 2-2.")
     assert mirror_line([{"mirror": None}]) == "" and mirror_line([]) == ""
 
@@ -28,3 +28,12 @@ def test_the_printout_flags_an_unfinished_plan_and_counts_opponents(monkeypatch)
     assert "Unfinished: 2 in but 1 out" in html
     assert "7 of the 48 opponents entered" in html and "% of field" not in html
     assert "Not legal to register as saved:</b> Phlage (Banned in modern)" in html
+
+
+def test_the_ban_line_on_screen_is_one_sentence():
+    from gui.tabs.prep_checklist import ban_short
+    ev = {"date": "2026-11-30", "name": "x", "since": 19, "total": 23429}
+    assert ban_short((ev, "Boros Energy", "modern")) == (
+        "Modern ban 2026-11-30: 19 of Boros Energy's 23,429 recorded matches are since then, "
+        "so the matchup numbers below are mostly pre-ban.")
+    assert ban_short((dict(ev, since=20000), "Boros Energy", "modern")) == "" and ban_short(None) == ""

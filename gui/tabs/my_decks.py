@@ -1223,7 +1223,8 @@ class MyDecksTab(QWidget):
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         data = dlg.get_data()
-        if not data["name"]:
+        if not data["name"] or not data["mainboard"]:
+            QMessageBox.warning(self, "Not saved", "The deck needs a name and a list. Nothing was changed.")
             return
 
         from db.saved_decks import save_deck
@@ -1521,7 +1522,8 @@ class MyDecksTab(QWidget):
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         exports = os.path.join(root, "exports")
         os.makedirs(exports, exist_ok=True)
-        safe = deck.get("name", "deck").replace("/", "_").replace(":", "_")
+        import re
+        safe = re.sub(r'[\\/:*?"<>|]', "_", deck.get("name") or "").strip(" .") or "deck"
         path = os.path.join(exports, f"{safe}.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(export, f, indent=2, ensure_ascii=False)
@@ -1542,21 +1544,30 @@ class MyDecksTab(QWidget):
             QMessageBox.warning(self, "Import Error", f"Could not read file: {e}")
             return
 
-        name = data.get("name", "Imported Deck")
-        fmt = data.get("format", "modern")
-        arch = data.get("archetype", "")
-        main = data.get("mainboard", {})
-        side = data.get("sideboard", {})
-        notes = data.get("notes", "")
+        if not isinstance(data, dict) or not isinstance(data.get("mainboard"), dict) or not data["mainboard"]:
+            QMessageBox.warning(self, "Import Error", "That file has no deck list in it. Nothing was imported.")
+            return
+        name = data.get("name") or "Imported Deck"
+        fmt = data.get("format") or "modern"
+        arch = data.get("archetype") or ""
+        main = data["mainboard"]
+        side = data.get("sideboard") if isinstance(data.get("sideboard"), dict) else {}
+        notes = data.get("notes") or ""
 
-        from db.saved_decks import save_deck, save_sb_plan
+        from db.saved_decks import save_deck, save_sb_plan, get_decks
+        if any(d.get("name") == name and d.get("mainboard") == main and d.get("sideboard") == side
+               for d in get_decks()):
+            QMessageBox.warning(self, "Already saved",
+                                f"You already have '{name}' saved with this exact list. Nothing was imported.")
+            return
+        plans = [p for p in data.get("sb_plans") or [] if isinstance(p, dict) and (p.get("opponent") or "").strip()]
         deck_id = save_deck(name=name, format_name=fmt, archetype=arch,
                             mainboard=main, sideboard=side, notes=notes)
 
-        for p in data.get("sb_plans", []):
+        for p in plans:
             save_sb_plan(
                 deck_id=deck_id,
-                opponent_archetype=p.get("opponent", ""),
+                opponent_archetype=p["opponent"].strip(),
                 play_in=p.get("play_in", []),
                 play_out=p.get("play_out", []),
                 draw_in=p.get("draw_in", []),
@@ -1568,7 +1579,7 @@ class MyDecksTab(QWidget):
 
         self._load_decks()
         toast_info(self, "Imported",
-                                f"Imported '{name}' with {len(data.get('sb_plans', []))} SB plans.")
+                                f"Imported '{name}' with {len(plans)} SB plans.")
 
     def _export_sb_only(self):
         """Print-friendly SB guide: plans only, no decklist, two-column layout."""

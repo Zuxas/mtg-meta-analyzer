@@ -2,6 +2,10 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **My Decks write actions checked for silent damage.** Read-only round trip on the LIVE data: every saved deck and plan opened in its edit window and read back unchanged (13 decks, no differences). Three holes closed: Edit + OK with the list emptied saved an empty deck over the real one (now refused with a message); Import JSON accepted a file with no list, plans with no opponent, and the same deck twice (all refused or skipped); Share crashed on a deck name with ? * " < > |. `tests/test_deck_write_guards.py`.
+
+2026-12-31 -- **Prep Checklist: the text above the table is five short lines.** It was up to seven wrapped rows of orange text. On screen now: the ban and how much of the numbers is current (`ban_short`), the field used (first sentence), the mirror, what every row has in common, what to test next. The full wording is the hover text and still what Export summary writes.
+
 2026-12-31 -- **Modern RC walk, checklist to printout.** The mirror, the most played deck, appeared nowhere on the Prep Checklist: one line above the table now gives its share, plan status and the player's record (`mirror_line`; still not a row, its win rate is 50% by definition). Prep package printout: says when the printed 75 is not legal (it printed a banned card in silence), marks a plan that cannot be played ("5 in but 2 out" was printed like a finished plan) and lists it with the missing ones, and "(15% of field)" became "7 of the 48 opponents entered" (the share was of the top-12 list scaled to the event). Tests: `tests/test_prep_walk.py`.
 
 2026-12-31 -- **Prep Checklist: a list you cannot register is not the first pick.** Walked "Standard RCQ, which of my decks" on live data: the top row of the deck table was a saved list with a banned card, and five of the ten Standard lists cannot be registered as saved. Each row now runs `analysis.legality.check_list`; such lists sort last, in red, with the cards on hover. The table shows more rows (cap 260 -> 340 px; three of ten were visible). Tests: `tests/test_prep_register_legal.py`.

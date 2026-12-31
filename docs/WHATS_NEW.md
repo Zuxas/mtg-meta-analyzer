@@ -11,6 +11,8 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- My Decks: editing a deck can no longer wipe its list by accident, importing a shared deck file refuses empty files and exact repeats, and Share works with any deck name.
+- The orange text above the table is much shorter. Hover over it for the full details.
 - The mirror match now has its own line above the table: how much of the field it is, whether you have a plan, and your record.
 - The prep package printout warns when your list has a banned card, and marks sideboard plans that do not add up (5 cards in, 2 out).
 
