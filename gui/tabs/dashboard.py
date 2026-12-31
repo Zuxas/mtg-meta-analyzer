@@ -53,6 +53,26 @@ def _pip_color(identity: str) -> QColor:
 # Data loaders
 # ---------------------------------------------------------------------------
 
+BAN_CUT_MIN_DECKS = 300
+
+
+def _ban_cut(format_name: str, since_dt):
+    """The newest ban's date when it falls inside the window and at least
+    BAN_CUT_MIN_DECKS lists were posted since; else None. All Time stays all time."""
+    from datetime import datetime
+    try:
+        from analysis.tournament import newest_ban
+        from analysis.win_rates import get_meta_standings, is_all_formats
+        ban = None if since_dt is None or is_all_formats(format_name) else newest_ban(format_name)
+        day = datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
+        if not day or not since_dt < day <= datetime.now():
+            return None
+        rows = get_meta_standings(format_name=format_name, top=500, min_appearances=1, since=day)
+        return day if sum(r["appearances"] for r in rows) >= BAN_CUT_MIN_DECKS else None
+    except Exception:
+        return None
+
+
 def _load_panel_data(format_name: str, since_dt, top: int,
                      dedup_cross_source: bool = True,
                      unique_player_decks: bool = False) -> dict:
@@ -66,6 +86,11 @@ def _load_panel_data(format_name: str, since_dt, top: int,
     from datetime import datetime
     from analysis.win_rates import get_meta_standings
     from db.database import get_combined_connection
+
+    # A ban inside the window: rank the decks of the format as it is now (Broodscale Combo
+    # was still 7th in POPULAR a month after its ban), if enough lists were posted since.
+    chosen_since, field_ban = since_dt, _ban_cut(format_name, since_dt)
+    since_dt = field_ban or since_dt
 
     standings = get_meta_standings(
         format_name=format_name, top=top, min_appearances=2, since=since_dt,
@@ -103,7 +128,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
     try:
         from analysis.win_rates import get_real_archetype_winrates
         real_wrs = get_real_archetype_winrates(
-            format_name, since=since_dt, min_matches=20
+            format_name, since=chosen_since, min_matches=20
         )
     except Exception:
         pass
@@ -167,7 +192,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
     ratings_map: dict = {}
     try:
         from analysis.ratings import get_ratings_map
-        ratings_map = get_ratings_map(format_name, since=since_dt, min_matches=10)
+        ratings_map = get_ratings_map(format_name, since=chosen_since, min_matches=10)
     except Exception:
         pass
 
@@ -208,7 +233,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
     conversions = None
     try:
         from analysis.conversion import conversion_by_archetype
-        since_iso = since_dt.strftime("%Y-%m-%d") if since_dt else "1970-01-01"
+        since_iso = chosen_since.strftime("%Y-%m-%d") if chosen_since else "1970-01-01"
         conversions = conversion_by_archetype(format_name, since_iso)
     except Exception:
         pass
@@ -221,7 +246,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
         from db.database import get_connection
         with get_connection() as pcon:
             personal = personal_kpis(pcon, format_name,
-                                     since_dt.strftime("%Y-%m-%d") if since_dt else None)
+                                     chosen_since.strftime("%Y-%m-%d") if chosen_since else None)
     except Exception:
         personal = None
 
@@ -229,7 +254,7 @@ def _load_panel_data(format_name: str, since_dt, top: int,
             "recent": recent, "real_wrs": real_wrs,
             "raw_standings": raw_standings, "ratings": ratings_map,
             "freshness": freshness, "recency": recency, "inputs": inputs, "conversions": conversions,
-            "personal": personal, "ban_gone": ban_gone, "ban_date": ban_date,
+            "personal": personal, "field_ban": field_ban, "ban_gone": ban_gone, "ban_date": ban_date,
             "wr_standings": wr_standings if wr_fallback else None}
 
 
@@ -1221,7 +1246,8 @@ class DashboardTab(QWidget):
             from analysis.tournament import newest_ban
             ban = None if is_all_formats(fmt) else newest_ban(fmt)
             since = self._since_dt()
-            if ban and (since is None or since.strftime("%Y-%m-%d") < ban[0]):
+            if ban and not getattr(self, "_field_ban", None) and (
+                    since is None or since.strftime("%Y-%m-%d") < ban[0]):
                 text += "  \u00b7  pre-ban window"
                 tip = (f"The selected timeframe starts before the {ban[0]} ban ({ban[1]}):\n"
                        "decks it removed may still be listed, and win rates mix both formats.\n"
@@ -1270,6 +1296,7 @@ class DashboardTab(QWidget):
             self._personal.setVisible(False)
 
     def _on_panel_data(self, data: dict):
+        self._field_ban = data.get("field_ban")
         self._apply_freshness(data.get("freshness"), data.get("recency"),
                               data.get("inputs"))
         self._apply_personal(data.get("personal"))
@@ -1297,6 +1324,8 @@ class DashboardTab(QWidget):
 
         # Update panel titles to reflect the current timeframe
         tf_label = self._TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
+        if self._field_ban:
+            tf_label = f"since the {self._field_ban:%b} {self._field_ban.day} ban"
         if self._scope.currentIndex():
             tf_label = f"{tf_label} \u00b7 {self._scope.currentText()} only"
         self._winrate_hdr.setText(f"  WIN RATE — {tf_label.upper()}")

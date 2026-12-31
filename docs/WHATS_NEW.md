@@ -4,6 +4,13 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 ## 2026-12-31
 
+**Dashboard**
+- When a ban falls inside your timeframe, Win Rate and Popular count only decks played since the ban, and the title says so. Modern no longer mixes in the weeks when Broodscale was legal.
+
+**Match Log and Puzzles**
+- Match Log shows the opponent's deck in a smaller window. It was cut to three dots.
+- Puzzle inbox: Promote and Dismiss now act on the puzzle you selected. After sorting or filtering they could hit a different one. The list also no longer gives away the solution.
+
 **Is my list legal?**
 - Check Legality and the Legal column in My Decks now follow the real rules: 60 or more cards in the main deck, up to 15 in the sideboard, no more than 4 of a card across both. A 61-card deck was called illegal.
 - My Decks now flags cards that rotated out or are misspelled, not only banned ones. Hover the warning to see which.
