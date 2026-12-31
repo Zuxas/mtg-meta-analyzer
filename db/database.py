@@ -226,7 +226,8 @@ def upsert_event(source, source_id, name, date, fmt, url, event_type=None):
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(source, source_id) DO UPDATE SET
                 name=excluded.name, date=excluded.date,
-                format=excluded.format, event_type=excluded.event_type,
+                format=excluded.format,
+                event_type=COALESCE(excluded.event_type, events.event_type),   -- a caller without a type never blanks one
                 url=excluded.url,
                 event_fingerprint=excluded.event_fingerprint,
                 event_fingerprint_cs=excluded.event_fingerprint_cs

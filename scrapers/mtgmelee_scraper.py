@@ -844,7 +844,8 @@ def infer_bracket_matches(format_name: str, dry_run: bool = False) -> int:
     for r in rows:
         eid = str(r["event_id"])
         etype = r["event_type"] or classify_event_type(r["name"] or "")
-        if etype in NO_BRACKET_TYPES:
+        # By name too: a paper store league is typed "paper" but is still Swiss-only.
+        if etype in NO_BRACKET_TYPES or classify_event_type(r["name"] or "") in NO_BRACKET_TYPES:
             continue
         if (r["max_place"] or 0) < 8:
             continue
@@ -932,6 +933,7 @@ def cleanup_league_bracket_rows(dry_run: bool = True) -> int:
     no_cut = {
         str(r["id"]) for r in ev_rows
         if (r["event_type"] or classify_event_type(r["name"] or "")) in ("mtgo_league", "mtgo_preliminary")
+        or classify_event_type(r["name"] or "") in ("mtgo_league", "mtgo_preliminary")
     }
     if not no_cut:
         print("cleanup_league_bracket_rows: no League/Preliminary events found")

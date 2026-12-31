@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Event types (shipped 2026-12-30, first half of owner question 2):** scraper fix + `scripts/backfill_event_types.py`, 4,976 events typed on LIVE with a backup. Open, needs the owner: re-type events typed BEFORE 2026 with the same rule (181 MTGO qualifier-type events sit in paper; historical paper store leagues sit in online as mtgo_league). Second half of question 2 (deeper recent match results for Standard and Modern) is next: read the match scraper, measure how thin, dry run, then scrape with `--counts` verification.
+
 **Arena format fix (shipped 2026-12-30, owner question 1 closed):** `arena_format` + `scripts/retag_arena_formats.py`; 24 matches and 1 deck re-tagged on LIVE with a backup. Follow-ups, not done: Match Log format pickers list standard / pioneer / modern / legacy / pauper only, so historic and limited rows show under all formats only; three Arena matches are linked to a saved deck of another format (deck links were not changed).
 
 **Pass 126 (shipped):** Calibration cells (`cell_view`). Left: real rates are looked up by the sim registry's deck names, so a deck the match data spells differently reads 'no real' (168 of 406 Standard pairs, 43 of 136 Modern) -- naming work, owner-gated; Predictions 'Pending only' stays off by default (changing it changes what the owner sees first: ask). Next unaudited screens: Simulate, Chapin.

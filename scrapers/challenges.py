@@ -24,18 +24,25 @@ from scrapers.mtgtop8 import (
 CHALLENGE_KEYWORDS = ["challenge", "challenge 32", "challenge 64"]
 
 
-def classify_event_type(name):
+def classify_event_type(name, source=None):
     """Return a clean event_type string based on the event name."""
-    lower = name.lower()
-    if "challenge 64" in lower:
+    lower = (name or "").lower()
+    # "MTGO" as a word: a paper store called MtGones is not Magic Online.
+    mtgo = bool(re.search(r"\bmtgo\b|magic online", lower))
+    # mtgtop8 puts "MTGO" in the name of every Magic Online event; its other challenges
+    # and leagues are paper (Eternal Challenge 38, League Cologne). Other sources say
+    # "Modern League" / "Modern Challenge 32" for the online ones, so only mtgtop8 needs the word.
+    online_name = mtgo or source != "mtgtop8"
+    if online_name and "challenge 64" in lower:
         return "mtgo_challenge_64"
-    if "challenge 32" in lower or "challenge" in lower:
+    if online_name and "challenge" in lower:
         return "mtgo_challenge_32"
-    if "league" in lower:
+    if online_name and "league" in lower:
         return "mtgo_league"
-    if "preliminary" in lower:
+    if online_name and "preliminary" in lower:
         return "mtgo_preliminary"
-    return "paper"
+    # Last Chance, RC / Showcase Qualifier, Championship: online, none of the above.
+    return "mtgo_other" if mtgo else "paper"
 
 
 def is_challenge(name):

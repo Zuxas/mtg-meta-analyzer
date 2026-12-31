@@ -236,6 +236,7 @@ def run(format_name="standard", pages=1, max_events=10):
     events = scrape_format_events(format_name, pages=pages)
     events = events[:max_events]
 
+    from scrapers.challenges import classify_event_type   # here: challenges imports this module
     for ev in events:
         event_db_id = upsert_event(
             source="mtgtop8",
@@ -244,6 +245,7 @@ def run(format_name="standard", pages=1, max_events=10):
             date=ev["date"],
             fmt=format_name,
             url=ev["url"],
+            event_type=classify_event_type(ev["name"], source="mtgtop8"),   # was missing: every event stored untyped
         )
 
         decks = scrape_event_decks(ev["source_id"], ev["url"])

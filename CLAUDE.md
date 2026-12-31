@@ -600,7 +600,7 @@ pyinstaller --onefile --windowed run_gui.py --name "MTG Meta Analyzer" \
 `scrapers.mtga_log_parser.arena_format(event_name, fallback)` decides the format of an Arena match from its event name; the `format_name` passed to `save_matches_to_db` is only the fallback for events that do not say (direct games, bot matches). Limited events are stored as `limited` and never matched to or turned into a saved deck. `scripts/retag_arena_formats.py` re-applies the rule to stored rows (dry run by default).
 
 ### Event types tracked
-`mtgo_challenge_32`, `mtgo_challenge_64`, `mtgo_league`, `mtgo_preliminary`, `paper`
+`mtgo_challenge_32`, `mtgo_challenge_64`, `mtgo_league`, `mtgo_preliminary`, `mtgo_other` (online, none of the others: Last Chance, RC / Showcase Qualifier), `paper`. One classifier: `scrapers.challenges.classify_event_type(name, source=None)`; pass `source="mtgtop8"` for that site (there only names containing the word MTGO are online). `upsert_event` never blanks a stored type. `scripts/backfill_event_types.py` types untyped rows (dry run by default)
 
 ---
 
