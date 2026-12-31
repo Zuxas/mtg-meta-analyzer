@@ -607,6 +607,7 @@ class SearchTab(QWidget):
 
         def _show(rows):
             self._deck_table.setSortingEnabled(False)
+            self._deck_table.setRowCount(0)      # refilling in place is slow
             self._deck_table.setRowCount(len(rows))
             for r, row in enumerate(rows):
                 arch_item = QTableWidgetItem(row["archetype"] or "")

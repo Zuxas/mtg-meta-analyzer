@@ -337,6 +337,7 @@ class LadderMetaTab(QWidget):
 
     def _fill_rollup(self, rows: list):
         self._rollup_tbl.setSortingEnabled(False)
+        self._rollup_tbl.setRowCount(0)      # refilling in place is slow
         self._rollup_tbl.setRowCount(len(rows))
         for ri, r in enumerate(rows):
             self._rollup_tbl.setItem(ri, 0,
@@ -357,6 +358,7 @@ class LadderMetaTab(QWidget):
             self._rollup_tbl.setItem(ri, 4, wr_item)
 
     def _fill_skill(self, rows: list, fmt: str):
+        self._skill_tbl.setRowCount(0)      # refilling in place is slow
         self._skill_tbl.setRowCount(len(rows))
         for ri, r in enumerate(rows):
             self._skill_tbl.setItem(ri, 0,
@@ -408,6 +410,7 @@ class LadderMetaTab(QWidget):
 
     def _fill_leaderboard(self, rows: list):
         self._lb_tbl.setSortingEnabled(False)
+        self._lb_tbl.setRowCount(0)      # refilling in place is slow
         self._lb_tbl.setRowCount(len(rows))
         self._lb_tbl.setColumnHidden(0, not any(r["rank_approx"] for r in rows))
         for ri, r in enumerate(rows):

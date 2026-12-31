@@ -138,7 +138,7 @@ class PuzzleAuthorDialog(QDialog):
         save.setStyleSheet(
             f"QPushButton {{ background: {theme.ACCENT}; "
             f"color: {theme.BTN_FG}; font-weight: bold; padding: 6px 14px; "
-            "border-radius: 4px; }}"
+            "border-radius: 4px; }"
         )
         btn_row.addStretch(1)
         btn_row.addWidget(cancel)

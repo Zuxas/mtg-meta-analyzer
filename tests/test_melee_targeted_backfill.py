@@ -54,6 +54,7 @@ def test_targeted_dry_run_writes_nothing(monkeypatch):
 
 def test_cli_routes_tournament_ids(monkeypatch):
     seen = {}
+    monkeypatch.setattr(mm, "LAST_INCOMPLETE", [])       # other tests leave it set
     monkeypatch.setattr(mm, "scrape_tournaments", lambda ids, fmt, pages, dry_run: seen.update(
         ids=ids, fmt=fmt, pages=pages, dry_run=dry_run))
     mm.main(["--format", "modern", "--pages", "3", "--tournament-id", "448946", "--tournament-id", "462365",

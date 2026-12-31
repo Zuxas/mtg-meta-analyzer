@@ -217,7 +217,7 @@ def _btn_style(color=None, text_color="#111"):
     c = color or theme.ACCENT
     return (
         f"QPushButton {{ background: {c}; color: {text_color}; font-weight: 600; "
-        "font-size: 11px; border-radius: 3px; padding: 4px 10px; border: none; }}"
+        "font-size: 11px; border-radius: 3px; padding: 4px 10px; border: none; }"
         f"QPushButton:hover {{ opacity: 0.85; }}"
         f"QPushButton:disabled {{ background: {theme.BORDER}; color: {theme.TEXT_OFF}; }}"
     )
@@ -291,7 +291,7 @@ class SearchView(QWidget):
     def _build_controls(self):
         frame = QFrame()
         frame.setStyleSheet(
-            f"QFrame {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 4px; }}"
+            f".QFrame {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 4px; }}"
         )
         row = QHBoxLayout(frame)
         row.setContentsMargins(12, 6, 12, 6)
@@ -428,6 +428,7 @@ class SearchView(QWidget):
 
     def _populate(self, events):
         self._table.setSortingEnabled(False)
+        self._table.setRowCount(0)      # refilling in place is slow
         self._table.setRowCount(len(events))
         for row, e in enumerate(events):
             fmt_str = _tag_display(e.get("raw_tags", []))
@@ -439,7 +440,7 @@ class SearchView(QWidget):
             star_btn.setStyleSheet(
                 f"QPushButton {{ background: transparent; color: "
                 f"{'#f39c12' if bookmarked else theme.TEXT_OFF}; "
-                "border: none; font-size: 14px; padding: 0; }}"
+                "border: none; font-size: 14px; padding: 0; }"
                 f"QPushButton:hover {{ color: #f39c12; }}"
             )
             star_btn.clicked.connect(lambda _, ev=e, b=star_btn: self._toggle_bookmark(ev, b))
@@ -471,7 +472,7 @@ class SearchView(QWidget):
             btn.setText("☆")
             btn.setStyleSheet(
                 f"QPushButton {{ background: transparent; color: {theme.TEXT_OFF}; "
-                "border: none; font-size: 14px; padding: 0; }}"
+                "border: none; font-size: 14px; padding: 0; }"
                 f"QPushButton:hover {{ color: #f39c12; }}"
             )
         else:
@@ -561,6 +562,12 @@ class SearchView(QWidget):
 # Calendar View
 # ---------------------------------------------------------------------------
 
+def month_weeks(year: int, month: int) -> list:
+    """Weeks of a month, Sunday first, 0 = outside it. (Moving the last day of a Monday-first
+    week to the front put every Sunday one week early.)"""
+    return _cal.Calendar(firstweekday=6).monthdayscalendar(year, month)
+
+
 class DayCell(QFrame):
     def __init__(self, day_num: int, in_month: bool, parent=None):
         super().__init__(parent)
@@ -570,7 +577,7 @@ class DayCell(QFrame):
 
         self.setFixedHeight(90)
         self.setStyleSheet(
-            f"QFrame {{ background: {'#161822' if in_month else theme.BG}; "
+            f"DayCell {{ background: {'#161822' if in_month else theme.BG}; "
             f"border: 1px solid {theme.BORDER_LO}; }}"
         )
 
@@ -785,7 +792,7 @@ class CalendarView(QWidget):
         self._detail_panel = QFrame()
         self._detail_panel.setMaximumHeight(0)
         self._detail_panel.setStyleSheet(
-            f"QFrame {{ background: {theme.SURFACE}; border-top: 2px solid {theme.ACCENT}; }}"
+            f".QFrame {{ background: {theme.SURFACE}; border-top: 2px solid {theme.ACCENT}; }}"
         )
         detail_layout = QVBoxLayout(self._detail_panel)
         detail_layout.setContentsMargins(12, 8, 12, 8)
@@ -867,12 +874,12 @@ class CalendarView(QWidget):
 
         # Count notable events this month for summary
         month_str = f"{self._year:04d}-{self._month:02d}"
-        rcq_count    = sum(1 for events in self._day_events_map.values()
-                          for e in events if "regional_championship_qualifier" in e.get("raw_tags",[]))
-        sc_count     = sum(1 for events in self._day_events_map.values()
-                          for e in events if "store_championship" in e.get("raw_tags",[]))
-        sd_count     = sum(1 for events in self._day_events_map.values()
-                          for e in events if "standard_showdown" in e.get("raw_tags",[]))
+        rcq_count    = sum(1 for d, events in self._day_events_map.items()
+                          for e in events if d.startswith(month_str) and "regional_championship_qualifier" in e.get("raw_tags",[]))
+        sc_count     = sum(1 for d, events in self._day_events_map.items()
+                          for e in events if d.startswith(month_str) and "store_championship" in e.get("raw_tags",[]))
+        sd_count     = sum(1 for d, events in self._day_events_map.items()
+                          for e in events if d.startswith(month_str) and "standard_showdown" in e.get("raw_tags",[]))
         premier_count= sum(1 for d, events in self._day_events_map.items()
                           for e in events
                           if d.startswith(month_str) and e.get("_premier_type") and e.get("start") == d)
@@ -885,10 +892,9 @@ class CalendarView(QWidget):
         self._summary_lbl.setText("  |  ".join(parts) if parts else "")
 
         # Month calendar matrix (Sun-first)
-        weeks = _cal.monthcalendar(self._year, self._month)
+        weeks = month_weeks(self._year, self._month)
         for week_idx, week in enumerate(weeks):
-            sun_first = [week[6]] + week[:6]
-            for col, day_num in enumerate(sun_first):
+            for col, day_num in enumerate(week):
                 in_month = day_num != 0
                 cell = DayCell(day_num if in_month else 0, in_month)
 
@@ -896,7 +902,7 @@ class CalendarView(QWidget):
                         and self._month == self._today.month
                         and self._year == self._today.year):
                     cell.setStyleSheet(
-                        f"QFrame {{ background: #1a2535; border: 2px solid {theme.ACCENT}; }}"
+                        f"DayCell {{ background: #1a2535; border: 2px solid {theme.ACCENT}; }}"
                     )
                     cell._day_lbl.setStyleSheet(
                         f"color: {theme.ACCENT}; font-size: 10px; font-weight: 800; background: transparent;"
@@ -1112,7 +1118,7 @@ class MyEventsView(QWidget):
         h.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         h.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         h.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
-        tbl.setColumnWidth(4, 100)
+        tbl.setColumnWidth(4, 124)
         h.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         h.setSectionResizeMode(6, QHeaderView.ResizeMode.ResizeToContents)
         h.setSectionResizeMode(7, QHeaderView.ResizeMode.ResizeToContents)
@@ -1148,6 +1154,7 @@ class MyEventsView(QWidget):
             bookmarks = [b for b in bookmarks if b["status"] == status_filter]
 
         self._table.blockSignals(True)
+        self._table.setRowCount(0)      # refilling in place is slow
         self._table.setRowCount(len(bookmarks))
         self._bm_data = bookmarks
 
@@ -1195,7 +1202,7 @@ class MyEventsView(QWidget):
             del_btn.setFixedSize(24, 24)
             del_btn.setStyleSheet(
                 f"QPushButton {{ background: transparent; color: {theme.TEXT_OFF}; "
-                "border: none; font-size: 12px; }}"
+                "border: none; font-size: 12px; }"
                 "QPushButton:hover { color: #e74c3c; }"
             )
             del_btn.clicked.connect(lambda _, eid=b["event_id"]: self._remove(eid))
@@ -1483,7 +1490,7 @@ class EventHubTab(QWidget):
         nav_frame = QFrame()
         nav_frame.setFixedHeight(34)
         nav_frame.setStyleSheet(
-            f"QFrame {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 4px; }}"
+            f".QFrame {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 4px; }}"
         )
         nav = QHBoxLayout(nav_frame)
         nav.setContentsMargins(4, 2, 4, 2)
@@ -1529,7 +1536,7 @@ class EventHubTab(QWidget):
                 f"QPushButton {{ background: {theme.ACCENT_DK if active else 'transparent'}; "
                 f"color: {'#fff' if active else theme.TEXT_DIM}; "
                 "border: none; border-radius: 3px; font-size: 11px; "
-                "font-weight: 600; padding: 3px 12px; }}"
+                "font-weight: 600; padding: 3px 12px; }"
                 f"QPushButton:hover {{ background: {theme.ACCENT_DK}; color: #fff; }}"
             )
         # Refresh data-driven views on switch

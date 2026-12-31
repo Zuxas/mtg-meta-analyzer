@@ -72,8 +72,8 @@ def _make_rcq_banner() -> QWidget:
     """A persistent info bar shown at the top of the Tournament Prep tab."""
     banner = QFrame()
     banner.setStyleSheet(
-        f"QFrame {{ background: {theme.INFO_BG}; border-bottom: 2px solid {theme.WARN}; "
-        "border-top: none; border-left: none; border-right: none; }}"
+        f".QFrame {{ background: {theme.INFO_BG}; border-bottom: 2px solid {theme.WARN}; "
+        "border-top: none; border-left: none; border-right: none; }"
     )
     banner.setFixedHeight(32)
     row = QHBoxLayout(banner)

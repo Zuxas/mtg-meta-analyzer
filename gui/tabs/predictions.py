@@ -307,6 +307,7 @@ class PredictionsTab(QWidget):
         from datetime import date
         today = date.today()
         self._status.setText(newest_line(predictions))
+        self._table.setRowCount(0)      # refilling in place is slow
         self._table.setRowCount(len(predictions))
         for row, p in enumerate(predictions):
             arch       = p.get("archetype", "")
