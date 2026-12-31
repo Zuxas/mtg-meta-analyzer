@@ -262,16 +262,12 @@ def test_heatmap_tab_nonempty_on_first_show(app, tmp_prefs):
         win.close()
 
 
-def test_heatmap_tab_auto_load_prefers_cache_when_available(app, tmp_prefs):
-    """If a cached MTGDecks snapshot exists for the current format, the
-    first-show auto-load must use 'Use Cached' ('cache'); otherwise it
-    falls back to 'Real Match Data (DB)' ('combined')."""
+def test_heatmap_tab_opens_on_real_results_even_with_a_cache(app, tmp_prefs):
+    """It opened on the cached MTGDecks table, whose numbers and deck names differ
+    from every other screen, with the 'Real Match Data' button highlighted."""
     from gui.tabs.heatmap_tab import HeatmapTab
-    from db.matchup_queries import get_last_updated
 
     tab = HeatmapTab()
-    fmt = tab._fmt.currentText()
-    has_cache = get_last_updated(fmt) is not None
 
     win = QMainWindow()
     win.setCentralWidget(tab)
@@ -285,8 +281,7 @@ def test_heatmap_tab_auto_load_prefers_cache_when_available(app, tmp_prefs):
 
         ok = _pump_until(app, _settled)
         assert ok, "heatmap load did not settle within timeout"
-        expected = "cache" if has_cache else "combined"
-        assert tab._load_source == expected
+        assert tab._load_source == "combined"
     finally:
         _quiesce(app, tab)
         win.close()

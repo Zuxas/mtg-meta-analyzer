@@ -122,6 +122,35 @@ def pool_real_matchups(real_raw: dict, norm) -> dict:
                 for y, (w, l, n) in ys.items()} for x, ys in acc.items()}
 
 
+def layered_real_matchups(fmt: str, since, norm):
+    """(matrix, source) of recorded match results. Each pairing uses the chosen window if
+    it has REAL_MIN_WINDOW matches there, else everything since the last ban, else all
+    dates: the Event Optimizer's rule, so both screens show the same number. A 2-week
+    window left most Standard cells empty or on a handful of matches (2026-12-31).
+    source: {(a, b): "real" | "real_ban" | "real_all"}."""
+    from datetime import datetime
+    from analysis.tournament import REAL_MIN_MATCHES, REAL_MIN_WINDOW, newest_ban
+    from analysis.win_rates import get_real_matchup_winrates
+    layers = [("real", since)]
+    if since is not None:
+        ban = newest_ban(fmt)
+        day = datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
+        if day and day < since:
+            layers.append(("real_ban", day))
+        layers.append(("real_all", None))
+    matrix, source = {}, {}
+    for tag, start in layers:
+        floor = REAL_MIN_MATCHES if start is None else REAL_MIN_WINDOW
+        # Pooled first, then the floor: spellings of one deck count together.
+        raw = get_real_matchup_winrates(fmt, since=start, min_matches=1 if start else floor)
+        for a, opps in pool_real_matchups(raw, norm).items():
+            for b, cell in opps.items():
+                if cell["matches"] >= floor and (a, b) not in source:
+                    matrix.setdefault(a, {})[b] = cell
+                    source[(a, b)] = tag
+    return matrix, source
+
+
 class _FetchWorker(QThread):
     done  = pyqtSignal(str, dict)  # (format_name, matrix)
     error = pyqtSignal(str)
@@ -174,16 +203,8 @@ class _CombinedWorker(QThread):
             from analysis.archetypes import normalize as norm_arch
 
             # 1) Real match data from matches table
-            # Lower threshold for formats with less data
-            from analysis.win_rates import get_real_matchup_winrates
-            _MIN_MATCHES = {"pioneer": 10, "modern": 5}
-            min_m = _MIN_MATCHES.get(self.format_name, 20)
-            real_raw = get_real_matchup_winrates(
-                self.format_name, since=self.since, min_matches=min_m)
-
-            # Canonical (a<b) pairs -> bidirectional matrix under normalized
-            # names (so they match meta standings), pooling spellings (#32)
-            real_matrix = pool_real_matchups(real_raw, norm_arch)
+            real_matrix, real_src = layered_real_matchups(
+                self.format_name, self.since, norm_arch)
 
             # 2) Cached scraped data for this specific format
             from db.matchup_queries import get_matchup_matrix
@@ -215,7 +236,7 @@ class _CombinedWorker(QThread):
                         continue
                     if b in real_opps:
                         combined[a][b] = real_opps[b]
-                        source[(a, b)] = "real"
+                        source[(a, b)] = real_src[(a, b)]
                     elif b in scraped_opps:
                         combined[a][b] = scraped_opps[b]
                         source[(a, b)] = "scraped"
@@ -751,8 +772,9 @@ class HeatmapTab(QWidget):
 
         # Source legend
         src_lbl = QLabel(
-            "\u2605 = real match data   "
-            "(no marker) = scraped   "
+            "\u2605 = real matches in this timeframe   "
+            "\u2606 = real matches, older   "
+            "(no marker) = MTGDecks   "
             "\u2022 = MTGA Bo3 ladder"
         )
         src_lbl.setStyleSheet(f"color: {theme.ACCENT}; font-size: 10px;")
@@ -777,22 +799,11 @@ class HeatmapTab(QWidget):
         self._auto_load_on_first_show()
 
     def _auto_load_on_first_show(self) -> None:
-        """GR-4: auto-load 'Use Cached' if a cached MTGDecks snapshot already
-        exists for the (now-hydrated) current format, else 'Real Match Data
-        (DB)' -- both existing worker-backed actions, so this never blocks
-        the UI thread. The cache-existence check itself is a single fast
-        MAX(fetched_at) query (same call already made synchronously in
-        _on_data() below), not a full data load."""
-        fmt = self._fmt.currentText()
-        try:
-            from db.matchup_queries import get_last_updated
-            has_cache = get_last_updated(fmt) is not None
-        except Exception:
-            has_cache = False
-        if has_cache:
-            self._load_cached()
-        else:
-            self._load_combined()
+        """Load on first show, so the tab never opens empty. Always the merged view:
+        recorded results, the MTGDecks table only where there are none. It opened on the
+        MTGDecks table alone, under other deck names, with the "Real Match Data" button
+        highlighted (2026-12-31)."""
+        self._load_combined()
 
     def _hydrate_from_state(self) -> None:
         state = UIState.instance()
@@ -936,7 +947,7 @@ class HeatmapTab(QWidget):
         self._status.setText(f"Building {fmt} gauntlet from top 12 meta decks\u2026")
 
         def _do():
-            from analysis.win_rates import get_meta_standings, get_real_matchup_winrates
+            from analysis.win_rates import get_meta_standings
             from analysis.archetypes import normalize as norm_arch
 
             # Get top 12 by appearances
@@ -947,14 +958,13 @@ class HeatmapTab(QWidget):
 
             top_names = [s["archetype"] for s in standings]
 
-            # Get real matchup data
-            _MIN = {"pioneer": 10, "modern": 5}.get(fmt, 20)
-            real_raw = get_real_matchup_winrates(fmt, since=since, min_matches=_MIN)
+            real, real_src = layered_real_matchups(fmt, since, norm_arch)
 
             # Build bidirectional matrix for just these 12 decks; every raw
             # spelling of a pair is pooled, not just the first one found (#32)
             pooled = {x.lower(): {y.lower(): v for y, v in ys.items()}
-                      for x, ys in pool_real_matchups(real_raw, norm_arch).items()}
+                      for x, ys in real.items()}
+            tags = {(x.lower(), y.lower()): t for (x, y), t in real_src.items()}
             matrix = {}
             source = {}
             for a in top_names:
@@ -966,7 +976,7 @@ class HeatmapTab(QWidget):
                     cell = pooled.get(na, {}).get(norm_arch(b).lower())
                     if cell:
                         matrix[a][b] = dict(cell)
-                        source[(a, b)] = "real"
+                        source[(a, b)] = tags[(na, norm_arch(b).lower())]
 
             return matrix, source
 
@@ -1044,30 +1054,22 @@ class HeatmapTab(QWidget):
         self._current_matrix = matrix
         # Use the format the data was loaded for, NOT the current combo value
         filtered, ordered = self._filter_to_meta(matrix, fmt)
+        # As many decks as fit with readable cells: at 24 columns every cell was "48%..."
+        # under a header like "AZ...O" (2026-12-31). A pasted table is shown whole.
+        fits = max(8, (self.width() - 260) // 105)
+        if self._load_source != "paste" and len(ordered) > fits:
+            filtered, ordered = self._build_filtered(matrix, ordered[:fits])
         self._draw_grid(filtered, ordered, total_archetypes=len(matrix), fmt=fmt)
 
         # Summary bar
         n_archetypes = len(ordered)
         total_cells = sum(len(v) for v in filtered.values())
         stats = [f"{n_archetypes} archetypes", f"{total_cells} matchup cells"]
-        real_ct = sum(1 for v in getattr(self, '_source_map', {}).values() if v == "real")
-        if real_ct:
-            stats.append(f"{real_ct} from real matches")
         self._summary_bar.update(fmt.upper() + " MATCHUPS", stats)
 
         # Update last-updated label
         if self._load_source == "combined":
-            real_ct = sum(1 for v in self._source_map.values() if v == "real")
-            scr_ct  = sum(1 for v in self._source_map.values() if v == "scraped")
-            unt_ct  = sum(1 for v in self._source_map.values() if v == "untapped")
-            parts = [f"{fmt.upper()}  \u2022  \u2605 {real_ct} real cells"]
-            if scr_ct:
-                parts.append(f"{scr_ct} scraped cells")
-            if unt_ct:
-                parts.append(f"\u2022 {unt_ct} untapped cells")
-            if not (scr_ct or unt_ct):
-                parts.append("no cached scrapes \u2014 click MTGDecks Live to fill gaps")
-            self._updated_lbl.setText("  |  ".join(parts))
+            self._updated_lbl.setText("")      # the line above the grid says where the cells come from
         else:
             try:
                 from db.matchup_queries import get_last_updated
@@ -1294,7 +1296,7 @@ class HeatmapTab(QWidget):
                         matches = matchup.get("matches", 0) or 0
                         pct = round(wr * 100)
                         src = source_map.get((arch_a, arch_b))
-                        marker = {"real": "\u2605", "untapped": "\u2022"}.get(src, "")
+                        marker = {"real": "\u2605", "real_ban": "\u2606", "real_all": "\u2606", "untapped": "\u2022"}.get(src, "")
                         # The sample size is part of the number: "100%" off 2 matches and
                         # "58%" off 140 looked equally authoritative without it.
                         n_txt = f" ({matches})" if matches else ""
@@ -1310,7 +1312,9 @@ class HeatmapTab(QWidget):
                         item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                         verdict = _wr_label(wr)
                         src_tag = {
-                            "real":     "Real match data",
+                            "real":     "Real match data, this timeframe",
+                            "real_ban": "Real match data since the last ban (too few in this timeframe)",
+                            "real_all": "Real match data from all dates (too few since the last ban)",
                             "scraped":  "Scraped (MTGDecks)",
                             "untapped": "Untapped MTGA Bo3 ladder",
                         }.get(src, "Scraped (MTGDecks)")
@@ -1360,16 +1364,19 @@ class HeatmapTab(QWidget):
 
         # Info label
         if total_archetypes and total_archetypes > n:
-            filter_note = (f"showing top {n} by meta share "
-                           f"(filtered from {total_archetypes})  \u00b7  ")
+            filter_note = "the most played (a wider window fits more)  \u00b7  "
         else:
             filter_note = ""
         cells = [(a, b) for a in archetypes for b in matrix.get(a, {}) if a != b]
         n_real = sum(1 for k in cells if source_map.get(k) == "real")
         src_note = ""
         if cells and source_map:
-            src_note = (f"  \u00b7  {n_real} of {len(cells)} cells are real match results from this "
-                        "timeframe (\u2605); the rest are the MTGDecks table, which keeps its own window")
+            older = {t: sum(1 for k in cells if source_map.get(k) == t) for t in ("real_ban", "real_all")}
+            other = len(cells) - n_real - sum(older.values())
+            src_note = (f"  \u00b7  real results: {n_real} cells from this timeframe (\u2605)"
+                        + (f", {older['real_ban']} since the last ban (\u2606)" if older["real_ban"] else "")
+                        + (f", {older['real_all']} from all dates (\u2606)" if older["real_all"] else "")
+                        + (f"  \u00b7  {other} from MTGDecks or the Arena ladder" if other else ""))
         try:
             from analysis.win_rates import get_event_scope
             if get_event_scope():

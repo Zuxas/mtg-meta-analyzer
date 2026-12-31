@@ -47,6 +47,12 @@ class _DateSortItem(QTableWidgetItem):
                (other.data(Qt.ItemDataRole.UserRole + 2) or "")
 
 
+def _iso(date) -> str:
+    """The guide sheet writes DD/MM/YYYY; every other screen shows YYYY-MM-DD."""
+    d = (date or "")[:10]
+    return f"{d[6:]}-{d[3:5]}-{d[:2]}" if len(d) == 10 and d[2] == "/" and d[5] == "/" else d
+
+
 class KnowledgeBaseTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -147,7 +153,7 @@ class KnowledgeBaseTab(QWidget):
 
         self._filter_fmt = QComboBox()
         self._filter_fmt.addItems(["All Formats"] + _FORMATS[1:])  # skip "any"
-        self._filter_fmt.setFixedWidth(100)
+        self._filter_fmt.setFixedWidth(130)
         self._filter_fmt.currentIndexChanged.connect(lambda _: self._apply_filter(self._search_box.text()))
         hdr.addWidget(self._filter_fmt)
 
@@ -202,6 +208,7 @@ class KnowledgeBaseTab(QWidget):
         hh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         hh.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
+        self._table.sortByColumn(5, Qt.SortOrder.DescendingOrder)      # newest first; was Z to A
         self._table.itemClicked.connect(self._open_url)
         rv.addWidget(self._table)
 
@@ -255,7 +262,7 @@ class KnowledgeBaseTab(QWidget):
             try:
                 guides = conn.execute("""
                     SELECT archetype, format, type, author AS title,
-                           source, date AS date_str, url, 'guide' AS origin, comment
+                           source, date AS date_str, url, 'guide' AS origin, comment, added_at
                     FROM guides ORDER BY
                         CASE lower(format) WHEN 'standard' THEN 1
                             WHEN 'modern' THEN 2 WHEN 'pioneer' THEN 3
@@ -265,7 +272,7 @@ class KnowledgeBaseTab(QWidget):
                 bookmarks = conn.execute("""
                     SELECT archetype, format, type, title,
                            '' AS source, added_at AS date_str, url,
-                           'bookmark' AS origin, note AS comment
+                           'bookmark' AS origin, note AS comment, added_at
                     FROM bookmarks ORDER BY added_at DESC
                 """).fetchall()
             finally:
@@ -335,10 +342,9 @@ class KnowledgeBaseTab(QWidget):
             rtype   = r.get("type") or "—"
             title   = r.get("title") or r.get("comment") or "—"
             source  = r.get("source") or ("★ Bookmark" if origin == "bookmark" else "—")
-            date    = (r.get("date_str") or "")[:10]
-            if len(date) == 10 and date[2] == "/" and date[5] == "/":
-                # the guide sheet writes DD/MM/YYYY; every other screen shows YYYY-MM-DD
-                date = f"{date[6:]}-{date[3:5]}-{date[:2]}"
+            if source.startswith("http"):       # a full link pushed the Date column off screen
+                source = source.split("/")[2].removeprefix("www.")
+            date    = _iso(r.get("date_str"))
             url     = r.get("url") or ""
             tooltip = f"{arch} — {rtype}\n{url}"
 
@@ -357,12 +363,12 @@ class KnowledgeBaseTab(QWidget):
         self._table.setSortingEnabled(True)
         g = sum(1 for r in rows if r.get("origin") == "guide")
         b = sum(1 for r in rows if r.get("origin") == "bookmark")
-        # Find most recent guide date as "last synced" indicator
-        guide_dates = [r.get("date_str", "")[:10] for r in rows if r.get("origin") == "guide" and r.get("date_str")]
-        last_sync = max(guide_dates) if guide_dates else "never"
+        guides = [r for r in rows if r.get("origin") == "guide"]
+        newest = max((_iso(r.get("date_str")) for r in guides), default="") or "none"
+        synced = max(((r.get("added_at") or "")[:10] for r in guides), default="") or "never"
         self._table_status.setText(
             f"{len(rows)} resources  ({g} scraped guides, {b} bookmarks)"
-            f"  \u2022  Last synced: {last_sync}"
+            f"  \u2022  Newest guide: {newest}  \u2022  Last synced: {synced}"
         )
 
     # ------------------------------------------------------------------

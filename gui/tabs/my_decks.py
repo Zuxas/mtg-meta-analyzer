@@ -389,7 +389,7 @@ class MyDecksTab(QWidget):
             1, QHeaderView.ResizeMode.ResizeToContents
         )
         self._table.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.ResizeMode.Stretch
+            2, QHeaderView.ResizeMode.ResizeToContents      # the deck's own name gets the room
         )
         self._table.horizontalHeader().setSectionResizeMode(
             3, QHeaderView.ResizeMode.ResizeToContents
@@ -401,6 +401,7 @@ class MyDecksTab(QWidget):
         self._table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.verticalHeader().setVisible(False)
+        self._table.setWordWrap(False)
         self._table.setAlternatingRowColors(True)
         self._table.clicked.connect(self._on_deck_clicked)
         lv.addWidget(self._table, 1)
