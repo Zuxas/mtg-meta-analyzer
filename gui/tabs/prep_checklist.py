@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
     QTableWidget, QTableWidgetItem, QHeaderView, QSplitter, QTextBrowser,
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 
 import gui.theme as theme
@@ -102,6 +102,7 @@ def default_deck(decks: list):
 
 
 class PrepChecklistTab(QWidget):
+    open_optimizer = pyqtSignal(object)   # the current deck (saved, or the no-saved-deck stand-in)
     def __init__(self, parent=None):
         super().__init__(parent)
         self._decks = []
@@ -154,6 +155,12 @@ class PrepChecklistTab(QWidget):
                                      "(to print or paste). Nothing is saved to the database.")
         self._summary_btn.clicked.connect(self._export_summary)
         ctrl.addWidget(self._summary_btn)
+        self._optimizer_btn = QPushButton("Open in Event Optimizer")
+        self._optimizer_btn.setStyleSheet(theme.btn_secondary())
+        self._optimizer_btn.setToolTip("Show this deck's archetype and format in the Event Optimizer.")
+        self._optimizer_btn.clicked.connect(
+            lambda: self._current_deck and self.open_optimizer.emit(self._current_deck))
+        ctrl.addWidget(self._optimizer_btn)
         # Prep for a deck that is not saved yet: the field, the results, the practice
         # cards and the summary need only an archetype and a format (no plans without a 75).
         ctrl.addSpacing(theme.SPACE_MD)
@@ -173,6 +180,13 @@ class PrepChecklistTab(QWidget):
                                   "practice cards and summary. Sideboard plans need a deck saved in My Decks.")
         self._arch_btn.clicked.connect(self._open_typed_archetype)
         ctrl.addWidget(self._arch_btn)
+        from gui.state import UIState
+        from gui.state_keys import PREP_LAST_ARCHETYPE
+        last = UIState.instance().get(PREP_LAST_ARCHETYPE) or {}
+        if isinstance(last, dict) and last.get("format") in PSEUDO_FORMATS:
+            # Typed box only: nothing opens (and nothing is queried) until Open is pressed.
+            self._arch_edit.setText(str(last.get("archetype") or ""))
+            self._arch_fmt.setCurrentText(last["format"])
         ctrl.addStretch()
 
         self._summary_lbl = QLabel("")
@@ -341,6 +355,9 @@ class PrepChecklistTab(QWidget):
             known = len(self._pseudo) - 1
         self._auto_pick = False
         self._deck_combo.setCurrentIndex(1 + len(self._decks) + known)
+        from gui.state import UIState
+        from gui.state_keys import PREP_LAST_ARCHETYPE
+        UIState.instance().set(PREP_LAST_ARCHETYPE, {"archetype": deck["archetype"], "format": deck["format"]})
         return True
 
     def _on_deck_changed(self, idx: int):

@@ -339,6 +339,7 @@ Special case: `get_archetype_trend()` uses `window_start = since or (window_end 
 - `tabs.charts.timeframe` + `chart_type` + `format` + `top_n` + `compare_archetypes`
 - `tabs.matchup_data.format` + `timeframe` (heatmap top_n / source_filter widgets don't exist on the tab)
 - `tabs.scout.days` + `format` + `top` + `target_archetypes`
+- `tabs.prep_checklist.last_archetype` -- last archetype opened without a saved deck; restored into the typed box only, never auto-opened
 - `palette_recents` — last 20 palette command IDs
 
 Schema-tolerant (`get(path, default)` always returns the default for missing paths). Reset via palette `> Reset UI state` or Settings tab "Reset UI state" button.

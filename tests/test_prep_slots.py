@@ -170,3 +170,43 @@ def test_open_for_prefers_the_saved_deck(tab, monkeypatch):
     text = tab.open_for("Mono Green Landfall", "standard")
     assert "(no saved deck)" in text and tab._current_deck["id"] is None
     assert tab.open_for("", "standard") == ""
+
+
+def test_open_in_optimizer_emits_the_current_deck(tab, monkeypatch):
+    got = []
+    tab.open_optimizer.connect(got.append)
+    tab._current_deck = None
+    tab._optimizer_btn.click()
+    assert got == []                                   # no deck, nothing to open
+    monkeypatch.setattr(tab, "_refresh_checklist", lambda: None)
+    assert tab.open_archetype("Mono Green Landfall", "standard")
+    tab._optimizer_btn.click()
+    assert got[-1]["id"] is None and got[-1]["format"] == "standard"
+    saved = {"id": 7, "name": "X", "archetype": "Esper Blink", "format": "modern"}
+    tab._current_deck = saved
+    tab._optimizer_btn.click()
+    assert got[-1] is saved
+
+
+def test_last_typed_archetype_is_remembered(monkeypatch, tmp_path):
+    import gui.state as S
+    import gui.tabs.prep_checklist as P
+    from gui.state_keys import PREP_LAST_ARCHETYPE
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(S, "PREFERENCES_PATH", tmp_path / "preferences.json")
+    monkeypatch.setattr("gui.state.UIState._instance", None)
+    monkeypatch.setattr(P.PrepChecklistTab, "_refresh_checklist", lambda self: None)
+    monkeypatch.setattr(P.PrepChecklistTab, "_load_decks", lambda self: None)
+    first = P.PrepChecklistTab()
+    assert first._arch_edit.text() == ""
+    assert first.open_archetype("Mono Green Landfall", "standard")
+    assert not first.open_archetype("", "standard")           # a miss does not overwrite it
+    S.UIState.instance().flush()
+    monkeypatch.setattr("gui.state.UIState._instance", None)   # a restart: read the file again
+    second = P.PrepChecklistTab()
+    assert second._arch_edit.text() == S.UIState.instance().get(PREP_LAST_ARCHETYPE)["archetype"]
+    assert second._arch_fmt.currentText() == "standard"
+    assert second._deck_combo.currentIndex() <= 0             # restored into the box, not opened
+    S.UIState.instance().set(PREP_LAST_ARCHETYPE, "junk")     # a bad value is ignored
+    assert P.PrepChecklistTab()._arch_edit.text() == ""
