@@ -316,6 +316,9 @@ inserted after a Pro one would silently reorder META on every toggle.
   Meta), persisted via `global.dash_banner_dismissed`.
 - State keys live in `gui/state_keys.py`: `UI_LEVEL`, `DASH_BANNER_DISMISSED`.
 
+### Simulate tab honesty
+`gui/tabs/simulate.py`: `margin_pts(pct, n)` (95% half-width shown beside a sim rate), `sim_vs_real_text` (no verdict under `SMALL_SAMPLE` real matches or inside the combined noise), `mismodel_record(label)` reads mtg-sim's `mismodeled_matchups.py` read-only and flags known-wrong matchups in matchup and Field results. mtg-sim is never edited from here.
+
 ### What's new
 `docs/WHATS_NEW.md` is the player-facing change list (dated `## YYYY-MM-DD` sections, newest first, plain words). `gui/widgets/whats_new.py::WhatsNewButton` in the header opens it non-modally and shows '(new)' until the newest section was opened (`global.whats_new_seen`). Add a bullet there for every player-visible change; never open it automatically.
 

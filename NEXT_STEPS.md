@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 127 (shipped):** Simulate text (`margin_pts`, `sim_vs_real_text`, `mismodel_record`). Left: the Field 'Expected field WR' headline still averages flagged rows in at face value (a model choice: ask before excluding or down-weighting them); Calibration cells do not show the flag yet; goldfish win rate has no margin. Next unaudited: Chapin / Deck Analyzer.
+
 **What's new (shipped 2026-12-30):** header button + `docs/WHATS_NEW.md`. RULE from here on: every pass that changes what a player sees adds a bullet under today's `## YYYY-MM-DD` section of that file (new section on a new day), in player words, no file or function names. Next unaudited screens: Simulate, Chapin.
 
 **Match depth (measured 2026-12-30, second half of owner question 2; nothing written):** the melee scraper works; recent weeks are thin at the source (few 32+ events, RCQs without public decklists). Owner choices: (a) lower `--min-players` to 16 for Standard and Modern with a name filter for off-format events (about +9% Standard matches since the ban, 51 for December); (b) show the Untapped Bo3 ladder numbers more prominently for Standard, where paper data is thin; (c) leave as is. Re-measure after the January RC season starts: `python C:\\mtg-shots\\_melee_disc.py standard modern` (scratch) or `python -m scrapers.mtgmelee_scraper --format standard --dry-run`.

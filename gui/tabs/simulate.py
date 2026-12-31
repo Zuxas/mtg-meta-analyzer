@@ -582,6 +582,51 @@ def _run_matchup(
     }
 
 
+def margin_pts(pct: float, n: int):
+    """Half-width of the 95% range of a simulated win rate, in points (None for n <= 0).
+    53% from 200 games is +-6.9: a second run can land anywhere in that range."""
+    if not n or n <= 0:
+        return None
+    p = min(max(pct / 100.0, 0.0), 1.0)
+    return round(196.0 * (p * (1 - p) / n) ** 0.5, 1)
+
+
+def sim_vs_real_text(a: str, sim_pct: float, n: int, real_pct: float, sample: int) -> str:
+    """One line comparing the sim to recorded results, honest about both sample sizes."""
+    from analysis.tournament import SMALL_SAMPLE
+    delta = round(sim_pct - real_pct, 1)
+    head = f"{'+' if delta >= 0 else ''}{delta} pts"
+    if sample < SMALL_SAMPLE:
+        return f"{head} - only {sample} real matches: too few to judge the sim"
+    noise = (margin_pts(sim_pct, n) or 0) + (margin_pts(real_pct, sample) or 0)
+    if abs(delta) <= noise:
+        return f"{head} - inside the noise of the two samples (+-{noise:.1f}): no disagreement shown"
+    return f"{head} - sim {'over' if delta > 0 else 'under'}-predicts {a} (beyond the +-{noise:.1f} noise)"
+
+
+def mismodel_record(label: str):
+    """mtg-sim's own record of a matchup it is known to model wrong (its
+    mismodeled_matchups.py, read only), or None. Never raises: no sim, no note."""
+    try:
+        import importlib.util
+        path = os.path.join(_MTG_SIM_PATH, "mismodeled_matchups.py")
+        spec = importlib.util.spec_from_file_location("_mtg_sim_mismodeled", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        name = label.rsplit(" (", 1)[0] if label.endswith(")") else label
+        return mod.lookup(name)
+    except Exception:
+        return None
+
+
+def mismodel_line(label: str, record=None) -> str:
+    rec = record if record is not None else mismodel_record(label)
+    if not rec:
+        return ""
+    return (f"  !! Known sim weakness vs {label}: {rec['direction']} (sim {rec['sim']}, real {rec['truth']}). "
+            "Trust the direction, not the number.")
+
+
 class SimulateTab(QWidget):
     """
     Goldfish simulator surface for the analyzer.
@@ -1064,24 +1109,20 @@ class SimulateTab(QWidget):
         personal_wr = data.get("personal_wr")
 
         # Sim row always present
-        lines.append(f"  Sim predicts  {a:24s}  {a_pct:5.1f}%  (n={n})")
+        m = margin_pts(a_pct, n)
+        lines.append(f"  Sim predicts  {a:24s}  {a_pct:5.1f}%  (n={n}" + (f", +-{m} pts)" if m is not None else ")"))
+        flag = mismodel_line(b, data.get("mismodel"))
+        if flag:
+            lines.append(flag)
 
         # Community real data
         if real_wr is not None:
             real_pct = round(real_wr * 100, 1)
             sample = data.get("real_sample_size", 0)
-            delta = round(a_pct - real_pct, 1)
-            sign = "+" if delta >= 0 else ""
             lines.append(f"  Real (meta)   {a:24s}  {real_pct:5.1f}%  (n={sample})")
-            if abs(delta) >= 5:
-                verdict = f"{sign}{delta} pts - sim {'over' if delta > 0 else 'under'}-predicts {a}"
-            elif abs(delta) >= 2:
-                verdict = f"{sign}{delta} pts - close match"
-            else:
-                verdict = f"{sign}{delta} pts - sim aligns with real data"
-            lines.append(f"  Sim vs meta   {'':24s}  {verdict}")
+            lines.append(f"  Sim vs meta   {'':24s}  {sim_vs_real_text(a, a_pct, n, real_pct, sample)}")
         else:
-            lines.append(f"  Real (meta)   (no scraped data for {a} vs {b} at min_matches>=10)")
+            lines.append(f"  Real (meta)   (fewer than 10 recorded matches of {a} vs {b})")
 
         # User's personal match log
         if personal_wr is not None and data.get("personal_total", 0) > 0:
@@ -1150,24 +1191,33 @@ class SimulateTab(QWidget):
             f"{coverage}% of meta)",
             "",
             "Per matchup (sorted by meta share):",
+            f"Each Sim WR is good to about +-{margin_pts(50, n) or 0:.0f} pts at {n} games; "
+            "these are simulated games, not recorded matches.",
             "",
             f"  {'Opponent':32s} {'Meta%':>7s} {'Sim WR':>8s}",
             f"  {'-'*32} {'-'*7} {'-'*8}",
         ]
         sorted_matchups = sorted(data["per_matchup"],
                                  key=lambda m: m["meta_share"], reverse=True)
+        flagged = []
         for m in sorted_matchups:
             share_pct = m["meta_share"] * 100
             sim_pct = m["sim_wr"] * 100
             star = " *" if share_pct == 0 else ""
+            rec = m["mismodel"] if "mismodel" in m else mismodel_record(m["opp_label"])
+            if rec:
+                flagged.append(f"  ! {m['opp_label']}: {rec['direction']} (sim {rec['sim']}, real {rec['truth']})")
             lines.append(
-                f"  {m['opp_label']:32s} {share_pct:>6.1f}% {sim_pct:>7.1f}%{star}"
+                f"  {m['opp_label']:32s} {share_pct:>6.1f}% {sim_pct:>7.1f}%{star}{' !' if rec else ''}"
             )
         lines.extend([
             "",
             "* = archetype has no meta-share data in the scraped DB; "
             "uniform-weighted into the expected WR.",
         ])
+        if flagged:
+            lines.extend(["", "! = the sim is known to model this matchup wrong. Trust the direction, not the "
+                              "number; the expected field WR above includes these rows as simulated."] + flagged)
         return "\n".join(lines)
 
     def _on_finished(self):
