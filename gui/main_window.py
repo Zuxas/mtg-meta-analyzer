@@ -524,6 +524,10 @@ class MainWindow(QMainWindow):
         # Reload button (F5 shortcut) — re-queries DB for the active tab.
         # See HEADER_RELOAD_LABEL module constant for why it's "Reload Tab"
         # and not "Refresh".
+        from gui.widgets.whats_new import WhatsNewButton
+        self._whats_new_btn = WhatsNewButton(self)
+        hl.addWidget(self._whats_new_btn)
+
         self._refresh_btn = QPushButton(HEADER_RELOAD_LABEL)
         self._refresh_btn.setToolTip(
             "Reload the current tab's data from the database (F5).\n"
