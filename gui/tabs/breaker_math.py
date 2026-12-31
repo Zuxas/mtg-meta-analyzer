@@ -156,7 +156,7 @@ def _seeding_html(top_cut: int) -> str:
         f'<h3 style="color: {theme.ACCENT}; margin: 12px 0 6px 0;">Seeding Impact</h3>'
         f'<p style="margin: 4px 0;">Top-{top_cut} bracket pairings (higher seed = better):</p>'
         f'<table style="border-collapse: collapse; margin: 6px 0 0 8px;">{rows}</table>'
-        f'<p style="margin: 6px 0; color: {theme.TEXT_DIM}; font-size: 10px;">'
+        f'<p style="margin: 6px 0; color: {theme.TEXT_DIM}; font-size: 12px;">'
         f'Seeding is determined by: 1. Points, 2. OMW%, 3. GW%, 4. OGW%</p>'
     )
 
@@ -429,7 +429,7 @@ class BreakerWidget(QWidget):
         # ── Results panel (real-time HTML) ────────────────────────────
         self._results = QTextEdit()
         self._results.setReadOnly(True)
-        self._results.setFont(QFont("Consolas", 10))
+        self._results.setFont(QFont("Inter", 10))
         self._results.setStyleSheet(
             f"background: {theme.PANEL}; border: 1px solid {theme.BORDER}; "
             "border-radius: 3px; padding: 6px;"
@@ -487,7 +487,7 @@ class BreakerWidget(QWidget):
         body = _build_results_html(standing, id_data, show_examples=show_ex)
         self._results.setHtml(
             f'<div style="background:{theme.PANEL}; color:{theme.TEXT}; '
-            f'font-family: Consolas, monospace; font-size: 11px; line-height: 1.4;">'
+            f'font-family: Inter, Arial, sans-serif; font-size: 13px; line-height: 1.5;">'
             f'{body}</div>'
         )
 

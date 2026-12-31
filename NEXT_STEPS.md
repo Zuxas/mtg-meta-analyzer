@@ -8,7 +8,7 @@ Standard: 22 recorded matches since 2026-11-30. The melee job is healthy and fin
 
 ## Visual redesign (12/31, owner asked for it)
 
-Done: Dashboard, My Decks (Decklist tab and button rows; check Match History there with a deck picked by clicking, it showed "No matches yet" for a deck with a 17-13 record when set from a script). Matchup Data and Match Log done (row heights, button row, spread card height). Event Optimizer done (pinned buttons, no empty grade). Matchup Data two-line headers and Match Log width done. Scout and Guides done (small). Next: Search, Charts, Prep Checklist, Breaker Math, Gauntlet, Simulate by the same pattern; then the deck window (archetype detail) and the pop-ups. Each: picture before, fix alignment / cut-off text / wasted space, picture after at 1700 and 1300 wide.
+Done: Dashboard, My Decks (Decklist tab and button rows; check Match History there with a deck picked by clicking, it showed "No matches yet" for a deck with a 17-13 record when set from a script). Matchup Data and Match Log done (row heights, button row, spread card height). Event Optimizer done (pinned buttons, no empty grade). Matchup Data two-line headers and Match Log width done. Scout and Guides done (small). Charts and Breaker Math done; Search needed nothing. Next: Gauntlet, Simulate, Hypotheses, Event Hub, Prep Checklist; look for other panes still in small monospace text (grep Consolas); then the deck window (archetype detail) and the pop-ups. Each: picture before, fix alignment / cut-off text / wasted space, picture after at 1700 and 1300 wide.
 
 ## Write actions checked (12/31)
 
