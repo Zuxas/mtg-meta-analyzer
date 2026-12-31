@@ -57,15 +57,15 @@ BAN_CUT_MIN_DECKS = 300
 
 
 def _ban_cut(format_name: str, since_dt):
-    """The newest ban's date when it falls inside the window and at least
+    """First day after the newest ban when that is inside the window and at least
     BAN_CUT_MIN_DECKS lists were posted since; else None. All Time stays all time."""
-    from datetime import datetime
     try:
-        from analysis.tournament import newest_ban
+        from analysis.tournament import since_after_ban
         from analysis.win_rates import get_meta_standings, is_all_formats
-        ban = None if since_dt is None or is_all_formats(format_name) else newest_ban(format_name)
-        day = datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
-        if not day or not since_dt < day <= datetime.now():
+        if since_dt is None or is_all_formats(format_name):
+            return None
+        day, ban = since_after_ban(format_name, since_dt)
+        if not ban:
             return None
         rows = get_meta_standings(format_name=format_name, top=500, min_appearances=1, since=day)
         return day if sum(r["appearances"] for r in rows) >= BAN_CUT_MIN_DECKS else None
@@ -1110,7 +1110,15 @@ class DashboardTab(QWidget):
         if gran == "weekly" and weeks is not None and weeks < 8:
             self._chart_worker = DataLoadWorker(_short_window_history)
         else:
-            self._chart_worker = DataLoadWorker(fetch_chart_data, kw)
+            def _chart():       # the lines cover the window; WHICH decks get one follows the ban
+                from analysis.win_rates import get_meta_standings
+                cut = _ban_cut(fmt, since)
+                decks = get_meta_standings(format_name=fmt, min_appearances=2, top=top, since=cut,
+                                           dedup_cross_source=dedup_cs,
+                                           unique_player_decks=dedup_upd) if cut else None
+                return fetch_chart_data(**dict(kw, standings=decks))
+
+            self._chart_worker = DataLoadWorker(_chart)
         self._chart_worker.result.connect(self._on_chart_data)
         self._chart_worker.error.connect(
             lambda e: self._canvas.show_message(f"Chart error: {e}", theme.ERR)
@@ -1325,7 +1333,8 @@ class DashboardTab(QWidget):
         # Update panel titles to reflect the current timeframe
         tf_label = self._TIMEFRAME_OPTIONS[self._tf.currentIndex()][0]
         if self._field_ban:
-            tf_label = f"since the {self._field_ban:%b} {self._field_ban.day} ban"
+            ban_day = self._field_ban - timedelta(days=1)
+            tf_label = f"since the {ban_day:%b} {ban_day.day} ban"
         if self._scope.currentIndex():
             tf_label = f"{tf_label} \u00b7 {self._scope.currentText()} only"
         self._winrate_hdr.setText(f"  WIN RATE — {tf_label.upper()}")
@@ -2231,6 +2240,7 @@ class DashboardTab(QWidget):
             "Numbers in brackets are decklists. A deck written two ways counts as two decks here."
         )
         summary.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px; padding: 4px;")
+        summary.setWordWrap(True)
         layout.addWidget(summary)
 
         tbl = QTableWidget(len(archs), 7)

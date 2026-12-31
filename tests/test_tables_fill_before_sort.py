@@ -59,7 +59,7 @@ def test_the_ranked_panels_start_at_a_ban_inside_the_window(monkeypatch):
     monkeypatch.setattr(T, "newest_ban", lambda f: (ban.strftime("%Y-%m-%d"), "x"))
     monkeypatch.setattr(W, "get_meta_standings", lambda **k: [{"appearances": 400}])
     now = datetime.now()
-    assert _ban_cut("modern", now - timedelta(weeks=8)).date() == ban.date()
+    assert _ban_cut("modern", now - timedelta(weeks=8)).date() == (ban + timedelta(days=1)).date()
     assert _ban_cut("modern", now - timedelta(weeks=2)) is None and _ban_cut("modern", None) is None
     monkeypatch.setattr(W, "get_meta_standings", lambda **k: [{"appearances": 40}])
     assert _ban_cut("modern", now - timedelta(weeks=8)) is None

@@ -151,6 +151,14 @@ def layered_real_matchups(fmt: str, since, norm):
     return matrix, source
 
 
+def shrunk_pairs(grid: dict) -> dict:
+    """{a: {b: {"win_rate"}}} (a < b) for the equilibrium, pulled toward 50% by REAL_PRIOR
+    pseudo-matches: solved on raw rates, a 91% over 11 matches decides the whole answer."""
+    from analysis.tournament import REAL_PRIOR
+    return {a: {b: {"win_rate": (c["winrate"] * c["matches"] + REAL_PRIOR / 2) / (c["matches"] + REAL_PRIOR)}
+                for b, c in opps.items() if a < b} for a, opps in grid.items()}
+
+
 class _FetchWorker(QThread):
     done  = pyqtSignal(str, dict)  # (format_name, matrix)
     error = pyqtSignal(str)
@@ -834,11 +842,9 @@ class HeatmapTab(QWidget):
     def _field_since(self, fmt: str):
         """Where the list of decks starts: the timeframe, but not before the last ban if
         that falls inside it (Broodscale Combo was still a row a month after its ban)."""
-        from datetime import datetime
-        from analysis.tournament import newest_ban
-        since, ban = self._since_dt(), newest_ban(fmt)
-        day = datetime.strptime(ban[0], "%Y-%m-%d") if ban else None
-        return day if day and since and since < day <= datetime.now() else since
+        from analysis.tournament import since_after_ban
+        since = self._since_dt()
+        return since if since is None else since_after_ban(fmt, since)[0]
 
     def _since_dt(self):
         """Return a datetime for the selected timeframe, or None for All Time."""
@@ -1532,7 +1538,11 @@ class HeatmapTab(QWidget):
         # Run analysis in this thread (it's fast — cached data, numpy math)
         try:
             from analysis.equilibrium import analyze_metagame
-            result = analyze_metagame(fmt, since=self._since_dt(), top=15, method="nash")
+            from analysis.archetypes import normalize
+            # the same results as the grid: the window alone held no matches at 2 weeks
+            grid, _src = layered_real_matchups(fmt, self._since_dt(), normalize)
+            result = analyze_metagame(fmt, since=self._field_since(fmt), top=15, method="nash",
+                                      matchup_data=shrunk_pairs(grid))
         except Exception as e:
             status.setText(theme.friendly_error(e))
             dlg.exec()
@@ -1544,7 +1554,7 @@ class HeatmapTab(QWidget):
         if not eq or not eq.archetypes:
             status.setText(
                 f"Not enough matchup data for {fmt}. "
-                f"Load the heatmap first with \u2018Real Match Data (DB)\u2019."
+                f"Pick a longer timeframe."
             )
             dlg.exec()
             return
@@ -1657,18 +1667,20 @@ class HeatmapTab(QWidget):
             ))
 
         # ── Interpretation ───────────────────────────────────────────
-        underplayed = [a for a in eq.archetypes if eq.statuses[a] == "Underplayed"
+        underplayed = [a for a in sorted_archs if eq.statuses[a] == "Underplayed"
                        and eq.optimal_shares[a] > 0.01]
-        overplayed = [a for a in eq.archetypes if eq.statuses[a] == "Overplayed"
+        overplayed = [a for a in sorted_archs if eq.statuses[a] == "Overplayed"
                       and eq.current_shares[a] > 0.03]
         if underplayed or overplayed:
             tip_parts = []
             if underplayed:
                 names = ", ".join(underplayed[:3])
-                tip_parts.append(f"Underplayed (exploit opportunity): {names}")
+                tip_parts.append(f"Played less than their results suggest: {names}")
             if overplayed:
                 names = ", ".join(overplayed[:3])
-                tip_parts.append(f"Overplayed (bring a counter): {names}")
+                tip_parts.append(f"Played more than their results suggest: {names}")
+            tip_parts.append("Solved from recorded results, mostly older than this timeframe, as if everyone "
+                             "picked perfectly. A hint, not a forecast.")
             tip = QLabel("\n".join(tip_parts))
             tip.setWordWrap(True)
             tip.setStyleSheet(
