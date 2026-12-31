@@ -6,7 +6,11 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 **Match Log**
 - Say why you lost: click "add" in the new last column of a loss and pick a reason, or type your own line. The line above the table adds them up for the matches you are looking at; hover it for the split by opponent.
+- New line above the table: your win rate in game 1 against games 2 and 3, for the matches listed. Pick a deck to see where your sideboarding helps and where it costs you.
 - Fixed: changing the filter, editing a match or syncing could freeze the app for most of a minute with a long log. It is instant now.
+
+**Event Optimizer**
+- "Games 2-3 (est.)" now fills in for every matchup where your loaded deck has a finished sideboard plan. It is an estimate from recorded results and the difficulty you gave the plan; hover it for how it is worked out.
 
 **Event Hub**
 - Fixed: the calendar showed every Sunday, and its events, one week too early.
