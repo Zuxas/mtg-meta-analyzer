@@ -105,6 +105,10 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Card legalities refreshed (2026-12-30, owner question 14 closed):** `scripts/refresh_card_legalities.py`. Open: run it from the weekly Scryfall job (run_scryfall_weekly.bat) so legality stays current -- ask first (scheduled job + database write). Until then re-run by hand after a ban announcement: `python -m scripts.refresh_card_legalities --commit`.
+
+**Owner direction 2026-12-30 21:24 (research report on real games):** (a) melee: 'just dont over do it' -- keep the existing scraper as is, do not add volume; the report says Melee's terms ban automated access, permission request to contact@melee.gg is the owner's to send. (b) New real-data sources not yet in the app: fbettega/MTG_decklistcache (GitHub, GPL-3.0; pairings + results + decklists; check freshness, reported stale since 2026-11-29) and the TopDeck.gg API v2 (free key, attribution); the app has a Spicerack scraper but only 3 events from it. (c) Confidence intervals are not shown yet (floors 5 / 20 and optimizer shrinkage exist). (d) FORGE: the owner wants rules-correct AI-vs-AI games; plan = install Java 17+ and Forge (needs his yes to download), drive `java -jar forge...jar sim -d A B -n N -q` from Python, parse results, show them in Simulate / Calibration as a separate 'Forge' source, blend as a prior for aggro / midrange only (Forge AI is weak on combo / control).
+
 **Pass 131 (shipped):** Deck Search limit note. Finding: Card Browser legality (bulk cache) is fresh, Deck Analyzer / blunder legality (`card_data`) is stale -- two answers for one card until the refresh. Next: Resources > Guides / Set Analysis and Puzzles.
 
 **Pass 130 (shipped):** Meta Shift list counts + 'few lists'. Model findings left: 'rising' fires at a 0.5-point share move regardless of sample (Jund Sacrifice 'rising' while its list count fell 79 -> 70, because the period totals differ); WR Now is the placement-based estimate, not match results. Next: Search > Card Browser / Deck Search audit.

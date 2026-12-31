@@ -5,6 +5,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 ## 2026-12-30
 
 **Your data**
+- Card legality is current again. The app had been using the legality it stored the first time it saw each card, so legal cards from recent sets were flagged and banned cards passed. It now matches the banned lists as of 2026-12-27. Two of your saved lists now correctly show a card that has been banned since you saved them: Stormchaser's Talent in the Izzet Prowess RC Cincinnati list and Phlage in Boros Energy.
 - Arena matches are filed under the format they were played in. Before, every match took the format of the screen that started the sync. 24 of your matches moved: ladder matches from Modern to Standard, Explorer to Pioneer, Historic to Historic, drafts and sealed to Limited. A draft pool is no longer turned into a saved deck.
 - Every tournament knows again whether it was paper or online. The scraper had stopped recording that in early 2026; 4,976 events were fixed. The Paper / Online switch on the Dashboard no longer guesses from the event name.
 - Brawl games are left out of the Arena import.
