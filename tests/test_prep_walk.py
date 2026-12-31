@@ -37,3 +37,11 @@ def test_the_ban_line_on_screen_is_one_sentence():
         "Modern ban 2026-11-30: 19 of Boros Energy's 23,429 recorded matches are since then, "
         "so the matchup numbers below are mostly pre-ban.")
     assert ban_short((dict(ev, since=20000), "Boros Energy", "modern")) == "" and ban_short(None) == ""
+
+
+def test_register_table_never_ends_mid_row():
+    from gui.tabs.prep_checklist import whole_rows_height
+    assert whole_rows_height(36, [38] * 3, 340) == 36 + 114          # everything fits
+    assert whole_rows_height(36, [38, 38, 54, 38, 38, 54, 38, 38, 38, 38], 340) == 36 + 298   # seven whole rows
+    assert whole_rows_height(36, [400], 340) == 436                  # one row always shows
+    assert whole_rows_height(36, [], 340) == 36

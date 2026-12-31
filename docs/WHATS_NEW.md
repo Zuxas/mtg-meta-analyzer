@@ -11,6 +11,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- Prep Checklist: the table of your decks no longer cuts its last row in half.
 - Deck Analyzer: the list of similar tournament decks is readable (it was tiny), and a clean deck no longer shows a big empty problems table.
 - Simulate: the Run button stands out and the other buttons match the rest of the app.
 - Breaker Math is readable now: bigger text in the app's normal font instead of tiny typewriter text.

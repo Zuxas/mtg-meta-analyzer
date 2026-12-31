@@ -748,8 +748,8 @@ class PrepChecklistTab(QWidget):
                 self._reg.setItem(ri, c, it)
         # rows can be two lines now ("untested: ..."): size them, then fit the table
         self._reg.resizeRowsToContents()
-        fit = min(340, self._reg.horizontalHeader().height() + 6
-                  + sum(self._reg.rowHeight(i) for i in range(self._reg.rowCount())))
+        fit = whole_rows_height(self._reg.horizontalHeader().height() + 6,
+                                [self._reg.rowHeight(i) for i in range(self._reg.rowCount())], 340)
         self._reg.setMaximumHeight(fit)
         self._reg.setMinimumHeight(fit)     # without it the layout gave ten decks room for four
         # Open on the deck that does best against this field, once.
@@ -1035,6 +1035,17 @@ def ban_short(stored) -> str:
         return ""
     return (f"{fmt.capitalize()} ban {ev['date']}: {ev['since']:,} of {arch}'s {ev['total']:,} recorded "
             "matches are since then, so the matchup numbers below are mostly pre-ban.")
+
+
+def whole_rows_height(header: int, rows: list, cap: int) -> int:
+    """Table height that ends on a row boundary: as many whole rows as fit under `cap`
+    (at least one). With ten saved decks the 340 px cap cut the eighth row in half."""
+    h = header
+    for i, r in enumerate(rows):
+        if i and h + r > cap:
+            break
+        h += r
+    return h
 
 
 def mirror_line(rows) -> str:
