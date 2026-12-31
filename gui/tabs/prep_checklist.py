@@ -62,6 +62,17 @@ def matchup_vs(table: dict, mine: str, opp: str) -> tuple:
 PSEUDO_FORMATS = ("standard", "modern", "pioneer", "legacy", "pauper")
 
 
+def saved_deck_index(decks, archetype: str, fmt: str):
+    """Index of the first saved deck of this archetype and format (names normalised), or None."""
+    from analysis.archetypes import normalize
+    key = lambda s: (normalize(s or "") or "").strip().lower()
+    want, f = key(archetype), (fmt or "").strip().lower()
+    if not want:
+        return None
+    return next((i for i, d in enumerate(decks or [])
+                 if key(d.get("archetype")) == want and (d.get("format") or "").strip().lower() == f), None)
+
+
 def pseudo_deck(archetype: str, fmt: str):
     """A stand-in for a saved deck: archetype and format only, no id, no cards. The
     checklist needs nothing else for the field, the results and the practice cards;
@@ -298,6 +309,20 @@ class PrepChecklistTab(QWidget):
             d = default_deck(self._decks)
             self._auto_pick = True          # until the user chooses a deck themselves
             self._deck_combo.setCurrentIndex(self._decks.index(d) + 1 if d else 1)
+
+    def open_for(self, archetype: str, fmt: str) -> str:
+        """Show an archetype: the saved deck of it when there is one, else the archetype
+        without a saved deck. Returns the deck-box text now selected ("" if nothing)."""
+        if not self._decks:
+            self._load_decks()
+        i = saved_deck_index(self._decks, archetype, fmt)
+        if i is not None:
+            self._auto_pick = False
+            if self._deck_combo.currentIndex() != i + 1:
+                self._deck_combo.setCurrentIndex(i + 1)
+        elif not self.open_archetype(archetype, fmt):
+            return ""
+        return self._deck_combo.currentText()
 
     def _open_typed_archetype(self):
         self.open_archetype(self._arch_edit.text(), self._arch_fmt.currentText())

@@ -64,3 +64,14 @@ def test_verdict_words_and_dead_sideboard_column(widget):
     assert verdict["Scissors"].endswith("oo few matches")          # 7 matches
     assert verdict["Paper"].lower().endswith("no clear disadvantage")     # 47% of 458: not "Unclear"
     assert t.isColumnHidden(4)                                     # no guide moves any number
+
+
+def test_open_in_prep_checklist_emits_archetype_and_format(widget):
+    got = []
+    widget.open_checklist.connect(lambda a, f: got.append((a, f)))
+    widget._my_arch.setCurrentText("")
+    widget._emit_open_checklist()
+    assert got == []                                     # nothing to open without an archetype
+    widget._my_arch.setCurrentText("Mono Green Landfall")
+    widget._checklist_btn.click()
+    assert got == [("Mono Green Landfall", widget._fmt.currentText())]
