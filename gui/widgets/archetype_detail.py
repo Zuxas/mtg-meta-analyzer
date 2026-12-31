@@ -354,13 +354,14 @@ def _make_recent_grid(recent_decks: list) -> QTableWidget:
             date_str = dt.strftime("%b %d").lstrip("0")
         except Exception:
             date_str = raw
-        header = f"{_placement_str(dk['placement'])}\n{date_str}"
+        from analysis.finishes import is_league
+        finish = "5-0" if is_league(dk.get("event_name")) else _placement_str(dk["placement"])
+        header = f"{finish}\n{date_str}"
         tbl.setHorizontalHeaderItem(ci + 1, QTableWidgetItem(header))
 
     tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
     tbl.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
     tbl.verticalHeader().setVisible(False)
-    tbl.setSortingEnabled(True)
     hh = tbl.horizontalHeader()
     hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
     for ci in range(1, n_decks + 1):
@@ -388,6 +389,10 @@ def _make_recent_grid(recent_decks: list) -> QTableWidget:
                 cell.setForeground(QColor(theme.WARN))
             tbl.setItem(ri, ci + 1, cell)
 
+    # After the fill: sorting while filling moved the rows under the loop, so every count
+    # was lost and the tab was a list of names. No column first = most shared cards on top.
+    tbl.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+    tbl.setSortingEnabled(True)
     return tbl
 
 
@@ -653,7 +658,6 @@ def _make_resources_tab(resources: list) -> QWidget:
     tbl.setAlternatingRowColors(False)
     tbl.setCursor(Qt.CursorShape.PointingHandCursor)
     tbl.setToolTip("Click a row to open in your browser")
-    tbl.setSortingEnabled(True)
     hh = tbl.horizontalHeader()
     hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
     hh.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
@@ -661,18 +665,20 @@ def _make_resources_tab(resources: list) -> QWidget:
     hh.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
     hh.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
 
+    from gui.widgets.table_helpers import iso_day, site_name, unmangle
     for row, r in enumerate(resources):
         origin  = r.get("origin", "guide")
         is_bm   = origin == "bookmark"
+        r = dict(r, title=unmangle(r.get("title")))
         title   = r.get("title")   or r.get("comment") or r.get("archetype") or "—"
         if is_bm:
             title = f"★ {title}"
         fmt     = (r.get("format")  or "—").capitalize()
         rtype   = r.get("type")     or "—"
         author  = r.get("title")    if not is_bm else ""
-        source  = r.get("source")   or ""
+        source  = site_name(r.get("source"))
         credit  = " / ".join(x for x in [author, source] if x) or "—"
-        date    = (r.get("date_str") or "")[:10]
+        date    = iso_day(r.get("date_str"))
         url     = r.get("url") or ""
         comment = r.get("comment") or ""
         tooltip = f"{title}\n{comment}\n{url}".strip()
@@ -696,6 +702,7 @@ def _make_resources_tab(resources: list) -> QWidget:
             QDesktopServices.openUrl(QUrl(url))
 
     tbl.itemClicked.connect(_open)
+    tbl.setSortingEnabled(True)      # after the fill: before it, rows moved and lost cells
     tbl.sortByColumn(4, Qt.SortOrder.DescendingOrder)
     vl.addWidget(tbl)
     return container
@@ -1144,7 +1151,11 @@ class ArchetypeDetailDialog(QDialog):
         self._tabs.addTab(tech_widget, f"Tech Choices ({tech_count})")
 
         # Tab 4 — Bo3 SB Plans (Untapped Mythic-level ladder replays)
+        # Arena ladder replays, matched by colours only: a Modern deck got Standard plans
+        # ("Boros Energy": in Exorcise, out Shock).
         try:
+            if self._format_name != "standard":
+                raise LookupError("no ladder plans for this format")
             sb_widget = _make_sb_plans_tab(self._archetype)
             from db.untapped_queries import (
                 get_sideboard_plans_for_archetype as _gsb,

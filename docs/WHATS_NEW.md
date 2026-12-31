@@ -4,8 +4,18 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 ## 2026-12-31
 
+**Is my list legal?**
+- Check Legality and the Legal column in My Decks now follow the real rules: 60 or more cards in the main deck, up to 15 in the sideboard, no more than 4 of a card across both. A 61-card deck was called illegal.
+- My Decks now flags cards that rotated out or are misspelled, not only banned ones. Hover the warning to see which.
+- The check no longer warns about old card data when the data is current.
+
+**Deck window**
+- Recent Lists shows how many copies each list plays. The numbers had disappeared.
+- Sideboard plans from the Arena ladder only appear for Standard decks. Modern decks were shown Standard plans.
+
 **Matchup Data**
 - The matchup grid now opens on real match results for the decks people are playing, with the same names as every other screen. It used to open on an old MTGDecks table.
+- Decks that a ban removed no longer take up a row.
 - When your timeframe has too few matches, a cell uses results since the last ban, then older ones. A full star means your timeframe, an open star means older.
 - It shows as many decks as fit with numbers you can read. A wider window fits more.
 

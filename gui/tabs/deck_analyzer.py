@@ -230,8 +230,8 @@ LEGALITY_STALE_DAYS = 30
 
 def legality_age_note(oldest: str | None, today=None) -> str:
     """A line for the legality verdict when the card data behind it is old. Each card's
-    legality is stored once, when the card is first seen, and not refreshed: a ban or a
-    new set after that date is missing. '' when the data is recent or the date unknown."""
+    legality is refreshed by the weekly Scryfall job: a ban or a new set after the last
+    one is missing. '' when the data is recent or the date unknown."""
     from datetime import date
     try:
         then = date.fromisoformat((oldest or "")[:10])
@@ -1307,83 +1307,22 @@ class DeckAnalyzerTab(QWidget):
         self._legality_table.setVisible(False)
 
         def _do(main, side, fmt):
-            import json
+            from analysis.legality import check_list
             from db.database import get_combined_connection
 
-            all_cards = [(name, qty, "Main") for name, qty in main.items()]
-            all_cards += [(name, qty, "Side") for name, qty in side.items()]
-
-            names = [c[0] for c in all_cards]
-            placeholders = ",".join("?" * len(names))
+            def fetch(name):
+                try:
+                    from scrapers.scryfall import get_card_data
+                    return get_card_data(name)
+                except Exception:
+                    return None
 
             conn = get_combined_connection()
             try:
-                rows = conn.execute(
-                    f"SELECT name, legalities, enriched_at FROM card_data "
-                    f"WHERE name IN ({placeholders})",
-                    names,
-                ).fetchall()
+                res = check_list(main, side, fmt, conn, fetch)
             finally:
                 conn.close()
-
-            oldest = min((row["enriched_at"] for row in rows if row["enriched_at"]), default=None)
-            legality_map = {}
-            for row in rows:
-                try:
-                    legality_map[row["name"]] = json.loads(row["legalities"] or "{}")
-                except (json.JSONDecodeError, TypeError):
-                    legality_map[row["name"]] = {}
-
-            # For cards not in DB, fall back to Scryfall
-            missing = [n for n in names if n not in legality_map]
-            for name in missing:
-                try:
-                    from scrapers.scryfall import get_card_data
-                    card = get_card_data(name)
-                    legality_map[name] = card.get("legalities", {}) if card else {}
-                except Exception:
-                    legality_map[name] = {}
-
-            issues = []
-
-            # Size checks
-            main_count = sum(main.values())
-            side_count = sum(side.values())
-            if main_count != 60:
-                issues.append({
-                    "card": f"Mainboard total",
-                    "zone": "Main",
-                    "qty": main_count,
-                    "issue": f"Must be exactly 60 cards (have {main_count})",
-                })
-            if side and side_count != 15:
-                issues.append({
-                    "card": "Sideboard total",
-                    "zone": "Side",
-                    "qty": side_count,
-                    "issue": f"Must be exactly 15 cards (have {side_count})",
-                })
-
-            # Legality checks
-            _BAD = {"banned", "not_legal", "restricted"}
-            for name, qty, zone in all_cards:
-                status = legality_map.get(name, {}).get(fmt, "unknown").lower()
-                if status in _BAD:
-                    label = status.replace("_", " ").title()
-                    issues.append({
-                        "card": name,
-                        "zone": zone,
-                        "qty": qty,
-                        "issue": f"{label} in {fmt}",
-                    })
-
-            return {
-                "issues": issues,
-                "main_count": main_count,
-                "side_count": side_count,
-                "fmt": fmt,
-                "oldest": oldest,
-            }
+            return {**res, "main_count": sum(main.values()), "side_count": sum(side.values()), "fmt": fmt}
 
         w = DataLoadWorker(_do, {"main": main, "side": side, "fmt": fmt})
         w.result.connect(self._show_legality)

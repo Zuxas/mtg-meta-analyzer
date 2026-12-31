@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, QUrl, QTimer
 from PyQt6.QtGui import QDesktopServices, QColor, QFont
 
+from gui.widgets.table_helpers import iso_day, site_name, unmangle
 import gui.theme as theme
 from gui.icons_util import btn_icon
 from gui.worker_threads import DataLoadWorker
@@ -45,12 +46,6 @@ class _DateSortItem(QTableWidgetItem):
     def __lt__(self, other):
         return (self.data(Qt.ItemDataRole.UserRole + 2) or "") < \
                (other.data(Qt.ItemDataRole.UserRole + 2) or "")
-
-
-def _iso(date) -> str:
-    """The guide sheet writes DD/MM/YYYY; every other screen shows YYYY-MM-DD."""
-    d = (date or "")[:10]
-    return f"{d[6:]}-{d[3:5]}-{d[:2]}" if len(d) == 10 and d[2] == "/" and d[5] == "/" else d
 
 
 class KnowledgeBaseTab(QWidget):
@@ -340,11 +335,10 @@ class KnowledgeBaseTab(QWidget):
             arch    = r.get("archetype") or "—"
             fmt     = (r.get("format") or "—").capitalize()
             rtype   = r.get("type") or "—"
-            title   = r.get("title") or r.get("comment") or "—"
+            title   = unmangle(r.get("title")) or r.get("comment") or "—"
             source  = r.get("source") or ("★ Bookmark" if origin == "bookmark" else "—")
-            if source.startswith("http"):       # a full link pushed the Date column off screen
-                source = source.split("/")[2].removeprefix("www.")
-            date    = _iso(r.get("date_str"))
+            source = site_name(source)       # a full link pushed the Date column off screen
+            date    = iso_day(r.get("date_str"))
             url     = r.get("url") or ""
             tooltip = f"{arch} — {rtype}\n{url}"
 
@@ -364,7 +358,7 @@ class KnowledgeBaseTab(QWidget):
         g = sum(1 for r in rows if r.get("origin") == "guide")
         b = sum(1 for r in rows if r.get("origin") == "bookmark")
         guides = [r for r in rows if r.get("origin") == "guide"]
-        newest = max((_iso(r.get("date_str")) for r in guides), default="") or "none"
+        newest = max((iso_day(r.get("date_str")) for r in guides), default="") or "none"
         synced = max(((r.get("added_at") or "")[:10] for r in guides), default="") or "never"
         self._table_status.setText(
             f"{len(rows)} resources  ({g} scraped guides, {b} bookmarks)"

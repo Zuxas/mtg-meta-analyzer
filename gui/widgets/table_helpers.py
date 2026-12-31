@@ -141,3 +141,23 @@ def make_table(headers: list[str], *,
             hh.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
 
     return tbl
+
+
+def iso_day(date) -> str:
+    """The guide sheet writes DD/MM/YYYY; every other screen shows YYYY-MM-DD."""
+    d = (date or "")[:10]
+    return f"{d[6:]}-{d[3:5]}-{d[:2]}" if len(d) == 10 and d[2] == "/" and d[5] == "/" else d
+
+
+def site_name(source) -> str:
+    """'https://www.x.com/...' -> 'x.com'; anything else unchanged."""
+    s = source or ""
+    return s.split("/")[2].removeprefix("www.") if s.startswith("http") and s.count("/") >= 2 else s
+
+
+def unmangle(text) -> str:
+    """Repair UTF-8 that was stored as Latin-1 (guide authors' Japanese names and quotes)."""
+    try:
+        return (text or "").encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return text or ""

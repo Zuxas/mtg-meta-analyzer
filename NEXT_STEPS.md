@@ -4,7 +4,7 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 
 ## Screens viewed as pictures (12/31)
 
-Done: Dashboard, Event Hub, Event Optimizer, Match Log, My Decks > Sideboard Plans, Prep Checklist, Scout, Breaker Math, Gauntlet, Hypotheses, Simulate, Charts, Matchup Data, Ladder, Predictions, Calibration, Search, My Decks, Guides, Puzzles > Solve. Left: Settings, Puzzles > Inbox (raw data in the evidence column), Analyze with a deck loaded.
+Done: Dashboard, Event Hub, Event Optimizer, Match Log, My Decks > Sideboard Plans, Prep Checklist, Scout, Breaker Math, Gauntlet, Hypotheses, Simulate, Charts, Matchup Data, Ladder, Predictions, Calibration, Search, My Decks, Guides, Puzzles > Solve. Analyze and the deck window too. Left: Settings, Puzzles > Inbox (raw data in the evidence column).
 
 ## TODAY IN PLAIN WORDS (12/29) -- usability passes 1-19
 
