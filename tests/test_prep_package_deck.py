@@ -33,7 +33,7 @@ def test_matching_deck_prints_its_list_and_flags_missing_plans():
     mine = {**BOROS, "format": "standard", "archetype": "Mono Green Landfall",
             "mainboard": {"Forest": 20}}
     html = _build_prep_html(_pkg(mine))
-    assert "20 Forest" in html and "NO PLAN" in html and "Missing SB Plans" in html
+    assert "20 Forest" in html and "NO PLAN" in html and "Missing or unfinished SB plans" in html
 
 
 def test_page_says_when_numbers_are_not_from_the_chosen_window():

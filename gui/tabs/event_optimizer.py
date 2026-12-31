@@ -1570,6 +1570,19 @@ def _build_prep_html(pkg: dict) -> str:
         main = deck["mainboard"]
         side = deck.get("sideboard", {})
         parts.append('<h2>Decklist</h2>')
+        try:        # a printout to register from must not carry a banned card in silence
+            from analysis.legality import check_list
+            from db.database import get_combined_connection
+            con = get_combined_connection()
+            try:
+                bad = check_list(main, side, fmt.lower(), con)["issues"]
+            finally:
+                con.close()
+            if bad:
+                parts.append('<p style="color:#c22;"><b>Not legal to register as saved:</b> '
+                             + "; ".join(f"{x['card']} ({x['issue']})" for x in bad[:12]) + '.</p>')
+        except Exception:
+            pass
         parts.append('<div class="decklist">')
         for card, qty in sorted(main.items()):
             parts.append(f'{qty} {card}\n')
@@ -1631,6 +1644,14 @@ def _build_prep_html(pkg: dict) -> str:
                 sb_text += f'<span class="in">{_cards(play_in, "+")}</span><br>'
             if play_out:
                 sb_text += f'<span class="out">{_cards(play_out, "-")}</span>'
+            try:        # "5 in, 2 out" was printed like a plan you can play from
+                from gui.tabs.prep_checklist import plan_issues
+                wrong = plan_issues(sp, (deck or {}).get("mainboard") or {}, (deck or {}).get("sideboard") or {})
+            except Exception:
+                wrong = []
+            if wrong:
+                sb_text = f'<b style="color:#c22;">Unfinished: {"; ".join(wrong)}</b><br>' + sb_text
+                gaps.append(opp)
             d_in, d_out = sp.get("draw_in") or [], sp.get("draw_out") or []
             if (d_in or d_out) and (d_in, d_out) != (play_in, play_out):
                 sb_text += (f'<br><span class="notes">on the draw:</span> <span class="in">{_cards(d_in, "+")}</span> '
@@ -1660,11 +1681,12 @@ def _build_prep_html(pkg: dict) -> str:
 
     # Gap warnings
     if gaps:
-        parts.append('<h2 style="color:#c22;">Missing SB Plans</h2>')
-        parts.append('<p>You have no sideboard plan saved for these matchups:</p><ul>')
+        parts.append('<h2 style="color:#c22;">Missing or unfinished SB plans</h2>')
+        parts.append('<p>No sideboard plan you can play from for these matchups:</p><ul>')
         for opp in gaps:
             m = next((x for x in r["matchups"] if x["archetype"] == opp), None)
-            pct = f" ({m['frac']*100:.0f}% of field)" if m else ""
+            # of the decks typed into the field box, which leaves out everything outside the top 12
+            pct = f" ({m['count']} of the {r['players'] - 1} opponents entered)" if m else ""
             parts.append(f'<li><b>{opp}</b>{pct}</li>')
         parts.append('</ul>')
 
