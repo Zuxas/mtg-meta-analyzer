@@ -476,6 +476,8 @@ class DashboardTab(QWidget):
     # UI construction
     # ------------------------------------------------------------------
 
+    CTRL_H = 28          # height of everything on the control row
+
     def _build_ui(self):
         root = QVBoxLayout(self)
         root.setContentsMargins(theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM, theme.SPACE_SM)
@@ -659,8 +661,21 @@ class DashboardTab(QWidget):
 
         self._status_lbl = QLabel("")
         self._status_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
-        ctrl.addWidget(self._status_lbl)
+        # (added to the chart-mode row below: alone on the control row it wrapped to its own line)
 
+        # Visual pass 2026-12-31: every control the same height and on one centre line. The row
+        # had labels at the top edge, 26 px buttons, taller dropdowns and a 30 px Refresh.
+        for i in range(ctrl.count()):
+            w = ctrl.itemAt(i).widget()
+            if w is None or w is self._fresh_chip:
+                continue
+            if isinstance(w, QFrame) and not isinstance(w, QLabel):
+                w.setFixedHeight(self.CTRL_H - 8)          # the two dividers
+                continue
+            w.setFixedHeight(self.CTRL_H)
+            if isinstance(w, QLabel) and w is not self._rank_lbl:
+                w.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
+                w.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         root.addLayout(ctrl)
 
         # ── Main splitter: top panels | chart ─────────────────────────
@@ -679,7 +694,7 @@ class DashboardTab(QWidget):
         # long archetype names elide even at a wide/maximized window.
         self._winrate_tbl, self._winrate_hdr = self._build_ranked_panel(
             top_layout, "WIN RATE THIS WEEK", ["", "Archetype", "Win%", "Change", "Rating", "Prep", "Status", "Tier", "Role", "Vs mine"],
-            stretch=4)
+            stretch=8)
         from gui.widgets.table_helpers import keep_colors
         keep_colors(self._winrate_tbl)      # a selected row keeps its greens, reds and dims
         self._winrate_tbl.horizontalHeader().moveSection(9, 3)      # right after Win%
@@ -717,7 +732,7 @@ class DashboardTab(QWidget):
             "   (no star = estimated from placement tier)"
         )
         self._pop_tbl, self._pop_hdr = self._build_ranked_panel(
-            top_layout, "POPULAR THIS WEEK", ["", "Archetype", "Apps", "Meta%", "Change"], stretch=3)
+            top_layout, "POPULAR THIS WEEK", ["", "Archetype", "Apps", "Meta%", "Change"], stretch=5)
         self._pop_tbl.horizontalHeaderItem(4).setToolTip(
             "Change in META SHARE against the period before this one, in points\n"
             "(not win rate: that is the Change column in the Win Rate panel).")
@@ -772,6 +787,13 @@ class DashboardTab(QWidget):
         self._set_chart_mode(self._chart_mode)      # highlight the chart shown at start
 
         mode_row.addStretch()
+        mode_row.addWidget(self._status_lbl)
+        self._tools_btn = QPushButton("Chart tools")
+        self._tools_btn.setCheckable(True)
+        self._tools_btn.setFixedHeight(26)
+        self._tools_btn.setStyleSheet(theme.btn_secondary())
+        self._tools_btn.setToolTip("Show the zoom, pan and save-picture buttons above the chart.")
+        mode_row.addWidget(self._tools_btn)
         bl.addLayout(mode_row)
 
         # Meta Impact bar — shown only when dedup filters remove rows
@@ -850,11 +872,21 @@ class DashboardTab(QWidget):
         scroll.setWidget(self._check_container)
         sidebar_vl.addWidget(scroll, 1)
 
+        # The deck list was a third of the width with 20 px tick boxes; the chart gets that room.
+        sidebar_frame.setMaximumWidth(250)
+        self._check_container.setStyleSheet("QCheckBox::indicator { width: 13px; height: 13px; }")
         chart_row.addWidget(sidebar_frame, 1)
         bl.addLayout(chart_row, 1)
+        # The stock zoom/pan icon strip is hidden until asked for.
+        tb = getattr(self._canvas, "_toolbar", None)
+        if tb is not None:
+            tb.setVisible(False)
+            self._tools_btn.toggled.connect(tb.setVisible)
+        else:
+            self._tools_btn.setVisible(False)
 
         self._vsplit.addWidget(bottom)
-        self._vsplit.setSizes([210, 440])
+        self._vsplit.setSizes([340, 420])      # eight rows in the three top tables, not six
 
         root.addWidget(self._vsplit, 1)
 
@@ -877,7 +909,7 @@ class DashboardTab(QWidget):
         # collapses it toward its sizeHint once Win Rate's stretch=2
         # claims the slack, forcing a horizontal scrollbar on its own two
         # Stretch-mode columns (Archetype, Event).
-        parent_layout.addWidget(frame, 3)
+        parent_layout.addWidget(frame, 7)
         return tbl
 
     def _build_ranked_panel(self, parent_layout, title: str, cols: list, stretch: int = 1):
