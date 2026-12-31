@@ -584,14 +584,14 @@ class DeckAnalyzerTab(QWidget):
         # Deck similarity section
         self._sim_lbl = QLabel("")
         self._sim_lbl.setWordWrap(True)
-        self._sim_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 10px;")
+        self._sim_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 12px;")
         rv.addWidget(self._sim_lbl)
 
         self._similar_decks_lbl = QLabel("")
         self._similar_decks_lbl.setWordWrap(True)
         self._similar_decks_lbl.setTextFormat(Qt.TextFormat.RichText)
         self._similar_decks_lbl.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 10px;"
+            f"color: {theme.TEXT}; font-size: 12px;"
         )
         # Intercept the 'deck:{id}' anchor hrefs we render in the rows.
         self._similar_decks_lbl.setOpenExternalLinks(False)
@@ -602,7 +602,7 @@ class DeckAnalyzerTab(QWidget):
         # Baseline vs deviation section
         self._baseline_lbl = QLabel("")
         self._baseline_lbl.setWordWrap(True)
-        self._baseline_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 10px;")
+        self._baseline_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 12px;")
         rv.addWidget(self._baseline_lbl)
 
         # Divider
@@ -1022,6 +1022,7 @@ class DeckAnalyzerTab(QWidget):
     def _show_blunder(self, report):
         issues = getattr(report, "issues", [])
         self._blunder_table.setRowCount(len(issues))
+        self._blunder_table.setMaximumHeight(200 if issues else 34)     # header only when there is nothing to list
         for row, issue in enumerate(issues):
             sev  = getattr(issue, "severity", "")
             cat  = getattr(issue, "category", "")
@@ -1152,7 +1153,7 @@ class DeckAnalyzerTab(QWidget):
                     return
                 rows = [
                     "<b>Similar scraped decks (by card overlap):</b>",
-                    "<table cellpadding='2' style='font-family:Consolas,monospace;'>",
+                    "<table cellpadding='3'>",
                     "<tr style='color:#888'>"
                     "<td>Sim</td><td>Archetype</td><td>Player</td>"
                     "<td>Finish</td><td>Event</td><td>Date</td></tr>",
@@ -1179,7 +1180,7 @@ class DeckAnalyzerTab(QWidget):
                     )
                 rows.append("</table>")
                 rows.append(
-                    f"<span style='color:{theme.TEXT_DIM}; font-size:10px;'>"
+                    f"<span style='color:{theme.TEXT_DIM}; font-size:11px;'>"
                     "Click an archetype name to open that deck's full list."
                     "</span>"
                 )

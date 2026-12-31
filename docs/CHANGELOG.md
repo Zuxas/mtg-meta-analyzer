@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 9: Deck Analyzer text sizes.** "Similar scraped decks" was a 9 px typewriter table and the lines around it 10 px: now the app font at 12 px. A deck with no blunders no longer shows an empty 200 px table (header only). Hypotheses and Event Hub pictured: already follow the pattern, no change.
+
 2026-12-31 -- **Visual pass 8: Simulate and Gauntlet buttons.** Simulate: Run is styled as the main action (it was a dark icon on a dark button), Field / Play in Forge / Field in Forge / Refresh / Copy get the secondary style, all 28 px like the dropdowns. The Simulate control row wraps (FlowLayout): as one fixed row it forced the window to at least 1,640 px wide. Gauntlet: Add matches. Seen and NOT fixed: event and player names in the Gauntlet list with a replacement character ("14? Liga Lleida") - the accent was lost when the event was stored (scraper side, hot zone), so no display fix can restore it.
 
 2026-12-31 -- **Visual pass 7: Breaker Math readable.** The result pane was 10-11 px Consolas, the smallest text in the app; now the app font at 13 px (notes 12 px). Search (Card Browser, Deck Search, Head-to-Head) pictured: already follows the pattern, no change.
