@@ -65,7 +65,7 @@ class PostEventDialog(QDialog):
         self._table = QTableWidget(0, 6)
         self._table.setHorizontalHeaderLabels([
             "Opponent", "You faced", "Expected %",
-            "Your WR", "Scraped WR", "Verdict"
+            "Your WR", "Everyone's WR", "Verdict"
         ])
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -88,29 +88,35 @@ class PostEventDialog(QDialog):
             self._on_event_changed(0)
 
     def _populate_events(self):
-        """List unique events from the match list, newest first."""
-        seen = []
+        """The events of the match list, newest first. A name used on many days (Arena
+        ladder, leagues) is one entry per day: "56 rounds" of ladder is not an event."""
+        days, order = {}, []
         for m in self._matches:
             event = (m.get("event_name") or "").strip()
-            if not event:
-                continue
-            if event not in seen:
-                seen.append(event)
-        for event in seen:
-            same = [m for m in self._matches
-                    if (m.get("event_name") or "").strip() == event]
-            date = (same[0].get("event_date") or "")[:10]
-            label = f"{event}  ({date}, {len(same)} rounds)"
-            self._event_combo.addItem(label, userData=event)
+            if event:
+                days.setdefault(event, set()).add((m.get("event_date") or "")[:10])
+        for m in self._matches:
+            event, day = (m.get("event_name") or "").strip(), (m.get("event_date") or "")[:10]
+            key = (event, day if len(days.get(event, ())) > 3 else None)
+            if event and key not in order:
+                order.append(key)
+        for key in order:
+            same = self._rows_of(key)
+            n = len(same)
+            self._event_combo.addItem(f"{key[0].replace('_', ' ')}  ({(same[0].get('event_date') or '')[:10]}, "
+                                      f"{n} match{'' if n == 1 else 'es'})", userData=key)
+
+    def _rows_of(self, key) -> list:
+        return [m for m in self._matches if (m.get("event_name") or "").strip() == key[0]
+                and key[1] in (None, (m.get("event_date") or "")[:10])]
 
     def _on_event_changed(self, idx: int):
         if idx < 0:
             return
-        event_name = self._event_combo.itemData(idx)
-        if not event_name:
+        key = self._event_combo.itemData(idx)
+        if not key:
             return
-        same = [m for m in self._matches
-                if (m.get("event_name") or "").strip() == event_name]
+        same = self._rows_of(key)
         if not same:
             return
         fmt = (same[0].get("format") or "modern").lower()
@@ -121,8 +127,8 @@ class PostEventDialog(QDialog):
         opp_records = {}   # opp -> [wins, losses, draws]
         for m in same:
             opp = (m.get("opp_deck") or "").strip()
-            if not opp:
-                continue
+            if opp.lower() in ("", "deck"):
+                opp = "Unknown deck"
             opp_counts[opp] += 1
             rec = opp_records.setdefault(opp, [0, 0, 0])
             r = (m.get("result") or "").lower()
@@ -141,7 +147,7 @@ class PostEventDialog(QDialog):
             event_dt = datetime.now()
         since = event_dt - timedelta(weeks=4)
         try:
-            standings = get_meta_standings(fmt, since=since, top=50,
+            standings = get_meta_standings(fmt, since=since, until=event_dt + timedelta(days=1), top=200,
                                             min_appearances=1)
         except Exception:
             standings = []
@@ -153,10 +159,13 @@ class PostEventDialog(QDialog):
                 expected_share[key] = s.get("appearances", 0) / total_apps
 
         # Scraped real-match WR
-        my_deck = (same[0].get("my_deck") or "").strip()
+        my_deck = next((d for m in same if (d := (m.get("my_deck") or "").strip())), "")
         my_norm = norm_arch(my_deck).lower()
         try:
-            real = get_real_matchup_winrates(fmt, min_matches=5)
+            # names lowered on both sides: the lookup was lower case, the table was not, and
+            # this column was empty for every match ever logged
+            real = {norm_arch(a).lower(): {norm_arch(b).lower(): st for b, st in opps.items()}
+                    for a, opps in get_real_matchup_winrates(fmt, min_matches=20).items()}
         except Exception:
             real = {}
 
@@ -184,7 +193,6 @@ class PostEventDialog(QDialog):
             })
 
         self._table.setRowCount(len(rows))
-        field_diff_total = 0
         for ri, r in enumerate(rows):
             self._table.setItem(ri, 0, QTableWidgetItem(r["opp"]))
 
@@ -229,70 +237,39 @@ class PostEventDialog(QDialog):
             v_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             v_item.setToolTip(tip)
             color_map = {
-                "LUCKY FIELD": theme.OK,
-                "UNLUCKY FIELD": theme.ERR,
-                "AS EXPECTED": theme.TEXT_DIM,
-                "OVER-PERFORMED": theme.OK,
-                "UNDER-PERFORMED": theme.ERR,
+                "Met it a lot": theme.WARN,
+                "Better than most": theme.OK,
+                "Worse than most": theme.ERR,
+                "As expected": theme.TEXT_DIM,
             }
             v_item.setForeground(QColor(color_map.get(verdict, theme.TEXT)))
             self._table.setItem(ri, 5, v_item)
 
-            field_diff_total += abs(r["actual"] - r["expected"])
 
-        # Summary: how far off was your field from the expected field?
-        avg_diff = (field_diff_total / len(rows)) * 100 if rows else 0
         wins = sum(r["record"][0] for r in rows)
         losses = sum(r["record"][1] for r in rows)
         draws = sum(r["record"][2] for r in rows)
         self._summary_lbl.setText(
             f"{wins}-{losses}-{draws}  · "
-            f"avg field vs expected: ±{avg_diff:.1f} pts per matchup"
+            + (f"playing {my_deck}" if my_deck else "no deck on these matches, so no comparison")
         )
 
 
+MIN_MATCHES = 5      # your matches against one deck before your win rate says anything
+
+
 def _verdict(r: dict) -> tuple:
-    """Short 2-word label + tooltip for each row."""
-    opp = r["opp"]
-    actual = r["actual"]
-    expected = r["expected"]
-    your_wr = r["your_wr"]
-    scraped_wr = r["scraped_wr"]
-    count = r["count"]
-
-    # Field-share verdict
-    diff = actual - expected
-    if expected > 0 and abs(diff) >= 0.10 and count >= 2:
-        if diff > 0:
-            field = "LUCKY FIELD"
-            field_tip = (f"Faced {opp} {count}× ({actual*100:.0f}% of "
-                         f"rounds) — field had {expected*100:.1f}% "
-                         f"expected. Over-represented.")
-        else:
-            field = "UNLUCKY FIELD"
-            field_tip = (f"Faced {opp} {count}× ({actual*100:.0f}% of "
-                         f"rounds) — field had {expected*100:.1f}% "
-                         f"expected. Under-represented.")
-    else:
-        field, field_tip = None, None
-
-    # Performance verdict (only if we have a record and a scraped baseline)
-    perf, perf_tip = None, None
-    if your_wr is not None and scraped_wr is not None and count >= 2:
-        delta = your_wr - scraped_wr
-        if delta >= 0.10:
-            perf = "OVER-PERFORMED"
-            perf_tip = (f"Your {your_wr*100:.0f}% WR vs {opp} beat the "
-                        f"scraped baseline of {scraped_wr*100:.0f}%.")
-        elif delta <= -0.10:
-            perf = "UNDER-PERFORMED"
-            perf_tip = (f"Your {your_wr*100:.0f}% WR vs {opp} is below "
-                        f"the scraped baseline of {scraped_wr*100:.0f}%.")
-
-    # Prefer performance verdict over field verdict when both apply
-    if perf:
-        return perf, perf_tip or ""
-    if field:
-        return field, field_tip or ""
-    return "AS EXPECTED", (f"Faced {opp} {count}×; no strong delta vs "
-                            f"the expected field or scraped WR.")
+    """(label, tooltip). Empty label when there is nothing to compare or too little to say:
+    every row used to read AS EXPECTED, even with no expected share and no win rate."""
+    n, mine, all_ = r["count"], r["your_wr"], r["scraped_wr"]
+    if mine is not None and all_ is not None and n >= MIN_MATCHES:
+        tip = f"You won {mine:.0%} of {n}; recorded matches between the two decks: {all_:.0%}."
+        if mine - all_ >= 0.15:
+            return "Better than most", tip
+        if all_ - mine >= 0.15:
+            return "Worse than most", tip
+        return "As expected", tip
+    if r["expected"] > 0 and n >= 3 and r["actual"] - r["expected"] >= 0.10:
+        return "Met it a lot", (f"{r['actual']:.0%} of your matches; it was {r['expected']:.0%} of the lists "
+                                "posted in the 4 weeks before.")
+    return "", f"{n} match{'' if n == 1 else 'es'}: too few to say anything."

@@ -104,13 +104,15 @@ def run_study(
         return {"error": f"mainboard is only {len(deck_flat)} cards"}
 
     deck_cats = _classify_deck(mainboard)
-    matchups = matchups or DEFAULT_MATCHUPS
+    # The matchup rules come from a Standard Izzet Prowess primer: for any other deck the
+    # five opponents only moved the numbers by chance, under names it will never meet.
+    matchups = matchups or (DEFAULT_MATCHUPS if "prowess" in (archetype or "").lower() else [""])
     rng = random.Random(seed)
 
     results = {}
     overall = Counter()
     for m in matchups:
-        results[m or "(generic)"] = {}
+        results[m or "Any opponent"] = {}
         for on_play in (True, False):
             key = "play" if on_play else "draw"
             buckets = Counter()
@@ -120,7 +122,7 @@ def run_study(
                 buckets[outcome] += 1
                 overall[outcome] += 1
             total = sum(buckets.values())
-            results[m or "(generic)"][key] = {
+            results[m or "Any opponent"][key] = {
                 "n":           total,
                 "keep_7":      buckets["keep_7"] / total,
                 "keep_6":      buckets["keep_6"] / total,

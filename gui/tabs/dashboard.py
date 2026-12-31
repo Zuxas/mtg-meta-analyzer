@@ -2434,6 +2434,9 @@ class DashboardTab(QWidget):
             )
             tbl.setItem(ri, 6, vi)
 
+        if all(r.get("score") is None for r in recs):       # nothing ranked: four columns of dashes
+            for c in (0, 2, 3, 6):
+                tbl.setColumnHidden(c, True)
         layout.addWidget(tbl, 1)
         dlg.exec()
 

@@ -56,9 +56,9 @@ def cluster_archetypes(format_name: str, top: int = 15,
     threshold: minimum Jaccard similarity required to merge two clusters.
     0.35 works for Modern; looser formats may need 0.25, tighter ones 0.45.
     """
-    from analysis.win_rates import get_meta_standings
+    from analysis.win_rates import recent_meta_standings
 
-    standings = get_meta_standings(format_name, top=top, min_appearances=3)
+    standings = recent_meta_standings(format_name, top=top, min_appearances=3)     # was all time
     if not standings:
         return []
 
