@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **docs/PROGRESS.md: sim gap 12.2 and the shared pilot faults behind it.** No code change.
+
 2026-12-31 -- **docs/PROGRESS.md: sim gap 16.9, the pre-ban finding, post-ban lists, second round robin.** No code change.
 
 2026-12-31 -- **GOAL.md and docs/PROGRESS.md.** One measurable goal list (a virtual top-level pilot: the pilot plays its cards, the sim agrees with real results, post-rotation Standard, pilot decisions visible, sideboarded games) and a dated progress log. CLAUDE.md points at both. No code change.
