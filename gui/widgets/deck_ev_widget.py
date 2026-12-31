@@ -34,6 +34,7 @@ _SOURCE_COLORS = {
     "untapped": QColor(166, 117, 194),  # untapped purple-ish
     "mirror":   QColor(theme.TEXT_DIM),
     "guess":    QColor(theme.WARN),
+    "thin":     QColor(theme.WARN),
 }
 
 
@@ -290,12 +291,17 @@ class DeckEvWidget(QWidget):
             pre = QTableWidgetItem("\u2014" if guess else f"{row['pre_board_wr']*100:.1f}%")
             if guess:
                 pre.setToolTip("No match results between the two decks: counted as 50% in the total.")
+            thin = row["source"] == "thin"      # 5-9 matches: on file, shown, not used
+            if thin and row.get("thin_wr") is not None:
+                pre.setText(f"{row['thin_wr']*100:.0f}% (not used)")
+                pre.setToolTip(f"{row['thin_wr']*100:.0f}% over {row['sample_n']} matches -- the same matches the "
+                               "Prep Checklist shows. Too few to move the total: counted as 50% there.")
             pre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             pre.setForeground(QColor(theme.TEXT) if getattr(self, "_stale", False)      # history: no red / green
                               else theme.edge_fg(row['pre_board_wr'], row.get("sample_n") or 0))
             self._tbl.setItem(ri, 2, pre)
 
-            post = QTableWidgetItem("\u2014" if guess else f"{row['post_board_wr']*100:.1f}%")
+            post = QTableWidgetItem("\u2014" if guess or thin else f"{row['post_board_wr']*100:.1f}%")
             shift = round((row["post_board_wr"] - row["pre_board_wr"]) * 100)
             if shift and row.get("difficulty"):
                 post.setToolTip(f"{row['pre_board_wr']*100:.1f}% moved {shift:+d} points by your "

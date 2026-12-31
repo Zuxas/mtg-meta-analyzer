@@ -1370,6 +1370,8 @@ def ev_range(r: dict) -> float:
         n = x.get("sample_n") or 0
         if x.get("source") == "mirror":
             continue
+        if x.get("source") == "thin":   # on file but counted as 50%: as unknown as a guess
+            n = 0
         if n:
             lo, hi = wilson_bounds(round(x["pre_board_wr"] * n), n)
             half = (hi - lo) / 2

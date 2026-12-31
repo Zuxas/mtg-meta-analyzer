@@ -57,6 +57,9 @@ def _game_one_prior() -> dict:
     return {"p1": (wins / n) if n else None, "n": n}
 
 
+EV_MIN_MATCHES = 10     # fewest matches for a pair's rate to enter the field-weighted total
+
+
 def compute_deck_ev(
     deck_id: int,
     field_shares: Optional[dict] = None,
@@ -104,19 +107,31 @@ def compute_deck_ev(
         norm_shares[nk] = norm_shares.get(nk, 0.0) + v
 
     # Paper matchup matrix (bidirectional from canonical)
-    real_raw = get_real_matchup_winrates(format_name, min_matches=10)
+    # Pairs are read from REAL_MIN_MATCHES up, like the Prep Checklist and the Event
+    # Optimizer, so the three screens agree on what evidence exists. Under
+    # EV_MIN_MATCHES the pair is "thin": shown with its count and raw rate, but counted
+    # as 50% in the total -- raw rates from 5-9 matches moved the headline of the
+    # owner's saved decks by up to 6 points (2-7 against a 13.5% deck), 2026-12-30.
+    from analysis.tournament import REAL_MIN_MATCHES
+    real_raw = get_real_matchup_winrates(format_name, min_matches=REAL_MIN_MATCHES)
     real_for_us: dict = {}
     real_n_for_us: dict = {}
+    thin_for_us: dict = {}      # opp -> (raw win rate, matches)
     for a, opps in real_raw.items():
         na = key(a)
         for b, stats in opps.items():
             nb = key(b)
             if na == deck_archetype:
-                real_for_us[nb] = stats["win_rate"]
-                real_n_for_us[nb] = stats["total"]
+                other, wr_ = nb, stats["win_rate"]
             elif nb == deck_archetype:
-                real_for_us[na] = 1.0 - stats["win_rate"]
-                real_n_for_us[na] = stats["total"]
+                other, wr_ = na, 1.0 - stats["win_rate"]
+            else:
+                continue
+            if stats["total"] >= EV_MIN_MATCHES:
+                real_for_us[other] = wr_
+                real_n_for_us[other] = stats["total"]
+            else:
+                thin_for_us[other] = (wr_, stats["total"])
 
     # Untapped Bo3 matrix
     untapped = get_untapped_matchup_matrix(format_name)
@@ -158,6 +173,8 @@ def compute_deck_ev(
             pre, n, source = real_for_us[opp], real_n_for_us[opp], "paper"
         elif opp in untapped_for_us:
             pre, n, source = untapped_for_us[opp], untapped_n_for_us[opp], "untapped"
+        elif opp in thin_for_us:
+            pre, n, source = 0.50, thin_for_us[opp][1], "thin"
         else:
             pre, n, source = 0.50, 0, "guess"
 
@@ -182,7 +199,7 @@ def compute_deck_ev(
         total_share += share
         if n < 20 and source != "mirror":
             low_conf_share += share
-        if source == "guess":
+        if source in ("guess", "thin"):     # both are the 50% baseline in the total
             guess_share += share
         elif source != "mirror":
             observed_share += share
@@ -195,6 +212,7 @@ def compute_deck_ev(
             "difficulty":    diff,
             "source":        source,
             "sample_n":      n,
+            "thin_wr":       thin_for_us[opp][0] if source == "thin" else None,
             "contribution":  contrib,
             "math":          math_path,
             "p1":            p1,
