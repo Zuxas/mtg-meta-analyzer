@@ -568,6 +568,8 @@ re-read the live rows of BOTH the checklist and the optimizer for a Standard and
   bring in; without it there is no games-2-3 number, column or FLIP warning. EV vs Field's
   "Post-board WR" is a different thing: the pre-board rate moved 5 points by the owner's own
   Easy / Hard label on the plan (the tooltips say so).
+- **A selected row keeps its colours**: decision tables get `keep_colors(table)` (gui/widgets/table_helpers.py,
+  `KeepColorDelegate`); the theme's `selection-color` would otherwise repaint a red GAP or a dimmed number.
 - **A column that cannot vary is hidden**: optimizer "With SB (est.)", Dashboard Rating under
   `RATED_ROWS_MIN` (3) rated decks, My Deck vs Field "Placings sample". The optimizer table
   has a Plan column (yes / draft / no / dash without a matching saved deck).

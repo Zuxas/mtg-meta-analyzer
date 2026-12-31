@@ -911,7 +911,8 @@ class SearchTab(QWidget):
         v.addLayout(dl_row)
 
         # Matchup table
-        self._vsf_table = QTableWidget(0, 9)
+        from gui.widgets.table_helpers import keep_colors
+        self._vsf_table = keep_colors(QTableWidget(0, 9))
         self._vsf_table.setHorizontalHeaderLabels(
             ["Opponent Archetype", "Placed Higher", "Verdict", "Placings sample", "Shared Events",
              "Match WR", "Matches", "In field", "Since ban"]

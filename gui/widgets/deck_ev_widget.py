@@ -121,7 +121,8 @@ class DeckEvWidget(QWidget):
             "(sorted by contribution to total EV)</span>"
         )
         root.addWidget(breakdown_lbl)
-        self._tbl = QTableWidget(0, 9)
+        from gui.widgets.table_helpers import keep_colors
+        self._tbl = keep_colors(QTableWidget(0, 9))
         self._tbl.setHorizontalHeaderLabels([
             "Opponent", "Field %", "Pre-board WR", "Post-board WR",
             "Diff", "Source", "N", "Contrib", "Post-board need"
