@@ -55,3 +55,17 @@ def test_replay_zone_changes_say_what_moved():
     evs = [{"seq": 5, "game_num": 1}, {"seq": 9, "game_num": 2}]
     assert [t["label"] for t in jump_to_targets(meta, evs)] == ["G1 T14 Concede (opp)", "G2 T11 Concede (opp)"]
     assert [t["label"] for t in jump_to_targets(meta)] == ["T14 Concede (opp)", "T11 Concede (opp)"]
+
+
+def test_match_history_shows_all_when_a_deck_has_no_ranked_matches(monkeypatch):
+    from PyQt6.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
+    import db.match_log as DM
+    from gui.widgets.deck_match_history import DeckMatchHistory
+    rows = [{"id": 1, "event_name": "RCQ at the store", "result": "win", "opp_deck": "X", "event_date": "2026-12-01"}]
+    monkeypatch.setattr(DM, "get_matches", lambda **k: rows)
+    monkeypatch.setattr(DeckMatchHistory, "_render_mulligans", lambda self, *a: None)   # reads the database
+    w = DeckMatchHistory()
+    assert w._filter.currentData() == "ranked"
+    w.set_deck(5)
+    assert w._filter.currentData() == "all" and "No matches" not in w._summary.text()

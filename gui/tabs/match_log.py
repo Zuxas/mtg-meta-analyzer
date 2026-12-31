@@ -445,6 +445,12 @@ class MatchLogTab(QWidget):
         self._status_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         btn_row.addWidget(self._status_lbl)
         btn_row.addStretch()
+        for i in range(btn_row.count()):          # visual pass 2026-12-31: 24 / 26 / 30 px mixed
+            b = btn_row.itemAt(i).widget()
+            if isinstance(b, QPushButton):
+                b.setFixedHeight(28)
+                if not b.styleSheet():
+                    b.setStyleSheet(theme.btn_secondary())
         lv.addLayout(btn_row)
 
         splitter.addWidget(left)
@@ -459,7 +465,7 @@ class MatchLogTab(QWidget):
         right = QSplitter(Qt.Orientation.Vertical)
         right.addWidget(self._spread)
         right.addWidget(self._timeline)
-        right.setSizes([520, 300])
+        right.setSizes([640, 180])     # the spread list was cut mid-row above an idle panel
         right.setCollapsible(0, True)
         right.setCollapsible(1, True)
         splitter.addWidget(right)

@@ -1368,7 +1368,9 @@ class HeatmapTab(QWidget):
         # are fully owned by _MatchupTableWidget.apply_layout(), called
         # above and again on every resizeEvent -- no separate fixed-width
         # pass needed here.
-        tbl.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        tbl.verticalHeader().setMinimumSectionSize(26)
+        tbl.verticalHeader().setMaximumSectionSize(44)
+        tbl.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
         # Clear existing grid content
         while self._grid_layout.count():
