@@ -222,7 +222,7 @@ def _process_event(ev, format_name, event_type=None):
     left behind by a DNS blip, and `existing_ids` would have skipped them on
     every future run.
     """
-    event_type = event_type or classify_event_type(ev["name"])
+    event_type = event_type or classify_event_type(ev["name"], source="mtgtop8")
     event_db_id = upsert_event(
         source="mtgtop8",
         source_id=ev["source_id"],
