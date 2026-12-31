@@ -11,6 +11,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- Breaker Math is readable now: bigger text in the app's normal font instead of tiny typewriter text.
 - Scout shows eight repeat pilots instead of five; in Guides the Save Bookmark button sits right under the form.
 - Matchup Data: long deck names in the column headers show in full on two lines instead of being cut in the middle. Match Log: the table is wider so the last columns are on screen.
 - Event Optimizer: Analyze Field and the other buttons stay on screen instead of scrolling away, and the empty grade dash is gone when there is no grade.

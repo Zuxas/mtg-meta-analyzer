@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 7: Breaker Math readable.** The result pane was 10-11 px Consolas, the smallest text in the app; now the app font at 13 px (notes 12 px). Search (Card Browser, Deck Search, Head-to-Head) pictured: already follows the pattern, no change.
+
 2026-12-31 -- **Visual pass 6: Scout, Guides.** Both screens already followed the pattern. Scout: the repeat-pilots table shows eight rows (was five). Guides: Save Bookmark sits under the form it saves instead of at the bottom of the pane. Charts: Generate Chart and Save PNG sit under the controls, same reason. Search not pictured this round.
 
 2026-12-31 -- **Header tests follow the two-line headers.** PR #294 was merged with two failures in `tests/test_heatmap_header_elide.py`: both read a header as one line. They now compare the name with the line break put back and measure the widest line.
