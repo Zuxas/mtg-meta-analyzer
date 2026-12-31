@@ -1057,7 +1057,8 @@ def builds_html(opp: str, lists, window: str, radius: float = 5, paper_first: bo
 
     def deck_table(c):
         main = sorted(((n, card) for card, n in c["main"].items()), key=lambda t: (-t[0], t[1]))
-        place = f"#{c['placement']} " if c.get("placement") else ""
+        from analysis.finishes import finish_text
+        place = (finish_text(c.get("placement"), c.get("event")) + " ").lstrip()
         return (f"<p style='color:{dim}'>{c.get('player') or 'unknown'}, {place}at "
                 f"{c.get('event') or 'an event'} ({c.get('event_date') or 'undated'})</p>"
                 f"<table cellspacing='0' cellpadding='0'><tr>"
@@ -1181,7 +1182,8 @@ def _opp_list_html(fmt: str, opp: str, has_plan=False) -> str:
     if not d:
         return f"<p style='color:{dim}'>No decklist for {opp} in the database.</p>"
     rows = lambda cards: "<br>".join(f"{q} {n}" for q, n in cards)
-    place = f"#{d['placement']} " if d.get("placement") else ""
+    from analysis.finishes import finish_text
+    place = (finish_text(d.get("placement"), d.get("event")) + " ").lstrip()
     return (f"<hr><h4 style='color:{theme.ACCENT}'>What {opp} is playing</h4>"
             f"<p style='color:{dim}'>{d.get('player') or 'unknown'}, {place}at "
             f"{d.get('event') or 'an event'} ({d.get('event_date') or 'undated'})</p>"

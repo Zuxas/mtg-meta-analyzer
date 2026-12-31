@@ -735,7 +735,7 @@ def btn_primary(text: str = "") -> str:
     """Return a QPushButton stylesheet string for primary action buttons."""
     return (
         f"QPushButton {{ background: {ACCENT}; color: {BTN_FG}; border: none; "
-        f"padding: 7px 20px; border-radius: 6px; font-weight: 600; "
+        f"padding: 5px 20px; border-radius: 6px; font-weight: 600; "
         f"font-size: 12px; }}"
         f"QPushButton:hover {{ background: {ACCENT_LT}; }}"
         f"QPushButton:pressed {{ background: {ACCENT_DK}; }}"
@@ -747,7 +747,7 @@ def btn_secondary(text: str = "") -> str:  # noqa: ARG001
     """Return a QPushButton stylesheet for secondary / outline buttons."""
     return (
         f"QPushButton {{ background: rgba(94, 181, 207, 0.08); color: {ACCENT2}; "
-        f"border: 1px solid {BORDER}; padding: 6px 16px; border-radius: 6px; "
+        f"border: 1px solid {BORDER}; padding: 4px 16px; border-radius: 6px; "
         f"font-weight: 500; }}"
         f"QPushButton:hover {{ border-color: {ACCENT}; color: {ACCENT}; "
         f"background: rgba(94, 181, 207, 0.12); }}"
@@ -759,7 +759,7 @@ def btn_secondary(text: str = "") -> str:  # noqa: ARG001
 def btn_success() -> str:
     return (
         f"QPushButton {{ background: rgba(52, 208, 88, 0.12); color: {OK}; "
-        f"border: 1px solid rgba(52, 208, 88, 0.3); padding: 6px 16px; "
+        f"border: 1px solid rgba(52, 208, 88, 0.3); padding: 4px 16px; "
         f"border-radius: 6px; font-weight: 600; }}"
         f"QPushButton:hover {{ background: rgba(52, 208, 88, 0.2); "
         f"border-color: rgba(52, 208, 88, 0.5); }}"

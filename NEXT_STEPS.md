@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## Screens viewed as pictures (12/31)
+
+Done: Dashboard, Event Hub, Event Optimizer, Match Log, My Decks > Sideboard Plans, Prep Checklist, Scout, Breaker Math, Gauntlet, Hypotheses, Simulate. Left: the rest of My Decks, Ladder, Guides, Settings, Puzzles, Charts, Matchup Data, Predictions, Calibration, Search, Analyze.
+
 ## TODAY IN PLAIN WORDS (12/29) -- usability passes 1-19
 
 What a player now sees, screen by screen:

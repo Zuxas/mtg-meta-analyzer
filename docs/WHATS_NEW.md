@@ -4,6 +4,12 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 ## 2026-12-31
 
+**Easier to read**
+- Dashboard: deck names in the Win Rate table show in full. In a normal-sized window they were cut to three dots.
+- MTGO League decks now say "5-0". They were shown as "1st" or "#7", but a League has no placings. Scout counts League 5-0s apart from top cuts.
+- Breaker Math: the "Top cut" box now changes the whole answer; before, only the line beside it changed. Wrong advice about draws and tiebreakers is gone.
+- Simulate says in plain words what each button does.
+
 **Your deck against the whole field in Forge**
 - Meta > Simulate has a new "Field in Forge" button (Pro mode). It plays your deck, or a list you paste, against each of the field's top decks with full Magic rules: 100 games each, about five minutes per opponent. "Top" sets how many.
 - Results fill in as they finish. Press the button again to stop; finished matchups are remembered, so next time it only plays what changed.

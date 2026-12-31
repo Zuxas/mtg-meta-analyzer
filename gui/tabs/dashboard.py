@@ -245,6 +245,7 @@ def _make_panel_table(headers: list) -> QTableWidget:
     tbl.setAlternatingRowColors(True)
     tbl.verticalHeader().setVisible(False)
     tbl.setShowGrid(False)
+    tbl.setWordWrap(False)      # one line a row: more decks on screen
     tbl.horizontalHeader().setHighlightSections(False)
     tbl.setFocusPolicy(Qt.FocusPolicy.NoFocus)
     tbl.setSortingEnabled(True)
@@ -266,8 +267,9 @@ def _set_cell(tbl, row, col, text, align=Qt.AlignmentFlag.AlignVCenter,
     return item
 
 
-def _placement_str(p: int) -> str:
-    return {1: "1st", 2: "2nd", 3: "3rd", 4: "4th"}.get(p, f"{p}th")
+def _placement_str(p: int, event: str = "") -> str:
+    from analysis.finishes import is_league, ordinal
+    return "5-0" if is_league(event) else ordinal(p)
 
 
 def _date_sort_key(raw: str) -> str:
@@ -742,6 +744,7 @@ class DashboardTab(QWidget):
         self._show_events_cb.setToolTip("Show set releases, B&R announcements, and rotation dates on charts")
         self._show_events_cb.stateChanged.connect(self._on_events_toggled)
         mode_row.addWidget(self._show_events_cb)
+        self._set_chart_mode(self._chart_mode)      # highlight the chart shown at start
 
         mode_row.addStretch()
         bl.addLayout(mode_row)
@@ -802,7 +805,7 @@ class DashboardTab(QWidget):
         all_btn  = QPushButton("All")
         none_btn = QPushButton("None")
         for btn in (all_btn, none_btn):
-            btn.setFixedHeight(20)
+            btn.setFixedHeight(26)
             btn.setStyleSheet(theme.btn_secondary())
         all_btn.clicked.connect(self._select_all_archetypes)
         none_btn.clicked.connect(self._deselect_all_archetypes)
@@ -837,8 +840,9 @@ class DashboardTab(QWidget):
         hh = tbl.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        hh.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        hh.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        # The deck name always shows in full; the player and the event give way.
+        hh.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        hh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         hh.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
         hh.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         tbl.itemDoubleClicked.connect(self._on_recent_dblclick)
@@ -855,9 +859,11 @@ class DashboardTab(QWidget):
         frame, tbl, hdr_lbl, hdr_row = self._panel_frame(title, cols)
         hh = tbl.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        hh.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for i in range(2, len(cols)):
+        # The deck name is sized to its text. As the Stretch column it got what the others
+        # left over, which in the Win Rate panel was three dots at 1700 px (2026-12-31).
+        for i in range(1, len(cols)):
             hh.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        hh.setStretchLastSection(True)
         tbl.itemDoubleClicked.connect(self._on_ranked_dblclick)
         tbl.itemClicked.connect(self._on_ranked_dblclick)
 
@@ -1978,11 +1984,13 @@ class DashboardTab(QWidget):
         tbl.setRowCount(0)      # refilling in place is slow
         tbl.setRowCount(len(recent))
         for ri, r in enumerate(recent):
-            pl  = r["placement"]
+            from analysis.finishes import is_league
+            league = is_league(r.get("event_name"))
+            pl = 5 if league else r["placement"]        # a League list has no placing: after the top 4
             clr = (QColor(theme.ACCENT) if pl == 1 else
                    QColor(theme.ACCENT2) if pl == 2 else
                    QColor(theme.TEXT))
-            pl_item = _SortItem(_placement_str(pl))
+            pl_item = _SortItem(_placement_str(pl, r.get("event_name") or ""))
             pl_item.setData(_SORT_ROLE, pl)
             pl_item.setForeground(clr)
             if pl == 1:
@@ -2025,7 +2033,7 @@ class DashboardTab(QWidget):
             # date_sort_key returns a "YYYYMMDD" STRING, so the suffix has to
             # stay string-sortable: 999-placement, zero-padded, means a DESC
             # sort puts the lowest placement first within a date.
-            _pl = r["placement"] if isinstance(r["placement"], int) else 999
+            _pl = pl if isinstance(pl, int) else 999
             _pl = min(max(_pl, 0), 999)
             date_item.setData(
                 _SORT_ROLE, f"{_date_sort_key(raw_date)}{999 - _pl:03d}")

@@ -803,13 +803,13 @@ class SimulateTab(QWidget):
         layout.setSpacing(theme.SPACE_MD)
 
         # Header
-        hdr = QLabel("Goldfish Simulator")
+        hdr = QLabel("Simulate")
         hdr.setStyleSheet(theme.h1_style())
         layout.addWidget(hdr)
 
         desc = QLabel(
-            "Runs mtg-sim goldfish simulations for a chosen archetype. "
-            "Results show kill-turn distribution, win-by-turn milestones, and mulligan rate."
+            "Run: your deck alone (how fast it wins) or against one deck, thousands of quick simplified games. "
+            "Field: the same against the top decks. The two Forge buttons play real games with full rules: slower, played by an AI."
         )
         desc.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 12px;")
         desc.setWordWrap(True)
@@ -881,7 +881,7 @@ class SimulateTab(QWidget):
         self._field_top.setToolTip(
             "Limit the field gauntlet to the top N same-format archetypes "
             "by current scraped meta share — closer to an expected RCQ "
-            "field than running vs every sim APL."
+            "field than running against every deck the simulator knows."
         )
         ctrl.addWidget(self._field_top)
 
@@ -938,8 +938,8 @@ class SimulateTab(QWidget):
 
         # Optional paste-your-own-deck textarea (overrides the archetype's shipped deck)
         paste_hdr = QLabel(
-            "Paste your decklist (optional — overrides the archetype's shipped deck, "
-            "but keeps the APL you picked above):"
+            "Paste your decklist (optional). It replaces the built-in list; the simulator still plays it "
+            "the way it plays the deck picked above:"
         )
         paste_hdr.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         paste_hdr.setWordWrap(True)
@@ -1100,7 +1100,7 @@ class SimulateTab(QWidget):
                 self._run_btn.setEnabled(True)
                 self._progress.setVisible(False)
                 self._status.setText(
-                    f"{a_label} has no goldfish APL — pick an opponent instead."
+                    f"{a_label} cannot be run alone yet: pick an opponent."
                 )
                 self._results.setPlainText(
                     f"{a_label} is a matchup-only archetype (no solo goldfish "
@@ -1489,7 +1489,7 @@ class SimulateTab(QWidget):
                     if self._archetype.currentIndex() != i:
                         self._archetype.setCurrentIndex(i)
                         self._status.setText(
-                            f"Auto-detected: {arch} -> {entry[0]} APL selected."
+                            f"Auto-detected: {arch} -> {entry[0]} selected."
                         )
                     return
             self._status.setText(
@@ -1532,7 +1532,7 @@ class SimulateTab(QWidget):
         self._paste.setPlainText(text)
         self._status.setText(
             f"Loaded '{deck.get('name', '(unnamed)')}' into the paste area. "
-            f"Pick an archetype whose APL matches this deck, then Run."
+            f"Pick the deck above that plays most like it, then Run."
         )
 
     @staticmethod
@@ -1565,7 +1565,7 @@ class SimulateTab(QWidget):
         if source_label:
             self._status.setText(
                 f"Loaded '{source_label}' into the paste area. "
-                f"Pick an archetype whose APL matches, then Run."
+                f"Pick the deck above that plays most like it, then Run."
             )
 
     def set_matchup(self, a_label: str, b_label: str,
@@ -1623,9 +1623,9 @@ class SimulateTab(QWidget):
         if not a_ok or not b_ok:
             missing = []
             if not a_ok:
-                missing.append(f"no sim APL for '{a_label}'")
+                missing.append(f"the simulator does not know '{a_label}'")
             if not b_ok:
-                missing.append(f"no sim APL for '{b_label}'")
+                missing.append(f"the simulator does not know '{b_label}'")
             self._status.setText(" / ".join(missing) + ". Pick the closest match manually.")
         return (a_ok, b_ok)
 

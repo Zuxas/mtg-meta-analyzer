@@ -23,6 +23,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont, QAction
 
 import gui.theme as theme
+from analysis.finishes import finish_text, is_league
 from analysis.scout import (
     get_priority_finishers, get_pilot_counts, get_pilot_history,
 )
@@ -125,7 +126,7 @@ class ScoutTab(QWidget):
 
         self._pilot_tbl = QTableWidget(0, 5)
         self._pilot_tbl.setHorizontalHeaderLabels([
-            "Pilot", "Top-cuts", "Best", "Archetypes", "Handle"
+            "Pilot", "Top cuts / 5-0s", "Best", "Archetypes", "Handle"
         ])
         self._pilot_tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._pilot_tbl.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -139,13 +140,13 @@ class ScoutTab(QWidget):
         self._pilot_tbl.setMaximumHeight(180)
         self._pilot_tbl.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._pilot_tbl.customContextMenuRequested.connect(self._on_pilot_menu)
-        rl.addWidget(QLabel("<b>Repeat offenders (most top-cuts in window)</b>"))
+        rl.addWidget(QLabel("<b>Repeat offenders (most top cuts and MTGO League 5-0s in the window)</b>"))
         rl.addWidget(self._pilot_tbl)
 
         rl.addWidget(QLabel("<b>All finishes</b>"))
         self._fin_tbl = QTableWidget(0, 7)
         self._fin_tbl.setHorizontalHeaderLabels([
-            "Pilot", "Archetype", "Top", "Event", "Date", "Source", "Handle"
+            "Pilot", "Archetype", "Finish", "Event", "Date", "Source", "Handle"
         ])
         self._fin_tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._fin_tbl.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -213,8 +214,10 @@ class ScoutTab(QWidget):
         self._pilot_tbl.setColumnHidden(4, not n_known)
         self._fin_tbl.setColumnHidden(6, not n_known)
 
+        n_league = sum(v["leagues"] for v in pilots)
         self._summary_lbl.setText(
-            f"<b>{n_finishes}</b> top-{self._top.value()} finishes "
+            f"<b>{n_finishes - n_league}</b> top-{self._top.value()} finishes "
+            + (f"and <b>{n_league}</b> MTGO League 5-0s " if n_league else "") +
             f"across <b>{n_pilots}</b> distinct pilots in last {days} days "
             f"<span style='color:{theme.TEXT_DIM};'>"
             f"({n_known} with known handles, {len(targets)} archetypes selected)"
@@ -226,13 +229,13 @@ class ScoutTab(QWidget):
         self._pilot_tbl.setRowCount(len(pilots))
         for ri, v in enumerate(pilots):
             self._pilot_tbl.setItem(ri, 0, QTableWidgetItem(v["player"]))
-            ct = QTableWidgetItem(str(v["count"]))
+            ct = QTableWidgetItem(f"{v['count']} / {v['leagues']}")
             ct.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            if v["count"] >= 3:
+            if v["count"] + v["leagues"] >= 3:
                 ct.setForeground(QColor(theme.OK))
                 f = QFont(); f.setBold(True); ct.setFont(f)
             self._pilot_tbl.setItem(ri, 1, ct)
-            best = QTableWidgetItem(f"#{v['best']}")
+            best = QTableWidgetItem(f"#{v['best']}" if v["best"] else "\u2014")
             best.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._pilot_tbl.setItem(ri, 2, best)
             self._pilot_tbl.setItem(ri, 3,
@@ -249,9 +252,9 @@ class ScoutTab(QWidget):
         for ri, r in enumerate(rows):
             self._fin_tbl.setItem(ri, 0, QTableWidgetItem(r["player"]))
             self._fin_tbl.setItem(ri, 1, QTableWidgetItem(r["archetype"]))
-            p_item = QTableWidgetItem(f"#{r['placement']}")
+            p_item = QTableWidgetItem(finish_text(r["placement"], r["event_name"]))
             p_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            if r["placement"] == 1:
+            if r["placement"] == 1 and not is_league(r["event_name"]):
                 p_item.setForeground(QColor(theme.OK))
                 f = QFont(); f.setBold(True); p_item.setFont(f)
             self._fin_tbl.setItem(ri, 2, p_item)
