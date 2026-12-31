@@ -145,7 +145,7 @@ def _deck_search_sql(fmt, query, max_placement, date_from, date_to, player_q,
                 f"AND dc.is_sideboard = 0 "
                 f"AND lower(c.name) IN ({any_ph}))")
         params.extend(any_card_names)
-    sql += " ORDER BY sort_date DESC, d.placement ASC LIMIT 500"
+    sql += f" ORDER BY sort_date DESC, d.placement ASC LIMIT {DECK_SEARCH_LIMIT}"
     return sql, params
 
 _PLACEMENT_FILTERS = {
@@ -172,6 +172,16 @@ def current_field_rows(matchups, only_current: bool) -> list:
     """The My Deck vs Field rows to show: all of them, or only opponents with a
     share of the current field (a deck a ban removed has none)."""
     return [m for m in matchups if not only_current or m.get("field_share")]
+
+DECK_SEARCH_LIMIT = 500
+
+
+def deck_count_text(n: int, limit: int = DECK_SEARCH_LIMIT) -> str:
+    """Result count for Deck Search; says so when the list was cut at the limit."""
+    if n >= limit:
+        return f"Newest {limit} results shown: there are more. Narrow the search to reach older lists."
+    return f"{n} result{'s' if n != 1 else ''}"
+
 
 class _DeckDetailDialog(QDialog):
     def __init__(self, deck_id: int, archetype: str, player: str,
@@ -642,7 +652,7 @@ class SearchTab(QWidget):
                 _set_empty(self._deck_empty, "No decks found",
                            "Try a broader archetype, wider dates, or fewer card filters.")
                 self._deck_stack.setCurrentIndex(1)
-            self._deck_status.setText(f"{len(rows)} result{'s' if len(rows) != 1 else ''}")
+            self._deck_status.setText(deck_count_text(len(rows)))
 
         w = DataLoadWorker(_do)
         w.result.connect(_show)

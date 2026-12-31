@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 131 (shipped):** Deck Search limit note. Finding: Card Browser legality (bulk cache) is fresh, Deck Analyzer / blunder legality (`card_data`) is stale -- two answers for one card until the refresh. Next: Resources > Guides / Set Analysis and Puzzles.
+
 **Pass 130 (shipped):** Meta Shift list counts + 'few lists'. Model findings left: 'rising' fires at a 0.5-point share move regardless of sample (Jund Sacrifice 'rising' while its list count fell 79 -> 70, because the period totals differ); WR Now is the placement-based estimate, not match results. Next: Search > Card Browser / Deck Search audit.
 
 **Pass 129 (shipped):** Calibration '!' flag, Match Log filter formats, borrowed-pilot check. Next: Dashboard 'Best Deck' and 'Meta Shift' buttons -- what they claim versus the sample behind it.
