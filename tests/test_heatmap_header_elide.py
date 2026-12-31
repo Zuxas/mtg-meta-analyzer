@@ -149,7 +149,7 @@ def test_legend_still_shows_all_entries_after_wrap(app):
         "45–54% (Even)", "40–44% (Unfav)", "≤39% (Bad)",
     ):
         assert expected in texts, f"missing legend entry: {expected!r}"
-    assert any("real match data" in t for t in texts)
+    assert any("real matches" in t for t in texts)
 
 
 # ---------------------------------------------------------------------------

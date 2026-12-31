@@ -61,8 +61,9 @@ class StatCard(QFrame):
                  parent: QWidget | None = None):
         super().__init__(parent)
         _set_kit(self, "card")
+        # Minimum, not Fixed: in a KpiStrip a card without a hint grows to its neighbours' height
         self.setSizePolicy(QSizePolicy.Policy.Expanding,
-                           QSizePolicy.Policy.Fixed)
+                           QSizePolicy.Policy.Minimum)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(theme.SPACE_MD + 2, theme.SPACE_MD,
                                theme.SPACE_MD + 2, theme.SPACE_MD)
@@ -103,6 +104,7 @@ class KpiStrip(QWidget):
     def __init__(self, items: list[tuple[str, str]],
                  parent: QWidget | None = None):
         super().__init__(parent)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(theme.SPACE_SM + 2)

@@ -134,7 +134,7 @@ class DeckEvWidget(QWidget):
         self._tbl = keep_colors(QTableWidget(0, 9))
         self._tbl.setHorizontalHeaderLabels([
             "Opponent", "Field %", "Pre-board WR", "Post-board WR",
-            "Diff", "Source", "N", "Contrib", "Post-board need"
+            "Your label", "Source", "Matches", "Adds to total", "Post-board need"
         ])
         self._tbl.horizontalHeaderItem(3).setToolTip(
             "The pre-board win rate moved by YOUR difficulty label on the saved sideboard plan:\n"
@@ -292,6 +292,7 @@ class DeckEvWidget(QWidget):
         # Full table
         rows = r["rows"]
         self._tbl.setRowCount(len(rows))
+        moved = False
         for ri, row in enumerate(rows):
             name = QTableWidgetItem(row["opponent"])
             self._tbl.setItem(ri, 0, name)
@@ -323,6 +324,7 @@ class DeckEvWidget(QWidget):
             post.setForeground(QColor(theme.TEXT) if getattr(self, "_stale", False)      # history: no red / green
                               else theme.edge_fg(row['post_board_wr'], row.get("sample_n") or 0))
             self._tbl.setItem(ri, 3, post)
+            moved = moved or bool(shift)
 
             diff_item = QTableWidgetItem(row.get("difficulty") or "—")
             diff_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -366,3 +368,4 @@ class DeckEvWidget(QWidget):
                 req_item.setForeground(QColor(theme.TEXT_DIM))
             req_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._tbl.setItem(ri, 8, req_item)
+        self._tbl.setColumnHidden(3, not moved)     # no label moves a number: it repeated Pre-board

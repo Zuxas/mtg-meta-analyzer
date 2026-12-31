@@ -457,7 +457,7 @@ class SearchTab(QWidget):
         row1.addWidget(QLabel("Placement:"))
         self._deck_placement = QComboBox()
         self._deck_placement.addItems(list(_PLACEMENT_FILTERS.keys()))
-        self._deck_placement.setFixedWidth(110)
+        self._deck_placement.setFixedWidth(140)
         row1.addWidget(self._deck_placement)
 
         v.addLayout(row1)
@@ -469,13 +469,13 @@ class SearchTab(QWidget):
         row2.addWidget(QLabel("From:"))
         self._deck_from = QLineEdit()
         self._deck_from.setPlaceholderText("YYYY-MM-DD")
-        self._deck_from.setFixedWidth(100)
+        self._deck_from.setFixedWidth(116)
         row2.addWidget(self._deck_from)
 
         row2.addWidget(QLabel("To:"))
         self._deck_to = QLineEdit()
         self._deck_to.setPlaceholderText("YYYY-MM-DD")
-        self._deck_to.setFixedWidth(100)
+        self._deck_to.setFixedWidth(116)
         row2.addWidget(self._deck_to)
 
         row2.addWidget(QLabel("Player:"))
@@ -902,8 +902,11 @@ class SearchTab(QWidget):
 
         self._vsf_status = QLabel("")
         self._vsf_status.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
-        row.addWidget(self._vsf_status)
         v.addLayout(row)
+        # On its own wrapping line: beside the buttons one long sentence made the whole
+        # app at least 2031 px wide.
+        self._vsf_status.setWordWrap(True)
+        v.addWidget(self._vsf_status)
 
         # Paste decklist for auto-detect
         hint = QLabel(

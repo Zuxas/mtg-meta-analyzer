@@ -230,7 +230,7 @@ class LadderMetaTab(QWidget):
         dl_header = QLabel(
             "<b>Decklist</b>  "
             "<span style='color:%s;font-size:10px;'>"
-            "(click a leaderboard row above; ↻ Fetch decklists to populate)"
+            "(click a leaderboard row above; ↻ Pull current top 30 fetches them)"
             "</span>" % theme.TEXT_DIM
         )
         dl_header.setStyleSheet("font-size: 11px;")

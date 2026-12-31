@@ -480,6 +480,16 @@ def _build_stylesheet(heading: str) -> str:
         border-radius: 4px;
         background: {INPUT};
     }}
+    QRadioButton::indicator {{
+        width: 12px; height: 12px;
+        border: 2px solid {TEXT_DIM};
+        border-radius: 8px;
+        background: {INPUT};
+    }}
+    QRadioButton::indicator:checked {{
+        background: {ACCENT};
+        border-color: {ACCENT};
+    }}
     QCheckBox::indicator:hover {{
         border-color: {ACCENT};
     }}

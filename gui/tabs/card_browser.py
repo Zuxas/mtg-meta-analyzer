@@ -620,7 +620,7 @@ class CardBrowserTab(QWidget):
         filt_row.addWidget(QLabel("CMC:"))
         self._cmc_op = QComboBox()
         self._cmc_op.addItems(["any", "=", "<=", ">=", "<", ">"])
-        self._cmc_op.setFixedWidth(55)
+        self._cmc_op.setFixedWidth(76)
         filt_row.addWidget(self._cmc_op)
         self._cmc_val = QSpinBox()
         self._cmc_val.setRange(0, 20)
