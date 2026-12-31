@@ -4,6 +4,11 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 ## 2026-12-31
 
+**Your deck against the whole field in Forge**
+- Meta > Simulate has a new "Field in Forge" button (Pro mode). It plays your deck, or a list you paste, against each of the field's top decks with full Magic rules: 100 games each, about five minutes per opponent. "Top" sets how many.
+- Results fill in as they finish. Press the button again to stop; finished matchups are remembered, so next time it only plays what changed.
+- Recorded results are shown beside Forge's, and there is no overall score, because Forge's AI does not play like a person.
+
 **Matchup win rates rest on far more matches**
 - Decks in tournament results are now recognised by their cards instead of the name the player typed, and results from the public MTG_decklistcache collection were added (thanks to its maintainers). In Standard, matchups with at least 20 matches since the ban went from 62 to 116; Dimir Aggro, for one, had almost none before.
 - Your deck's expected win rates may shift by a point or two because of it. The added results end on November 29, so there is nothing new for Modern after the ban.

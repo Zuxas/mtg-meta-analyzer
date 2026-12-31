@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
     QComboBox, QSpinBox, QCheckBox, QTextEdit, QPlainTextEdit,
     QProgressBar, QSplitter,
 )
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 import gui.theme as theme
@@ -641,26 +641,87 @@ def mismodel_line(label: str, record=None) -> str:
             "Trust the direction, not the number.")
 
 
+def _forge_deck(conn, label: str, pasted: str = "") -> tuple:
+    """(main deck, where it comes from): the pasted list, else the archetype's newest one."""
+    from analysis.forge_runner import newest_list
+    if pasted.strip():
+        from gui.tabs.deck_analyzer import parse_arena_decklist
+        main, _side = parse_arena_decklist(pasted)
+        if not main:
+            raise RuntimeError("Could not read the pasted deck: use the Arena export format.")
+        return main, "your pasted list"
+    found = newest_list(conn, _strip_format_suffix(label), _format_of(label))
+    if not found:
+        raise RuntimeError(f"No tournament list of {label} on file, so Forge has no deck to play.")
+    return found["main"], f"{found['event']}, {found['date']}"
+
+
+def _run_forge_field(a_label: str, games: int, top: int, deck_text: str = "", stop=None, on_update=None) -> dict:
+    """One deck against the newest list of each of the field's top decks."""
+    import time
+    from analysis.forge_field import field_decks, play_field
+    from analysis.forge_runner import find_forge, newest_list
+    from db.database import get_connection
+    fmt = _format_of(a_label)
+    field, words = field_decks(fmt, _strip_format_suffix(a_label), top)
+    if not field:
+        raise RuntimeError(f"No recent {fmt} field on file to play against.")
+    with get_connection() as conn:
+        main, source = _forge_deck(conn, a_label, deck_text)
+        opponents = []
+        for name, share in field:
+            found = newest_list(conn, name, fmt) or {}
+            real = _lookup_real_matchup(a_label, f"{name} ({fmt.capitalize()})")
+            opponents.append({"name": name, "share": share, "main": found.get("main"),
+                              "list": f"{found['event']}, {found['date']}" if found else "",
+                              "real_a_wr": real["real_a_wr"], "real_n": real["sample_size"]})
+    out = {"mode": "forge_field", "a_label": a_label, "a_source": source, "field": words, "n_games": games}
+    t0 = time.perf_counter()
+    show = (lambda rows: on_update({**out, "rows": [dict(r) for r in rows], "running": True})) if on_update else (lambda rows: None)
+    out["rows"] = play_field(main, opponents, games, stop, find_forge(), on_row=show)
+    out["elapsed_sec"] = time.perf_counter() - t0
+    return out
+
+
+def format_forge_field(d: dict) -> str:
+    played = [r for r in d["rows"] if r["result"]]
+    lines = [f"== {d['a_label']} against the field in Forge (full rules, AI players) ==", "",
+             f"  Your deck: {d['a_source']}", f"  Field: {d['field']}. Each deck plays its newest tournament list.",
+             f"  {len(played)} of {len(d['rows'])} opponents played, {d['n_games']} games each"
+             + (" ... still playing" if d.get("running") else ""), "",
+             f"  {'Opponent':<26}{'Field':>6}   {'Forge':<17}{'Won':<10}{'Recorded matches':<20}", "  " + "-" * 82]
+    for r in d["rows"]:
+        g = r["result"]
+        real = f"{r['real_a_wr'] * 100:.0f}% (n={r['real_n']})" if r.get("real_a_wr") is not None else "too few"
+        if g and g["a_win_pct"] is not None:
+            m = margin_pts(g["a_win_pct"], g["a_wins"] + g["b_wins"])
+            forge, won = f"{g['a_win_pct']:.0f}% +-{m:.0f}", f"{g['a_wins']}-{g['b_wins']}"
+        else:
+            forge, won = ("no list on file" if not r["main"] else "failed" if r.get("error") else "not played"), ""
+        lines.append(f"  {r['name'][:25]:<26}{r['share'] * 100:>5.1f}%   {forge:<17}{won:<10}{real:<20}"
+                     + ("earlier run" if r.get("cached") else "").rstrip())
+    dead = [(d["a_label"], next((r["result"]["dead_a"] for r in played if r["result"].get("dead_a")), None))]
+    dead += [(r["name"], r["result"].get("dead_b")) for r in played]
+    if any(cards for _n, cards in dead):
+        lines += ["", "  Cards Forge's AI cannot use (that deck is weaker here than in real play):"]
+        lines += [f"    {n}: " + ", ".join(f"{q} {c}" for c, q in cards.items()) for n, cards in dead if cards]
+    gone = sorted({c for r in played for c in r["result"].get("unsupported") or ()})
+    if gone:
+        lines += ["", "  !! Forge does not know these cards and played without them: " + ", ".join(gone)]
+    lines += [f"  !! {r['name']}: {r['error'][:120]}" for r in d["rows"] if r.get("error")]
+    lines += ["", "No total on purpose. The rules are right, the players are Forge's AI: on the Modern matchups checked",
+              "it missed recorded results by about 19 points on average. Where Forge and the recorded matches",
+              "disagree, trust the recorded matches; use this to pick games worth playing yourself."]
+    return "\n".join(lines)
+
+
 def _run_forge(a_label: str, b_label: str, n_games: int, deck_text: str = "", stop=None) -> dict:
     """Forge games between the newest tournament lists (or a pasted list for A)."""
     import time
-    from analysis.forge_runner import newest_list, run_matchup
+    from analysis.forge_runner import run_matchup
     from db.database import get_connection
-    fmt = _format_of(a_label)
-    decks, sources = [], []
     with get_connection() as conn:
-        for label, pasted in ((a_label, deck_text), (b_label, "")):
-            if pasted.strip():
-                from gui.tabs.deck_analyzer import parse_arena_decklist
-                main, _side = parse_arena_decklist(pasted)
-                if not main:
-                    raise RuntimeError("Could not read the pasted deck: use the Arena export format.")
-                decks.append(main); sources.append("your pasted list")
-                continue
-            found = newest_list(conn, _strip_format_suffix(label), fmt)
-            if not found:
-                raise RuntimeError(f"No tournament list of {label} on file, so Forge has no deck to play.")
-            decks.append(found["main"]); sources.append(f"{found['event']}, {found['date']}")
+        decks, sources = zip(_forge_deck(conn, a_label, deck_text), _forge_deck(conn, b_label))
     t0 = time.perf_counter()
     r = run_matchup(decks[0], decks[1], games=n_games, stop=stop)
     r.update(mode="forge", a_label=a_label, b_label=b_label, a_source=sources[0], b_source=sources[1],
@@ -710,6 +771,8 @@ class SimulateTab(QWidget):
     Wraps mtg-sim's engine.runner.run_simulation in a worker thread and
     renders the aggregated SimulationResults in a monospaced pane.
     """
+
+    _forge_update = pyqtSignal(dict)        # progress of a field run, from its worker thread
 
     def __init__(self):
         super().__init__()
@@ -840,6 +903,15 @@ class SimulateTab(QWidget):
         self._forge_btn.clicked.connect(self._on_run_forge)
         self._forge_stop = None
         ctrl.addWidget(self._forge_btn)
+
+        self._forge_field_btn = QPushButton(btn_icon("field"), "Field in Forge")
+        self._forge_field_btn.setToolTip(
+            "Play this deck in Forge against each of the field's top decks ('Top' sets how many),\n"
+            "100 games each, about five minutes per opponent. Results appear as they finish and are\n"
+            "kept: a second run plays only what changed. Press again to stop.")
+        self._forge_field_btn.clicked.connect(self._on_run_forge_field)
+        self._forge_update.connect(self._on_forge_update)
+        ctrl.addWidget(self._forge_field_btn)
 
         layout.addLayout(ctrl)
 
@@ -1062,16 +1134,51 @@ class SimulateTab(QWidget):
         w.start()
         self._workers.append(w)
 
-    def _on_run_forge(self):
-        import threading
+    def _forge_ready(self) -> bool:
+        """False when this press stopped a run, or there is no Forge."""
         if self._forge_stop is not None:            # running: this press stops it
             self._forge_stop.set()
             self._status.setText("Stopping Forge ...")
-            return
+            return False
         from analysis.forge_runner import find_forge
         if find_forge() is None:
             self._results.setPlainText("Forge is not installed (or config.ini does not say where it is).\n\n"
                                        "Add to config.ini:\n[forge]\nhome = <the Forge folder>\njava = <path to java.exe, 17 or newer>")
+            return False
+        return True
+
+    def _start_forge(self, button, fn, **kwargs):
+        import threading
+        self._forge_stop = threading.Event()
+        for b in (self._run_btn, self._field_btn, self._forge_btn, self._forge_field_btn):
+            b.setEnabled(b is button)
+        button.setText("Stop Forge")
+        self._progress.setVisible(True)
+        self._results.clear()
+        w = DataLoadWorker(fn, kwargs=dict(kwargs, deck_text=self._paste.toPlainText(), stop=self._forge_stop))
+        w.result.connect(self._on_result)
+        w.error.connect(self._on_error)
+        w.finished.connect(self._on_finished)
+        w.finished.connect(w.deleteLater)
+        w.start()
+        self._workers.append(w)
+
+    def _on_run_forge_field(self):
+        if not self._forge_ready():
+            return
+        a = self._active[self._archetype.currentIndex()]
+        top = self._field_top_values[self._field_top.currentIndex()][1] or 12
+        self._start_forge(self._forge_field_btn, _run_forge_field, a_label=a[0], games=100, top=top,
+                          on_update=self._forge_update.emit)
+        self._status.setText(f"Forge is playing {a[0]} against the top {top} of the field, 100 games each "
+                             f"(about {top * 5} min; stop any time, finished matchups are kept) ...")
+
+    def _on_forge_update(self, data: dict):
+        if self._forge_stop is not None:            # a late update must not cover the final text
+            self._results.setPlainText(format_forge_field(data))
+
+    def _on_run_forge(self):
+        if not self._forge_ready():
             return
         o_idx = self._opponent.currentIndex()
         if o_idx <= 0:
@@ -1079,21 +1186,8 @@ class SimulateTab(QWidget):
             return
         a, b = self._active[self._archetype.currentIndex()], self._active[o_idx - 1]
         n = min(self._n_games.value(), 300)          # up to about 15 minutes
-        self._forge_stop = threading.Event()
-        self._run_btn.setEnabled(False)
-        self._field_btn.setEnabled(False)
-        self._forge_btn.setText("Stop Forge")
-        self._progress.setVisible(True)
-        self._results.clear()
+        self._start_forge(self._forge_btn, _run_forge, a_label=a[0], b_label=b[0], n_games=n)
         self._status.setText(f"Forge is playing {n:,} games of {a[0]} vs {b[0]} (about {max(1, round(n / 100 * 4))} min) ...")
-        w = DataLoadWorker(_run_forge, kwargs=dict(a_label=a[0], b_label=b[0], n_games=n,
-                                                   deck_text=self._paste.toPlainText(), stop=self._forge_stop))
-        w.result.connect(self._on_result)
-        w.error.connect(self._on_error)
-        w.finished.connect(self._on_finished)
-        w.finished.connect(w.deleteLater)
-        w.start()
-        self._workers.append(w)
 
     def _on_run_field(self):
         ok, msg = _check_mtg_sim_available()
@@ -1147,6 +1241,11 @@ class SimulateTab(QWidget):
             text = format_forge(data)
             hist_label = (f"Forge: {data['a_label']} vs {data['b_label']}  "
                           f"{data['a_win_pct']}%  (n={data['games']})")
+        elif mode == "forge_field":
+            done = sum(1 for r in data["rows"] if r["result"])
+            self._status.setText(f"Forge: {done} of {len(data['rows'])} opponents played ({elapsed / 60:.0f} min)")
+            text = format_forge_field(data)
+            hist_label = f"Forge: {data['a_label']} vs field  ({done} opponents)"
         elif mode == "field_gauntlet":
             self._status.setText(
                 f"Field gauntlet complete: {data['total_matches']:,} games in "
@@ -1350,6 +1449,9 @@ class SimulateTab(QWidget):
         self._progress.setVisible(False)
         self._forge_stop = None
         self._forge_btn.setText("Play in Forge")
+        self._forge_field_btn.setText("Field in Forge")
+        self._forge_btn.setEnabled(True)
+        self._forge_field_btn.setEnabled(True)
 
     def _auto_detect_archetype(self):
         """Parse the paste text, ask KNN for the best matching archetype,
