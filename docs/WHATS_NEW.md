@@ -13,6 +13,9 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Event Optimizer has an **Open in Prep Checklist** button, and the checklist has **Open in Event Optimizer**. Both carry the deck across.
 - The Prep Checklist works for a deck you have not saved: type the archetype, pick the format, press Open. It remembers the last one you typed.
 
+**Search**
+- Deck Search tells you when it is showing only the newest 500 lists, instead of saying "500 results" as if that were all of them.
+
 **Dashboard**
 - Meta Shift now shows how many decklists are behind each share ("4.7% (34)"), and marks a deck as "few lists" when New, Gone or Rising rests on fewer than 10 lists.
 
