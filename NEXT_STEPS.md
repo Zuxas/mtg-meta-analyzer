@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 121 (shipped):** prep package prints a current list of the archetype when no saved deck matches; note under the optimizer table for the dash Plan column. Not built: a button 'save this list to My Decks' (writes saved_decks: the owner's data, his click on Add Deck / Import instead); the Prep Checklist still needs a saved deck to open at all -- an 'archetype without a saved deck' mode would be the next step if he keeps prepping decks he has not saved.
+
 **Pass 120 (shipped):** `KeepColorDelegate` -- per-cell colours survive selection (closes the item 'per-cell colours lost under a selected row'). To use on another table: `keep_colors(table)`; a table with its own delegate (the heatmap) is not touched. Lesson: under a stylesheet, measure a render (pixel colours) before believing a palette change did anything.
 
 **Pass 119 (shipped):** sweep + capture clean; draft-plan wording; stale G2/G3 sentence. Sweep script now clicks every Prep Checklist row, loads every saved deck in the optimizer and recomputes EV per deck (scratch: _sweep.py, _sweep7.cmd -- about 25 minutes, run in the background). Seen in the capture, left: EV vs Field lets a 10-match pair (Lantern Control, 90%) into the total at its raw rate; per-cell colours under the selected row (delegate) still open.
