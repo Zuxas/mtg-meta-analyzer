@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Header tests follow the two-line headers.** PR #294 was merged with two failures in `tests/test_heatmap_header_elide.py`: both read a header as one line. They now compare the name with the line break put back and measure the widest line.
+
 2026-12-31 -- **Visual pass 5: Matchup Data headers, Match Log width.** Column headers that were elided in the middle ("DIMIR...RANGE") show the full name on two lines when each line fits (`two_line_header`). Match Log gives the table 780 of the width (was 640) so the reason column is on screen at 1300 wide.
 
 2026-12-31 -- **Visual pass 4: Event Optimizer.** The four action buttons and the status row are pinned under the scrolling inputs (at 900 px high one was cut and one was off screen). The 36 px grade placeholder is hidden when no letter is given, so the "Not graded" lines start at the left edge.
