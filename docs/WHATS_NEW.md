@@ -10,6 +10,9 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - The Dashboard chart and the Charts tab no longer draw decks a ban removed. Meta Shift compares the time since the ban with the same number of days before it.
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
+**Which of my decks**
+- Prep Checklist no longer puts a list with banned or rotated cards at the top. Those lists go to the bottom in red; hover to see the cards. More of your decks fit on screen.
+
 **Editing a match**
 - Fixed: pressing Edit and OK on a match changed the opponent's deck to the most played deck of the format. If you have edited matches before, check their opponents.
 - Matches without a round (Arena ladder) can be edited, and swap notes on a new match are saved.
