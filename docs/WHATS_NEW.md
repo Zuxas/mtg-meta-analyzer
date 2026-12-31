@@ -5,8 +5,9 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 ## 2026-12-30
 
 **Real games in Forge**
-- Meta > Simulate has a **Play in Forge** button (Pro mode). Forge is a full Magic rules engine with AI players. It plays the two decks' newest tournament lists, or the list you paste, at about 100 games a minute, and shows the win rate with its margin, the play / draw split, and what recorded matches say. Press again to stop.
-- The rules are right; the players are an AI that is fair with aggro and midrange and poor with control and combo. The first matchups tried came out more than 20 points away from recorded results, so use it as a second opinion.
+- Meta > Simulate has a **Play in Forge** button (Pro mode). Forge is a full Magic rules engine with AI players. It plays the two decks' newest tournament lists, or the list you paste, at 100 games in three to five minutes, and shows the win rate with its margin, the play / draw split, and what recorded matches say. Press again to stop.
+- The rules are right; the players are an AI that is fair with aggro and midrange and poor with control and combo. Checked against four Modern matchups with 700+ recorded matches each, it was about 19 points off on average, so watch it for how lists play out, not to pick a deck.
+- It names the cards its AI cannot use (Scapeshift, Mishra's Bauble, Goblin Bombardment and others), because a deck full of them plays weaker there than in real life.
 
 **Your data**
 - Card legality now updates itself every week with the card download.

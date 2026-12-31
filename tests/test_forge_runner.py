@@ -32,6 +32,26 @@ def test_command_uses_one_deck_flag():
     assert cmd[cmd.index("-n") + 1] == "10" and "-q" in cmd and "sim" in cmd
 
 
+def test_the_stronger_ai_is_switched_on():
+    cmd = F.forge_command("java", "forge.jar", "D:/decks", "Alpha", "Beta", 10)
+    assert cmd[cmd.index("-mc") + 1] == "on" and cmd[-1] == "-q"
+    assert cmd[cmd.index("-a") + 1:cmd.index("-a") + 3] == ["Hardest", "Hardest"]          # one per deck
+
+
+def test_dead_cards_come_from_forges_own_files(tmp_path):
+    import zipfile
+    folder = tmp_path / "res" / "cardsfolder"
+    folder.mkdir(parents=True)
+    with zipfile.ZipFile(folder / "x.zip", "w") as z:
+        z.writestr("s/scapeshift.txt", "Name:Scapeshift\nManaCost:2 G G\nAI:RemoveDeck:All\n")
+        z.writestr("s/shock.txt", "Name:Shock\nManaCost:R\n")
+        z.writestr("r/random.txt", "Name:Other\nAI:RemoveDeck:Random\n")
+    names = F.ai_unplayable(str(tmp_path))
+    assert names == {"scapeshift"}
+    assert F.dead_cards({"Scapeshift": 4, "Shock": 4, "Scapeshift // Back": 1}, names) == {"Scapeshift": 4, "Scapeshift // Back": 1}
+    assert F.ai_unplayable(str(tmp_path / "nowhere")) == frozenset()
+
+
 def test_games_and_who_started():
     # first starter unknown, then the previous loser starts
     assert F.parse_games(OUT) == [(None, 1), (2, 1), (2, 2)]
@@ -41,13 +61,13 @@ def test_games_and_who_started():
     assert F.parse_unsupported(OUT) == ["Totally Fake Card"] and F.parse_unsupported("") == []
 
 
-def test_summary_averages_play_and_draw():
-    # 80% on the play (10 games), 50% on the draw (30 games): plain rate 57.5, balanced 65
+def test_summary_headline_is_the_plain_rate():
+    # 80% on the play (10 games), 50% on the draw (30 games), 23 of 40 won
     games = [(1, 1)] * 8 + [(1, 2)] * 2 + [(2, 1)] * 15 + [(2, 2)] * 15
     s = F.summarize(games)
-    assert (s["raw_pct"], s["play_pct"], s["draw_pct"], s["a_win_pct"], s["balanced"]) == (57.5, 80.0, 50.0, 65.0, True)
+    assert (s["a_wins"], s["b_wins"], s["a_win_pct"], s["play_pct"], s["draw_pct"]) == (23, 17, 57.5, 80.0, 50.0)
     few = F.summarize([(1, 1)] * 3 + [(2, 2)] * 3 + [(None, None)])
-    assert few["a_win_pct"] == 50.0 and not few["balanced"] and few["draws"] == 1 and few["games"] == 7
+    assert few["a_win_pct"] == 50.0 and few["play_pct"] is None and few["draws"] == 1 and few["games"] == 7
     assert F.summarize([])["a_win_pct"] is None
 
 
@@ -75,7 +95,9 @@ def test_run_matchup_splits_the_games_and_adds_them_up():
         return "An unsupported card was requested: \"X\" from \"null\".\n" + \
             "Game Result: Game 1 ended in 1 ms. Ai(1)-DeckA has won!\n" * n
     got = F.run_matchup({"Mountain": 60}, {"Island": 60}, games=60, forge=FORGE, jobs=2, runner=runner)
-    assert sorted(sizes) == [10, 25, 25] and got["games"] == 60 and got["a_wins"] == 60 and got["unsupported"] == ["X"]
+    first = sorted(sizes); sizes.clear()
+    F.run_matchup({"Mountain": 60}, {"Island": 60}, games=60, forge=FORGE, jobs=6, runner=runner)
+    assert sizes == [10] * 6 and first == [10, 25, 25] and got["games"] == 60 and got["a_wins"] == 60 and got["unsupported"] == ["X"]
 
 
 def test_stop_and_failures():

@@ -71,7 +71,7 @@ def test_borrowed_pilot_flag_only_for_the_deck_that_borrows():
 
 def _forge(**kw):
     d = {"a_label": "A (Modern)", "b_label": "B (Modern)", "games": 100, "a_wins": 60, "b_wins": 40, "draws": 0,
-         "a_win_pct": 65.0, "play_pct": 80.0, "draw_pct": 50.0, "balanced": True, "a_source": "Event X, 2026-12-20",
+         "a_win_pct": 60.0, "play_pct": 80.0, "draw_pct": 50.0, "a_source": "Event X, 2026-12-20",
          "b_source": "your pasted list", "unsupported": [], "real_a_wr": None, "real_sample_size": 0}
     d.update(kw)
     return S.format_forge(d)
@@ -79,11 +79,13 @@ def _forge(**kw):
 
 def test_forge_text():
     t = _forge()
-    assert "A (Modern): 65.0%  (+-9.3 pts)" in t and "On the play 80.0%, on the draw 50.0%" in t
-    assert "Event X, 2026-12-20" in t and "your pasted list" in t and "second opinion" in t and "!!" not in t
+    assert "A (Modern): 60.0%  (+-9." in t and "On the play 80.0%, on the draw 50.0%" in t
+    assert "Event X, 2026-12-20" in t and "your pasted list" in t and "not to pick a deck" in t and "!!" not in t
     assert "Fewer than 10 recorded matches" in t
-    t = _forge(unsupported=["Odd Card"], real_a_wr=0.5, real_sample_size=300, balanced=False)
+    t = _forge(unsupported=["Odd Card"], real_a_wr=0.5, real_sample_size=300, play_pct=None)
     assert "!! Forge does not know" in t and "Odd Card" in t and "Real matches  50.0%  (n=300)" in t and "On the play" not in t
+    t = _forge(dead_a={"Scapeshift": 4, "Pact": 2}, dead_b={})
+    assert "cannot use 6 cards of A (Modern)" in t and "4 Scapeshift, 2 Pact" in t and "cards of B" not in t
     assert "Stopped before a game finished" in _forge(games=0, a_wins=0, b_wins=0, a_win_pct=None)
 
 

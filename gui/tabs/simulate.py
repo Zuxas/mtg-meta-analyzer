@@ -679,13 +679,16 @@ def format_forge(d: dict) -> str:
     lines = [f"== {a} vs {b} | {d['games']:,} games in Forge (full rules, AI players) ==", "",
              f"  {a}: {d['a_win_pct']}%" + (f"  (+-{m} pts)" if m is not None else ""),
              f"  Games won: {d['a_wins']} - {d['b_wins']}" + (f", {d['draws']} drawn" if d["draws"] else "")]
-    if d["balanced"]:
-        lines += [f"  On the play {d['play_pct']}%, on the draw {d['draw_pct']}%. The headline is the average of the two:",
-                  "  in Forge the loser starts the next game, which would otherwise pull it toward 50%."]
+    if d["play_pct"] is not None:
+        lines += [f"  On the play {d['play_pct']}%, on the draw {d['draw_pct']}% (in Forge the loser starts the next game)"]
     lines += ["", f"  {a}: {d['a_source']}", f"  {b}: {d['b_source']}"]
     if d.get("unsupported"):
         lines += ["", "  !! Forge does not know these cards and played the deck without them:",
                   "     " + ", ".join(d["unsupported"])]
+    for label, dead in ((a, d.get("dead_a")), (b, d.get("dead_b"))):
+        if dead:
+            lines += ["", f"  !! Forge's AI cannot use {sum(dead.values())} cards of {label}, so that deck is weaker here than in real play:",
+                      "     " + ", ".join(f"{q} {c}" for c, q in dead.items())]
     lines += ["", "-- Against recorded results --"]
     if d.get("real_a_wr") is not None and d["a_win_pct"] is not None:
         pct = round(d["real_a_wr"] * 100, 1)
@@ -696,7 +699,8 @@ def format_forge(d: dict) -> str:
     else:
         lines.append(f"  Fewer than 10 recorded matches of {a} vs {b}")
     lines += ["", "How to use this: the rules are right, the players are Forge's AI. It is fair with aggro and",
-              "midrange, poor with control and combo. Treat it as a second opinion, not as your win rate."]
+              "midrange, poor with control and combo. On the Modern matchups checked so far it missed recorded",
+              "results by about 19 points on average. Use it to watch how lists play out, not to pick a deck."]
     return "\n".join(lines)
 
 
@@ -832,7 +836,7 @@ class SimulateTab(QWidget):
         self._forge_btn.setToolTip(
             "Play these two decks in Forge, a full Magic rules engine with AI players,\n"
             "using each deck's newest tournament list (or your pasted list).\n"
-            "Real rules, about a minute per 100 games. Press again to stop.")
+            "Real rules, three to five minutes per 100 games. Press again to stop.")
         self._forge_btn.clicked.connect(self._on_run_forge)
         self._forge_stop = None
         ctrl.addWidget(self._forge_btn)
@@ -1074,14 +1078,14 @@ class SimulateTab(QWidget):
             self._status.setText("Pick an opponent first: Forge plays two decks against each other.")
             return
         a, b = self._active[self._archetype.currentIndex()], self._active[o_idx - 1]
-        n = min(self._n_games.value(), 500)          # about five minutes
+        n = min(self._n_games.value(), 300)          # up to about 15 minutes
         self._forge_stop = threading.Event()
         self._run_btn.setEnabled(False)
         self._field_btn.setEnabled(False)
         self._forge_btn.setText("Stop Forge")
         self._progress.setVisible(True)
         self._results.clear()
-        self._status.setText(f"Forge is playing {n:,} games of {a[0]} vs {b[0]} (about {max(1, round(n / 100))} min) ...")
+        self._status.setText(f"Forge is playing {n:,} games of {a[0]} vs {b[0]} (about {max(1, round(n / 100 * 4))} min) ...")
         w = DataLoadWorker(_run_forge, kwargs=dict(a_label=a[0], b_label=b[0], n_games=n,
                                                    deck_text=self._paste.toPlainText(), stop=self._forge_stop))
         w.result.connect(self._on_result)

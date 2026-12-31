@@ -20,9 +20,12 @@ matchup's win rate.
 
 Checked against Forge 2.0.16 on 2026-12-30:
 - Inside one run the LOSER of a game starts the next one (11 of 11 observed), so the
-  better deck is on the draw more often and the raw rate is pulled toward 50%.
-  `parse_games` recovers who started from the previous result; `summarize` averages
-  the on-the-play and on-the-draw rates instead.
+  better deck is on the draw more often. That pulls the rate toward 50% by at most a
+  few points. `summarize` reports the play / draw split but keeps the plain rate as the
+  headline: averaging the two sides rests half the number on the 15-20 games where a
+  one-sided matchup's loser was on the draw.
+- Some cards are marked in Forge's files as unusable for its AI; the deck plays on
+  with dead cards. `ai_unplayable` / `dead_cards` report them.
 - A card Forge does not know is dropped from the deck without stopping the run.
   `parse_unsupported` collects those names.
 """
@@ -36,11 +39,17 @@ import subprocess
 import tempfile
 import threading
 import time
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 JAR_GLOB = "forge-gui-desktop-*-jar-with-dependencies.jar"
-MIN_PER_SIDE = 10          # games on the play AND on the draw before the two are averaged
-CHUNK = 25                 # games per Forge process (start-up costs about 10 s)
+MIN_PER_SIDE = 10          # games on the play AND on the draw before the split is shown
+CHUNK = 25                 # at most this many games per Forge process (start-up costs about 10 s)
+# Forge's "Hardest" profile plus its Monte Carlo search, which sim mode leaves off. Mean gap to
+# recorded results on four Modern pairs, 120 games each (2026-12-30): 19 points against 29 for
+# the default AI, at about three times the time. Two pairs improved a lot, two did not.
+AI_FLAGS = ("-a", "Hardest", "Hardest", "-mc", "on")
 _RESULT = re.compile(r"Game Result: Game \d+ ended in (?:\d+ ms\. Ai\((\d)\)-.*? has won!|a Draw)", re.I)
 _UNSUPPORTED = re.compile(r'An unsupported card was requested: "(.+?)"')
 _NAME_BY_SLOT = ("DeckA", "DeckB")
@@ -58,7 +67,31 @@ def to_forge_deck(name: str, mainboard: dict, sideboard: dict | None = None) -> 
 def forge_command(java: str, jar: str, deck_dir: str, deck_a: str, deck_b: str, games: int) -> list:
     """One `-d` with both decks: a second `-d` makes Forge play the first deck against itself."""
     return [java, "-Xmx1500m", "-Dfile.encoding=UTF-8", "-jar", jar, "sim",
-            "-d", f"{deck_a}.dck", f"{deck_b}.dck", "-D", deck_dir, "-n", str(int(games)), "-q"]
+            "-d", f"{deck_a}.dck", f"{deck_b}.dck", "-D", deck_dir, "-n", str(int(games)), *AI_FLAGS, "-q"]
+
+
+@lru_cache(maxsize=2)
+def ai_unplayable(home: str) -> frozenset:
+    """Lower-case names of the cards Forge's own files mark 'AI:RemoveDeck:All': its AI
+    never plays them, or plays them badly (Mishra's Bauble, Scapeshift, Goblin Bombardment)."""
+    names = set()
+    for path in glob.glob(os.path.join(home, "res", "cardsfolder", "*.zip")):
+        try:
+            with zipfile.ZipFile(path) as z:
+                for entry in z.namelist():
+                    text = z.read(entry).decode("utf-8", "replace") if entry.endswith(".txt") else ""
+                    if "AI:RemoveDeck:All" in text:
+                        found = re.search(r"^Name:(.+?)\s*$", text, re.M)
+                        if found:
+                            names.add(found.group(1).lower())
+        except (OSError, zipfile.BadZipFile):
+            continue
+    return frozenset(names)
+
+
+def dead_cards(main: dict, unplayable) -> dict:
+    """{card: copies} of a deck that the AI cannot use."""
+    return {c: q for c, q in main.items() if c.split(" // ")[0].lower() in unplayable}
 
 
 def parse_games(text: str) -> list:
@@ -78,22 +111,16 @@ def parse_unsupported(text: str) -> list:
 
 
 def summarize(games: list) -> dict:
-    """Totals from the first deck's side. `a_win_pct` is the average of its rate on the
-    play and on the draw when both have MIN_PER_SIDE games, else the plain rate."""
+    """Totals from the first deck's side; draws are left out of the rate. The play / draw
+    split is given when both sides have MIN_PER_SIDE games."""
     decided = [(s, w) for s, w in games if w]
     wins = sum(1 for _s, w in decided if w == 1)
     out = {"games": len(games), "a_wins": wins, "b_wins": len(decided) - wins,
            "draws": len(games) - len(decided), "play_pct": None, "draw_pct": None,
-           "raw_pct": round(100.0 * wins / len(decided), 1) if decided else None, "balanced": False}
-    sides = {}
-    for side in (1, 2):                                  # 1: first deck on the play, 2: on the draw
-        rows = [w for s, w in decided if s == side]
-        sides[side] = 100.0 * rows.count(1) / len(rows) if len(rows) >= MIN_PER_SIDE else None
-    if sides[1] is not None and sides[2] is not None:
-        out.update(play_pct=round(sides[1], 1), draw_pct=round(sides[2], 1), balanced=True,
-                   a_win_pct=round((sides[1] + sides[2]) / 2, 1))
-    else:
-        out["a_win_pct"] = out["raw_pct"]
+           "a_win_pct": round(100.0 * wins / len(decided), 1) if decided else None}
+    sides = [[w for s, w in decided if s == side] for side in (1, 2)]     # first deck on the play, on the draw
+    if min(map(len, sides)) >= MIN_PER_SIDE:
+        out["play_pct"], out["draw_pct"] = (round(100.0 * rows.count(1) / len(rows), 1) for rows in sides)
     return out
 
 
@@ -137,19 +164,23 @@ def run_matchup(main_a: dict, main_b: dict, games: int = 100, forge: dict | None
     if not forge:
         raise RuntimeError("Forge is not installed: set [forge] home and java in config.ini.")
     stop = stop or threading.Event()
-    sizes = [CHUNK] * (games // CHUNK) + ([games % CHUNK] if games % CHUNK else [])
+    jobs = jobs or default_jobs()
+    each = min(CHUNK, max(10, -(-games // jobs)))        # spread a short run over the processes too
+    sizes = [each] * (games // each) + ([games % each] if games % each else [])
     began = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="forge_decks_") as tmp:
         for name, main in zip(_NAME_BY_SLOT, (main_a, main_b)):
             with open(os.path.join(tmp, f"{name}.dck"), "w", encoding="utf-8") as f:
                 f.write(to_forge_deck(name, main))
         cmds = [(forge_command(forge["java"], forge["jar"], tmp, *_NAME_BY_SLOT, n), n) for n in sizes]
-        with ThreadPoolExecutor(max_workers=jobs or default_jobs()) as pool:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
             texts = list(pool.map(
                 lambda c: "" if stop.is_set() else runner(c[0], forge["home"], 60 + timeout_per_game * c[1], stop), cmds))
     out = summarize([g for t in texts for g in parse_games(t)])
     out["unsupported"] = sorted({c for t in texts for c in parse_unsupported(t)})
     out["elapsed_sec"] = round(time.monotonic() - began, 1)
+    unplayable = ai_unplayable(forge["home"])
+    out["dead_a"], out["dead_b"] = dead_cards(main_a, unplayable), dead_cards(main_b, unplayable)
     if not out["games"] and not stop.is_set():
         tail = next((t for t in texts if t.strip()), "").strip().splitlines()[-1:] or ["no output"]
         raise RuntimeError(f"Forge finished no games. Last line: {tail[0][:200]}")
