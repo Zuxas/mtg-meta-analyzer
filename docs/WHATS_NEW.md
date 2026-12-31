@@ -11,6 +11,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- Saving a bookmark for a link you already had now tells you it replaced the old one.
 - Replay viewer: events that used to say only "Zone" now say what moved where, Jump To shows which game each entry is in, and the list scrolls to the event you jump to.
 - Replay viewer: mulligans and keeps are listed under "Before turn 1" instead of a wrong turn number, and two buttons that did nothing are gone.
 - Deleting a bookmark now asks first, and a puzzle cannot be saved without a question and a solution.

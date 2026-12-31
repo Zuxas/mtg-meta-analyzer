@@ -8,7 +8,7 @@ Standard: 22 recorded matches since 2026-11-30. The melee job is healthy and fin
 
 ## Write actions checked (12/31)
 
-Done, read-only on live data or with the database calls replaced: match edit, deck Edit + OK (13 decks and their plans read back unchanged), plan Edit + OK, Import JSON, Share. Also done: bookmark delete, puzzle save, delete deck / plan / match (all ask first; there is no copy-plans action). The replay viewer window has been viewed once (opening screen only; board panel mid-game, Jump To, Stack tab not yet). Not yet: the orphan resolver (do not run on live data without the owner's yes).
+Done, read-only on live data or with the database calls replaced: match edit, deck Edit + OK (13 decks and their plans read back unchanged), plan Edit + OK, Import JSON, Share. Also done: bookmark delete, puzzle save, delete deck / plan / match (all ask first; there is no copy-plans action). The replay viewer window has been viewed at the start and mid-game (board, Jump To, zone text fixed). Still unviewed there: Stack tab with something on the stack, Notes tab, Export review output. Not yet: the orphan resolver (do not run on live data without the owner's yes).
 
 ## Screens viewed as pictures (12/31)
 

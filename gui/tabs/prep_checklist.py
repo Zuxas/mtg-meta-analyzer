@@ -649,7 +649,7 @@ class PrepChecklistTab(QWidget):
         # check 11): plans against the shown field and own post-ban matches come
         # first and set the order; the old benchmark is last and dim.
         heads = (["Your decks vs this field", "Sideboard plans ready", "Your matches since the ban",
-                  "Historical benchmark (pre-ban results)", "Your record with it (all dates)"] if stale else
+                  "Pre-ban benchmark", "Your record with it (all dates)"] if stale else
                  ["Your decks vs this field", "Win rate vs field", "Field with data",
                   "Worst common matchup", "Your record with it"])
         for c, h in enumerate(heads):

@@ -308,7 +308,7 @@ class ReplayViewerWindow(QMainWindow):
         controls.addStretch()
         controls.addWidget(QLabel("Always Visible:"))
         self._always_combo = QComboBox()
-        self._always_combo.addItems(["life", "mana", "phase", "stack_count"])
+        self._always_combo.addItems(["Life", "Mana", "Phase", "Stack"])
         self._always_combo.currentTextChanged.connect(
             lambda *_: self._refresh_always_visible()
         )
@@ -555,7 +555,8 @@ class ReplayViewerWindow(QMainWindow):
         ev = self._model.event_for_row(self._model.row_for_seq(self._current_seq))
         if ev is not None:
             self._always_lbl.setText(
-                vm.always_visible_value(ev, self._always_combo.currentText())
+                vm.always_visible_value(ev, {"Stack": "stack_count"}.get(
+                    self._always_combo.currentText(), self._always_combo.currentText().lower()))
             )
 
     def _render_board(self, *, force: bool = False) -> None:
