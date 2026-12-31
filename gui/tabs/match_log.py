@@ -22,6 +22,13 @@ from gui.widgets.kit import toast_info
 from gui.worker_threads import DataLoadWorker
 
 _FORMATS = ["standard", "pioneer", "modern", "legacy", "pauper"]
+
+
+def extra_formats(present, known=_FORMATS) -> list:
+    """Formats that have logged matches but are not in the standard picker list
+    (Arena's historic / limited rows): offered in the LIST filter only."""
+    seen = {(f or "").strip().lower() for f in present or []}
+    return sorted(f for f in seen if f and f not in known and f != "all")
 _RESULTS = ["win", "loss", "draw"]
 _PLAY_DRAW = ["", "play", "draw"]
 _GAME_RESULTS = ["", "win", "loss"]
@@ -470,8 +477,15 @@ class MatchLogTab(QWidget):
             else:
                 overall = tally(matches)
 
+            formats = []
+            try:
+                from db.database import get_connection
+                with get_connection() as conn:
+                    formats = [r[0] for r in conn.execute("SELECT DISTINCT format FROM match_log")]
+            except Exception:
+                pass
             return {"matches": matches, "overall": overall,
-                    "active_deck": active_deck, "active_format": fmt_arg}
+                    "active_deck": active_deck, "active_format": fmt_arg, "formats": formats}
 
         w = DataLoadWorker(_do)
         w.result.connect(self._on_data)
@@ -490,7 +504,16 @@ class MatchLogTab(QWidget):
         except Exception as e:  # a slot must never raise under PyQt6
             print(f"[match_log] spread card: {e}")
 
+    def _add_filter_formats(self, present):
+        have = {self._filter_fmt.itemText(i) for i in range(self._filter_fmt.count())}
+        new = [f for f in extra_formats(present) if f not in have]
+        if new:
+            self._filter_fmt.blockSignals(True)      # adding entries must not reload the list
+            self._filter_fmt.addItems(new)
+            self._filter_fmt.blockSignals(False)
+
     def _on_data(self, data):
+        self._add_filter_formats(data.get("formats"))
         self._matches = data["matches"]
         self._active_deck = data.get("active_deck") or ""
         self._active_format = data.get("active_format") or "modern"

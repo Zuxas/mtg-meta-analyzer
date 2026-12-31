@@ -93,7 +93,23 @@ def _lookup_real_pct(a_label: str, b_label: str) -> tuple:
     return (None, 0)
 
 
-def cell_view(sim: float, real, sample: int) -> tuple:
+def flag_text(labels_and_records) -> str:
+    """Tooltip lines for the decks in a pair that mtg-sim itself lists as modelled wrong."""
+    return "\n".join(
+        f"! {label}: {rec['direction']} (sim {rec['sim']}, real {rec['truth']})"
+        for label, rec in labels_and_records if rec)
+
+
+def cell_view(sim: float, real, sample: int, flag: str = "") -> tuple:
+    text, tone, tip = _cell_view(sim, real, sample)
+    if flag:
+        first, _, rest = text.partition("\n")
+        text = f"{first}\n! {rest}"
+        tip += f"\n\nKnown sim weakness: trust the direction, not the number.\n{flag}"
+    return text, tone, tip
+
+
+def _cell_view(sim: float, real, sample: int) -> tuple:
     """(text, tone, tooltip) for one matrix cell. tone: "none" (no real results),
     "thin" (fewer than SMALL_SAMPLE real matches: shown, not judged), or
     "green" / "amber" / "red" by how far the sim is from the real rate."""
@@ -247,7 +263,8 @@ class CalibrationTab(QWidget):
             "<span style='background:#1f2133;color:#7a8194;padding:2px 6px'>dim</span> "
             "no real data &nbsp; "
             "<span style='background:#3a3e54;color:white;padding:2px 6px'>grey</span> "
-            "fewer than 20 real matches: shown, not judged"
+            "fewer than 20 real matches: shown, not judged &nbsp; "
+            "<b>!</b> the sim is known to model one of the two decks wrong (hover): trust the direction, not the number"
         )
         legend.setStyleSheet(f"color: {theme.TEXT}; font-size: 11px;")
         legend.setWordWrap(True)
@@ -333,6 +350,9 @@ class CalibrationTab(QWidget):
                 self._active = self._filtered_archetypes(fmts[0])
 
         n = len(self._active)
+        # mtg-sim's own list of decks it models wrong: read once per table, not per cell.
+        from gui.tabs.simulate import mismodel_record
+        self._mismodel = {a[0]: mismodel_record(a[0]) for a in self._active}
         self._table.setRowCount(n)
         self._table.setColumnCount(n)
 
@@ -440,7 +460,10 @@ class CalibrationTab(QWidget):
         real = data["real_pct"]
         sample = data["sample_size"]
 
-        text, tone, tooltip = cell_view(sim, real, sample)
+        recs = getattr(self, "_mismodel", {})
+        flag = flag_text((self._active[i][0], recs.get(self._active[i][0]))
+                         for i in (row, col) if 0 <= i < len(self._active))
+        text, tone, tooltip = cell_view(sim, real, sample, flag)
         bg = QColor(*_TONE_RGB[tone]) if tone in _TONE_RGB else QColor(theme.INPUT)
 
         item = QTableWidgetItem(text)

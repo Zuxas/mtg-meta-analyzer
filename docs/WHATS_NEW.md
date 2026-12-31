@@ -13,6 +13,12 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Event Optimizer has an **Open in Prep Checklist** button, and the checklist has **Open in Event Optimizer**. Both carry the deck across.
 - The Prep Checklist works for a deck you have not saved: type the archetype, pick the format, press Open. It remembers the last one you typed.
 
+**Match Log**
+- The format filter now lists every format you have matches in, so your Historic and Limited Arena matches can be picked directly instead of only showing under All.
+
+**Calibration (Pro mode)**
+- Cells involving a deck the sim is known to get wrong carry a "!" (hover for why): Amulet Titan, Living End and UW Control in Modern; Izzet Lessons, Izzet Spellementals, Mono Green Landfall and Selesnya Landfall in Standard.
+
 **Deck Analyzer**
 - The legality check no longer shows a green "Legal" when the card data behind it is old. It says how far back the data goes and tells you to check the official banned list. Reason: the app's stored legality is out of date for recent sets and recent bans (it flagged a legal Standard list and would pass a banned Modern card). The real fix, refreshing that data, is waiting on a yes.
 
