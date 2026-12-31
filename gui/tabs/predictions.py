@@ -29,6 +29,46 @@ _TYPE_CARDS = [("overall", "Overall"), ("top_meta", "Top Meta"),
                ("trending_up", "Trending Up"), ("trending_down", "Trending Down")]
 
 
+CALL_WORDS = {"top_meta": "Stays top 5", "trending_up": "Share rises", "trending_down": "Share falls"}
+CALL_HELP = ("Stays top 5 = among the five most played decks that week  |  "
+             "Share rises / Share falls = its share of the field moves that way")
+
+
+def pending_text(target_week, today) -> str:
+    """Words for a prediction with no score yet. A week (Monday to Sunday) can be scored
+    once it is over, and only when Validate is pressed: nothing scores it by itself."""
+    from datetime import date, timedelta
+    try:
+        end = date.fromisoformat((target_week or "")[:10]) + timedelta(days=6)
+    except ValueError:
+        return "not yet scored"
+    if today > end:
+        return "week over: press Validate"
+    return f"week ends {end:%b} {end.day}"
+
+
+def actual_text(ptype, rank, share) -> str:
+    """What happened, in the unit the call was made in: a share for a rise / fall call
+    (the Predicted cell says "from 3.6%"), a rank for a top-5 call."""
+    if rank is None and share is None:
+        return "\u2014"
+    if rank is None and not share:
+        return "no lists that week"
+    if ptype in ("trending_up", "trending_down") and share is not None:
+        return f"to {share:.1%}"
+    return f"#{rank}" if rank is not None else f"{share:.1%}"
+
+
+def newest_line(predictions) -> str:
+    """One line saying how current the list is, from the newest row."""
+    rows = [p for p in predictions or [] if p.get("created_at")]
+    if not rows:
+        return ""
+    p = max(rows, key=lambda r: r["created_at"])
+    made, week = p["created_at"][:10], (p.get("target_week") or "")[:10]
+    return f"Newest predictions: made {made}" + (f" for the week of {week}" if week else "") + "."
+
+
 def accuracy_cards(report) -> dict:
     """{card key: {"correct", "total"}} for every card, plus "_old". When the report
     has per-type counts but no overall (the all-time fallback), overall is their sum:
@@ -150,9 +190,10 @@ class PredictionsTab(QWidget):
             ["Archetype", "Type", "Predicted", "Target Week", "Actual", "Correct"]
         )
         self._table.horizontalHeaderItem(1).setToolTip(
-            "top_meta = expected top archetype  |  trending_up = gaining share  |  "
-            "trending_down = declining"
+            CALL_HELP
         )
+        from gui.widgets.table_helpers import keep_colors
+        keep_colors(self._table)
         hh = self._table.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for i in range(1, 6):
@@ -166,9 +207,7 @@ class PredictionsTab(QWidget):
             "Pick a format and click <b>Generate</b> to forecast the meta from "
             "recent trends, then <b>Validate</b> after the target week to score "
             "them.<br><br>"
-            "<b>top_meta</b> = expected top archetype &nbsp;&middot;&nbsp; "
-            "<b>trending_up</b> = gaining share &nbsp;&middot;&nbsp; "
-            "<b>trending_down</b> = declining"
+            + CALL_HELP
         )
 
         self._stack = QStackedWidget()
@@ -265,14 +304,16 @@ class PredictionsTab(QWidget):
             self._stack.setCurrentIndex(1)  # awaiting-input / no-results
             return
         self._stack.setCurrentIndex(0)
+        from datetime import date
+        today = date.today()
+        self._status.setText(newest_line(predictions))
         self._table.setRowCount(len(predictions))
         for row, p in enumerate(predictions):
             arch       = p.get("archetype", "")
             ptype      = p.get("prediction_type", "")
             pred_rank  = p.get("predicted_rank")
             pred_share = p.get("predicted_share")
-            call = {"top_meta": "Stays top 5", "trending_up": "Share rises",
-                    "trending_down": "Share falls"}.get(ptype, ptype)
+            call = CALL_WORDS.get(ptype, ptype)
             predicted  = (
                 f"#{pred_rank} most played" if pred_rank is not None
                 else f"from {pred_share:.1%}" if pred_share is not None
@@ -281,11 +322,7 @@ class PredictionsTab(QWidget):
             target     = (p.get("target_week") or "")[:10] or "\u2014"
             act_rank   = p.get("actual_rank")
             act_share  = p.get("actual_share")
-            actual     = (
-                f"#{act_rank}" if act_rank is not None
-                else f"{act_share:.1%}" if act_share is not None
-                else "\u2014"
-            )
+            actual     = actual_text(ptype, act_rank, act_share)
             correct = p.get("correct")
 
             self._table.setItem(row, 0, QTableWidgetItem(arch))
@@ -295,7 +332,7 @@ class PredictionsTab(QWidget):
             self._table.setItem(row, 4, QTableWidgetItem(actual))
 
             if correct is None:
-                ci = QTableWidgetItem("not yet scored")
+                ci = QTableWidgetItem(pending_text(p.get("target_week"), today))
                 ci.setForeground(QColor(theme.TEXT_DIM))
             elif correct:
                 ci = QTableWidgetItem("\u2713 correct")

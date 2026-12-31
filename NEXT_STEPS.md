@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 125 (shipped):** Predictions tab wording (`actual_text`, `pending_text`, `newest_line`). Findings left for the owner or a model change: 56 of 101 scored rows name a deck with no lists in the target week (old names), so the accuracy cards stay 'untested'; rise / fall calls made from a 0.0% share cannot be judged; the list mixes old and new weeks with no week filter. Next unaudited screens: Calibration, Simulate, Chapin.
+
 **Pass 124 (shipped):** checklist -> optimizer button and the remembered typed archetype. Next: read-only audit of the Predictions tab for inputs or columns that do nothing (never click Generate or Validate).
 
 **Pass 123 (shipped):** Event Optimizer button 'Open in Prep Checklist' (`open_checklist` signal, `open_for`, `saved_deck_index`). The reverse link (checklist -> optimizer with the same archetype) and remembering the last no-saved-deck archetype across restarts are not built.
