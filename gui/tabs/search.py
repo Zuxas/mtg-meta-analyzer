@@ -944,7 +944,7 @@ class SearchTab(QWidget):
         self._vsf_table.horizontalHeaderItem(2).setToolTip(
             "From matches played: Favored / Unfavored when the range around the match\n"
             "win rate clears 50%; Close when it is established as near even; Even or\n"
-            "ahead / Even or behind when the range includes 50% and leans that way; Too few\n"
+            "ahead / No clear disadvantage when the range includes 50% and leans that way; Too few\n"
             "matches under 20; Unclear for a wide range around 50%; No data with no matches.")
         self._vsf_table.horizontalHeaderItem(5).setToolTip(
             "Your archetype's win rate in matches actually played against this deck\n"

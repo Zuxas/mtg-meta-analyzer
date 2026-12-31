@@ -312,6 +312,11 @@ class EventWidget(QWidget):
             "Whether the saved deck loaded above has a sideboard plan for this matchup:\n"
             "yes / draft (unfinished) / no. A dash = no saved deck of this archetype and\n"
             "format is loaded.")
+        self._table.horizontalHeaderItem(2).setToolTip(
+            "Chance of meeting this deck at least once, IF the field is the one entered\n"
+            "above and every round's opponent is drawn from it at random. Published lists\n"
+            "are top finishers, not everyone who entered, and Swiss rounds pair by record:\n"
+            "read it as an estimate under those assumptions.")
         self._table.horizontalHeaderItem(6).setToolTip(
             "Guides (articles, primers, sideboard write-ups) on file: up-arrow = for\n"
             "your deck, down-arrow = for the opponent's deck. They are links to read --\n"
@@ -328,7 +333,7 @@ class EventWidget(QWidget):
             "Favored / Unfavored: the range around the match win rate is wholly\n"
             "above / below 50%.\n"
             "Close: enough matches to say it is near even (range inside 44-56%).\n"
-            "Even or ahead / Even or behind: the range includes 50% and leans that way --\n"
+            "No clear edge / No clear disadvantage: the range includes 50% and leans that way --\n"
             "it may be even, it is not shown to be the other side.\n"
             "Too few matches: under 20. Unclear: a wide range around 50%.\n"
             "No data: an estimate.")
@@ -1089,6 +1094,8 @@ class EventWidget(QWidget):
             g1_item.setToolTip(
                 "Mirror match: 50% by definition." if mirror and not real else
                 (f"From {m.get('wr_n', 0)} real matches between these decks, shrunk toward 50%."
+                 + (f" {m.get('n_since_ban') or 0} of them were played since the newest ban."
+                    if r.get("ban") else "")
                  + (" None fall inside the chosen window, so this uses all dates on file."
                     if src == "real_all" else ""))
                 if real else
