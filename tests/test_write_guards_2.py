@@ -69,3 +69,14 @@ def test_match_history_shows_all_when_a_deck_has_no_ranked_matches(monkeypatch):
     assert w._filter.currentData() == "ranked"
     w.set_deck(5)
     assert w._filter.currentData() == "all" and "No matches" not in w._summary.text()
+
+
+def test_matchup_header_breaks_a_long_name_over_two_lines():
+    from gui.tabs.heatmap_tab import two_line_header
+
+    class M:                                    # 6 px a letter
+        def horizontalAdvance(self, s): return 6 * len(s)
+    assert two_line_header("Dimir Midrange", M(), 60) == "Dimir\nMidrange"
+    assert two_line_header("Mono Blue Belcher", M(), 60) == "Mono Blue\nBelcher"
+    assert two_line_header("Affinity", M(), 30) is None            # one word
+    assert two_line_header("Dimir Midrange", M(), 40) is None      # "Midrange" alone is too wide

@@ -382,6 +382,19 @@ def _parse_pasted(text: str) -> dict:
     return matrix
 
 
+def two_line_header(name: str, metrics, width: int):
+    """`name` broken at the space that makes the two lines most even, or None when it has
+    one word or a line would still be wider than `width`."""
+    words = name.split()
+    best = None
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        w = max(metrics.horizontalAdvance(a), metrics.horizontalAdvance(b))
+        if w <= width and (best is None or w < best[0]):
+            best = (w, f"{a}\n{b}")
+    return best[1] if best else None
+
+
 # ---------------------------------------------------------------------------
 # Matchup grid table (GR-2: fill the viewport, elide headers safely)
 # ---------------------------------------------------------------------------
@@ -450,6 +463,7 @@ class _MatchupTableWidget(QTableWidget):
             [max(4, int((w - pad) * 0.75)) for w in widths],
         )
 
+        two = False
         for i, name in enumerate(self._archetype_names):
             col = i + 1
             hh.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
@@ -458,8 +472,14 @@ class _MatchupTableWidget(QTableWidget):
             if item is None:
                 item = QTableWidgetItem()
                 self.setHorizontalHeaderItem(col, item)
-            item.setText(elided[name])
+            text = elided[name]
+            if text != name:        # "DIMIR...RANGE": the full name on two lines when that fits
+                split = two_line_header(name, metrics, max(4, int((widths[i] - pad) * 0.75)))
+                if split:
+                    text, two = split, True
+            item.setText(text)
             item.setToolTip(name)
+        hh.setMinimumHeight(44 if two else 0)
 
 
 # ---------------------------------------------------------------------------
