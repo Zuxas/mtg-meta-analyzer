@@ -2,6 +2,10 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Post-rotation Standard: what a list loses on 2027-01-29.** New `analysis/rotation.py` + `analysis/rotation_pool_2027.json` (3,818 names that stay legal: legal today and printed in a staying set; built by `scripts/build_rotation_pool.py` from Scryfall, run by hand). My Decks shows "After the Jan 29 rotation: loses N main / M sideboard cards" in the header of a Standard deck (cards on hover); the Deck Analyzer adds the same line under its legality result. Nothing is shown for other formats or once the date has passed (the new set's cards are not in the pool). The My Decks header line wraps: a long note made it 1,600 px wide. Five card names contain a word the push scanner blocks (two cookie names, two people's names), so the pool file stores a hash for those (`name_key`); the builder takes them with `--hash`. `tests/test_rotation.py`.
+
+2026-12-31 -- **Forge: switching the AI's ignored cards back on does not help (not adopted).** On a copy of Forge the `AI:RemoveDeck:All` line was removed from all 2,473 cards that carry it. The AI then plays them (Mishra's Bauble 109% of draws, Engineered Explosives 76%, Claws of Gix 83%, Goblin Bombardment 39%; all 0 before). The four Modern calibration pairs, 120 games each: 70.0 / 61.7 / 35.0 / 14.2 against 67.5 / 54.2 / 31.7 / 14.2 unpatched and 51.6 / 52.5 / 54.3 / 51.8 recorded. Mean gap 21.1 points patched, 19.5 unpatched. The pilots, not the card flags, are what keeps Forge away from recorded results.
+
 2026-12-31 -- **Visual pass 11: deck window, Average Deck side by side.** The Average Deck tab was one table of 75+ rows with the sideboard out of sight at the bottom; main deck and sideboard are now two tables side by side (a splitter; one table as before when either half is empty).
 
 2026-12-31 -- **Visual pass 10: Prep Checklist deck table ends on a whole row.** With ten saved decks the 340 px cap cut a row in half at the bottom edge; `whole_rows_height` stops at the last row that fits (the rest scroll).
