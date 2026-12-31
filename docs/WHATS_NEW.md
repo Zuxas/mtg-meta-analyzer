@@ -11,6 +11,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
 **Prep Checklist and the printout**
+- Event Optimizer: Analyze Field and the other buttons stay on screen instead of scrolling away, and the empty grade dash is gone when there is no grade.
 - My Decks > Match History shows a paper deck's matches straight away instead of "No matches in this filter". The matchup grid fills its pane, and the Match Log's matchup list is no longer cut off.
 - My Decks: the decklist shows in three columns (spells, lands, sideboard) so the whole 75 fits on screen, and the buttons along the bottom match.
 - Dashboard looks tidier: the top row of controls lines up, the three tables show more rows, and the chart is wider (its zoom and save buttons are behind "Chart tools").

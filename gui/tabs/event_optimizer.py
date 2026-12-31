@@ -239,40 +239,53 @@ class EventWidget(QWidget):
 
         lv.addWidget(field_box)
 
+        # Pinned under the scrolling inputs (visual pass 2026-12-31): always on screen.
+        foot = QWidget()
+        fv = QVBoxLayout(foot)
+        fv.setContentsMargins(theme.SPACE_MD, theme.SPACE_SM, theme.SPACE_MD, theme.SPACE_SM)
+        fv.setSpacing(theme.SPACE_XS)
         self._analyze_btn = QPushButton(btn_icon("analyze", color=theme.BTN_FG), "Analyze Field")
         self._analyze_btn.setStyleSheet(theme.btn_primary())
         self._analyze_btn.clicked.connect(self._run)
-        lv.addWidget(self._analyze_btn)
+        fv.addWidget(self._analyze_btn)
 
         self._prep_btn = QPushButton(btn_icon("tournament"), "Generate Prep Package")
         self._prep_btn.setStyleSheet(theme.btn_secondary())
         self._prep_btn.setToolTip("Printable HTML: your 75 + field analysis + SB plans + gap warnings")
         self._prep_btn.clicked.connect(self._generate_prep_package)
-        lv.addWidget(self._prep_btn)
+        fv.addWidget(self._prep_btn)
 
         self._checklist_btn = QPushButton("Open in Prep Checklist")
         self._checklist_btn.setStyleSheet(theme.btn_secondary())
         self._checklist_btn.setToolTip("Show this archetype in the Prep Checklist: your saved deck of it if there is\n"
                                        "one, else the archetype without a saved deck (no plans).")
         self._checklist_btn.clicked.connect(self._emit_open_checklist)
-        lv.addWidget(self._checklist_btn)
+        fv.addWidget(self._checklist_btn)
 
         self._gauntlet_btn = QPushButton(btn_icon("export"), "Export Gauntlet CSV")
         self._gauntlet_btn.setStyleSheet(theme.btn_secondary())
         self._gauntlet_btn.setToolTip("Export top meta decks as CSV for Team Resolve gauntlet pipeline")
         self._gauntlet_btn.clicked.connect(self._export_gauntlet)
-        lv.addWidget(self._gauntlet_btn)
+        fv.addWidget(self._gauntlet_btn)
 
         from gui.widgets.status_row import StatusRow
         self._status_row = StatusRow()
         self._status = self._status_row.label()        # back-compat alias
         self._progress = self._status_row.progress()   # back-compat alias
-        lv.addWidget(self._status_row)
+        fv.addWidget(self._status_row)
 
         lv.addStretch()
 
         left_scroll.setWidget(left)
-        splitter.addWidget(left_scroll)
+        left_col = QWidget()
+        lcv = QVBoxLayout(left_col)
+        lcv.setContentsMargins(0, 0, 0, 0)
+        lcv.setSpacing(0)
+        lcv.addWidget(left_scroll, 1)
+        lcv.addWidget(foot)
+        left_col.setMinimumWidth(270)
+        left_col.setMaximumWidth(340)
+        splitter.addWidget(left_col)
 
         # ── Right: results ─────────────────────────────────────────────
         right = QWidget()
@@ -290,6 +303,7 @@ class EventWidget(QWidget):
             "A+ 57%+   A 54%+   B 52%+   C 50%+   D 47%+   F below 47%.\n"
             "Shown dim when the range around that number includes 50%:\n"
             "then the letter is not telling you much.")
+        self._grade_lbl.setVisible(False)       # shown only when there is a letter
         hdr.addWidget(self._grade_lbl)
 
         info_col = QVBoxLayout()
@@ -952,6 +966,7 @@ class EventWidget(QWidget):
             self._wwr_lbl.setText(
                 f"Historical matchup benchmark: {wwr*100:.0f}% +/-{half*100:.0f} points - "
                 f"not a current forecast   (deck strength: {r['my_wr']*100:.1f}% est. MWP)")
+        self._grade_lbl.setVisible(self._grade_lbl.text() not in ("\u2013", "\u2014", ""))
         # a post-board estimate on top of pre-ban numbers is two guesses deep
         self._table.setColumnHidden(4, _stale)
         self._dates_note.setStyleSheet(
