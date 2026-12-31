@@ -31,6 +31,7 @@ MATCHUP_DATA_FORMAT = "tabs.matchup_data.format"
 MATCHUP_DATA_TIMEFRAME = "tabs.matchup_data.timeframe"
 
 # Scout
+PREP_LAST_ARCHETYPE = "tabs.prep_checklist.last_archetype"   # {"archetype", "format"}: typed box only
 SCOUT_DAYS = "tabs.scout.days"
 SCOUT_FORMAT = "tabs.scout.format"
 SCOUT_TOP = "tabs.scout.top"

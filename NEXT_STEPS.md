@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 124 (shipped):** checklist -> optimizer button and the remembered typed archetype. Next: read-only audit of the Predictions tab for inputs or columns that do nothing (never click Generate or Validate).
+
 **Pass 123 (shipped):** Event Optimizer button 'Open in Prep Checklist' (`open_checklist` signal, `open_for`, `saved_deck_index`). The reverse link (checklist -> optimizer with the same archetype) and remembering the last no-saved-deck archetype across restarts are not built.
 
 **Pass 122 (shipped):** Prep Checklist without a saved deck (`pseudo_deck`, `open_archetype`). Next steps here: a button in the Event Optimizer that opens the checklist for its current archetype (the Tournament Prep wrapper holds both tabs); remember the last typed archetype in UI state; the archetype box could complete from the format's current archetypes.

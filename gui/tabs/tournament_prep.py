@@ -148,6 +148,7 @@ class TournamentPrepTab(QWidget):
         layout.addWidget(inner)
         self._inner = inner
         self._rcq.open_checklist.connect(self._open_checklist)
+        self._prep_checklist.open_optimizer.connect(self._open_optimizer)
         # HYPOTHESES is Pro-only; MainWindow toggles it via the same
         # add/removeTab pattern the Ask-Claude tab uses (widget stays alive).
         self._hypotheses_added = True
@@ -167,6 +168,16 @@ class TournamentPrepTab(QWidget):
         """Event Optimizer -> Prep Checklist for the same archetype and format."""
         if self._prep_checklist.open_for(archetype, fmt):
             self._inner.setCurrentWidget(self._prep_checklist)
+
+    def _open_optimizer(self, deck: dict):
+        """Prep Checklist -> Event Optimizer for the same deck. A no-saved-deck archetype
+        only sets format and archetype: there is no list for the optimizer to load."""
+        if deck.get("id") is None:
+            self._rcq._fmt.setCurrentText(deck.get("format", ""))
+            self._rcq._my_arch.setEditText(deck.get("archetype", ""))
+        else:
+            self._rcq.load_deck(deck)
+        self._inner.setCurrentWidget(self._rcq)
 
     def set_hypotheses_visible(self, visible: bool):
         """Add/remove the HYPOTHESES sub-tab (Basic/Pro progressive
