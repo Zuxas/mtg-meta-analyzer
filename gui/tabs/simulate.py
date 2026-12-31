@@ -815,9 +815,10 @@ class SimulateTab(QWidget):
         desc.setWordWrap(True)
         layout.addWidget(desc)
 
-        # Controls row
-        ctrl = QHBoxLayout()
-        ctrl.setSpacing(theme.SPACE_SM)
+        # Controls row. It wraps: as one fixed row it made the whole window at least
+        # 1,640 px wide (visual pass 2026-12-31).
+        from gui.widgets.flow_layout import FlowLayout
+        ctrl = FlowLayout(h_spacing=theme.SPACE_SM, v_spacing=theme.SPACE_XS)
 
         ctrl.addWidget(QLabel("Format:"))
         self._fmt = QComboBox()
@@ -826,14 +827,12 @@ class SimulateTab(QWidget):
         self._fmt.setFixedWidth(120)
         ctrl.addWidget(self._fmt)
 
-        ctrl.addSpacing(8)
 
         ctrl.addWidget(QLabel("Deck:"))
         self._archetype = QComboBox()
         self._archetype.setMinimumWidth(220)
         ctrl.addWidget(self._archetype)
 
-        ctrl.addSpacing(8)
 
         ctrl.addWidget(QLabel("vs:"))
         self._opponent = QComboBox()
@@ -847,7 +846,6 @@ class SimulateTab(QWidget):
         self._archetype.currentIndexChanged.connect(self._on_archetype_change)
         self._fmt.currentIndexChanged.connect(self._on_format_change)
 
-        ctrl.addSpacing(12)
 
         ctrl.addWidget(QLabel("Games:"))
         self._n_games = QSpinBox()
@@ -856,13 +854,11 @@ class SimulateTab(QWidget):
         self._n_games.setValue(1000)
         ctrl.addWidget(self._n_games)
 
-        ctrl.addSpacing(12)
 
         self._on_play = QCheckBox("On the play (goldfish only)")
         self._on_play.setChecked(True)
         ctrl.addWidget(self._on_play)
 
-        ctrl.addStretch(1)
 
         from gui.icons_util import btn_icon
         self._run_btn = QPushButton(btn_icon("run", color=theme.BTN_FG), "Run")
@@ -913,6 +909,15 @@ class SimulateTab(QWidget):
         self._forge_update.connect(self._on_forge_update)
         ctrl.addWidget(self._forge_field_btn)
 
+        # Visual pass 2026-12-31: the four buttons were bare (dark icon on a dark button for Run)
+        # and shorter than the dropdowns beside them. Run is the main action; one height for all.
+        self._run_btn.setStyleSheet(theme.btn_primary())
+        for i in range(ctrl.count()):
+            w = ctrl.itemAt(i).widget()
+            if w is not None:
+                w.setFixedHeight(28)
+                if isinstance(w, QPushButton) and not w.styleSheet():
+                    w.setStyleSheet(theme.btn_secondary())
         layout.addLayout(ctrl)
 
         # Status line + indeterminate progress
@@ -930,6 +935,8 @@ class SimulateTab(QWidget):
         self._my_decks_combo.currentIndexChanged.connect(self._on_load_my_deck)
         my_decks_row.addWidget(self._my_decks_combo, 1)
         refresh = QPushButton("Refresh")
+        refresh.setFixedHeight(28)
+        refresh.setStyleSheet(theme.btn_secondary())
         refresh.setMaximumWidth(80)
         refresh.clicked.connect(self._refresh_my_decks)
         my_decks_row.addWidget(refresh)
@@ -982,6 +989,8 @@ class SimulateTab(QWidget):
         self._history_combo.currentIndexChanged.connect(self._on_history_pick)
         results_hdr.addWidget(self._history_combo)
         self._copy_btn = QPushButton(btn_icon("copy"), "Copy")
+        self._copy_btn.setFixedHeight(28)
+        self._copy_btn.setStyleSheet(theme.btn_secondary())
         self._copy_btn.setMaximumWidth(80)
         self._copy_btn.setToolTip("Copy the full results text to the clipboard.")
         self._copy_btn.clicked.connect(self._on_copy_results)

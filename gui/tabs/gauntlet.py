@@ -88,6 +88,8 @@ class GauntletTab(QWidget):
         self._add_edit.returnPressed.connect(self._add_archetype)
         add.addWidget(self._add_edit, 1)
         add_btn = QPushButton("Add")
+        add_btn.setFixedHeight(28)
+        add_btn.setStyleSheet(theme.btn_secondary())
         add_btn.clicked.connect(self._add_archetype)
         add.addWidget(add_btn)
         root.addLayout(add)

@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 8: Simulate and Gauntlet buttons.** Simulate: Run is styled as the main action (it was a dark icon on a dark button), Field / Play in Forge / Field in Forge / Refresh / Copy get the secondary style, all 28 px like the dropdowns. The Simulate control row wraps (FlowLayout): as one fixed row it forced the window to at least 1,640 px wide. Gauntlet: Add matches. Seen and NOT fixed: event and player names in the Gauntlet list with a replacement character ("14? Liga Lleida") - the accent was lost when the event was stored (scraper side, hot zone), so no display fix can restore it.
+
 2026-12-31 -- **Visual pass 7: Breaker Math readable.** The result pane was 10-11 px Consolas, the smallest text in the app; now the app font at 13 px (notes 12 px). Search (Card Browser, Deck Search, Head-to-Head) pictured: already follows the pattern, no change.
 
 2026-12-31 -- **Visual pass 6: Scout, Guides.** Both screens already followed the pattern. Scout: the repeat-pilots table shows eight rows (was five). Guides: Save Bookmark sits under the form it saves instead of at the bottom of the pane. Charts: Generate Chart and Save PNG sit under the controls, same reason. Search not pictured this round.
