@@ -6,6 +6,10 @@ Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails
 
 Standard: 22 recorded matches since 2026-11-30. The melee job is healthy and finds nothing newer; MTG_decklistcache stops at 2026-11-29 (re-run `scripts/import_decklistcache.py` when it moves).
 
+## Visual redesign (12/31, owner asked for it)
+
+Done: Dashboard. Next, in order: My Decks, Matchup Data, Match Log, Event Optimizer. Each: picture before, fix alignment / cut-off text / wasted space, picture after at 1700 and 1300 wide.
+
 ## Write actions checked (12/31)
 
 Done, read-only on live data or with the database calls replaced: match edit, deck Edit + OK (13 decks and their plans read back unchanged), plan Edit + OK, Import JSON, Share. Also done: bookmark delete, puzzle save, delete deck / plan / match (all ask first; there is no copy-plans action). The replay viewer window has been viewed at the start and mid-game (board, Jump To, zone text fixed). Still unviewed there: Stack tab with something on the stack, Notes tab, Export review output. Not yet: the orphan resolver (do not run on live data without the owner's yes).

@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **Visual pass 1: Dashboard.** Control row: every control 28 px high on one centre line (`CTRL_H`), labels dimmed; the "N archetypes loaded" line moved off its own row to the chart-mode row. Top tables: splitter 340/420 so they show nine rows at 1700x950 instead of six; panel widths 7:8:5 so Recent Top Finishes has room for player and event. Chart: the stock zoom/pan icon strip is hidden behind a "Chart tools" toggle; the deck checklist is capped at 250 px so the chart takes the width.
+
 2026-12-31 -- **Small readability fixes.** Bookmark save says when it replaced a link already bookmarked (INSERT OR REPLACE was silent). Prep Checklist column "Historical benchmark (pre-ban results)" was cut off; now "Pre-ban benchmark". Replay viewer "Always Visible" list reads Life / Mana / Phase / Stack. Standard view of the Prep Checklist viewed after the short-lines change: reads fine.
 
 2026-12-31 -- **Replay viewer: zone changes say what moved.** On the replay viewed, 208 of 765 listed events read just "Zone". `_zone_text` now gives "Discard: <card>", "<card> -> battlefield", "Ability -> stack", "7 cards -> hand" from the event's category and board diff. Jump To entries carry the game number when a match has more than one game; choosing one scrolls the event table to it. `tests/test_write_guards_2.py`.
