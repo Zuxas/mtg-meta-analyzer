@@ -62,5 +62,5 @@ def test_verdict_words_and_dead_sideboard_column(widget):
     t = widget._table
     verdict = {t.item(r, 0).text(): t.item(r, 7).text() for r in range(t.rowCount())}
     assert verdict["Scissors"].endswith("oo few matches")          # 7 matches
-    assert verdict["Paper"].lower().endswith("even or behind")     # 47% of 458: not "Unclear"
+    assert verdict["Paper"].lower().endswith("no clear disadvantage")     # 47% of 458: not "Unclear"
     assert t.isColumnHidden(4)                                     # no guide moves any number

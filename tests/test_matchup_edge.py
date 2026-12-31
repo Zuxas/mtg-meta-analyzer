@@ -13,8 +13,8 @@ def test_edge_needs_the_range_to_clear_fifty():
 def test_verdict_separates_close_from_unclear():
     from analysis.tournament import matchup_verdict
     assert matchup_verdict(0.52, 1157) == "Close"      # 49-55%: really near even
-    assert matchup_verdict(0.61, 21) == "Even or ahead"     # could be lopsided, could be even
-    assert matchup_verdict(0.47, 458) == "Even or behind"   # 42-52%: not shown to be better
+    assert matchup_verdict(0.61, 21) == "No clear edge"     # could be lopsided, could be even
+    assert matchup_verdict(0.47, 458) == "No clear disadvantage"   # 42-52%: not shown to be better
     assert matchup_verdict(0.50, 60) == "Unclear"           # wide, and centred on 50%
     assert matchup_verdict(0.29, 7) == "Too few matches"
     assert matchup_verdict(0.56, 858) == "Favored"

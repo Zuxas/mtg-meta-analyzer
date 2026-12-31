@@ -936,8 +936,8 @@ def matchup_verdict(wr: float, n: int) -> str:
     "Close" only when the whole range sits inside 44-56% (enough matches to say
     it really is near even); "No data" with no matches. Otherwise the range
     includes 50% but is wider than that, and the word says what the range still
-    allows: "Too few matches" under SMALL_SAMPLE; "Even or ahead" / "Even or
-    behind" when the middle is 52%+ / 48%- (47% from 458 matches: it may be even,
+    allows: "Too few matches" under SMALL_SAMPLE; "No clear edge" / "No clear
+    disadvantage" when the middle is 52%+ / 48%- (47% from 458 matches: it may be even,
     it may be worse, it is not shown to be better); "Unclear" in between.
     One word, "Unclear", used to cover all of these and most rows of a table."""
     if not n:
@@ -951,10 +951,10 @@ def matchup_verdict(wr: float, n: int) -> str:
         return "Close"
     if n < SMALL_SAMPLE:
         return "Too few matches"
-    return "Even or ahead" if wr >= 0.52 else "Even or behind" if wr <= 0.48 else "Unclear"
+    return "No clear edge" if wr >= 0.52 else "No clear disadvantage" if wr <= 0.48 else "Unclear"
 
 
-HISTORY_VERDICTS = ("Favored", "Unfavored", "Even or ahead", "Even or behind")   # get "Historically ..." after a ban
+HISTORY_VERDICTS = ("Favored", "Unfavored", "No clear edge", "No clear disadvantage")   # get "Historically ..." after a ban
 
 
 def rcq_equity(

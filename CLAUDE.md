@@ -531,6 +531,43 @@ The same rule on the Dashboard: its "Vs <my deck>" column is dim when the deck's
 - **Pooled field, paper event.** When there are too few paper lists to lead with (under 300), the Event Optimizer fills from all events and `pooled_vs_paper_note` says which decks' paper share differs.
 - **Standard match results are thin, not stopped** (6 matchup pairs with 10+ matches in the last 8 weeks on 2026-12-30; newest match 2026-12-26 -- `newest_match_date`); labels are not the cause. See `docs/reports/2026-12-30-standard-label-crosswalk.md`.
 
+### Prep screens: one set of words and floors
+The Prep Checklist, the Event Optimizer (screen and printable package), EV vs Field, My Deck
+vs Field and the Dashboard must say the same thing about the same matchup. The shared rules
+live in `analysis/tournament.py`; change them there, never per screen, and after changing one
+re-read the live rows of BOTH the checklist and the optimizer for a Standard and a Modern deck.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `REAL_MIN_MATCHES` | 5 | fewest matches for a pair's results to be shown anywhere (all dates) |
+| `SMALL_SAMPLE` | 20 | under this a number is marked "too few" on every screen |
+| `REAL_MIN_WINDOW` | 20 | optimizer: fewest matches INSIDE the chosen window; fewer falls through to all dates |
+| `REAL_PRIOR` | 20 | optimizer only: pseudo-matches at 50% a pair is shrunk toward (so its number differs from the checklist's raw rate for a thin pair; the cell says "pulled toward 50%") |
+| `EV_MIN_MATCHES` (`analysis/deck_ev.py`) | 10 | EV vs Field: fewest matches for a raw rate to enter the total; 5-9 = row source `thin` (shown, counted as 50%) |
+
+- **Verdict words** (`matchup_verdict`): Favored / Unfavored (range clears 50%), Close (range
+  inside 44-56%), No clear edge / No clear disadvantage (range includes 50%, middle 52%+ / 48%-),
+  Too few matches (under `SMALL_SAMPLE`), Unclear, No data. `HISTORY_VERDICTS` get the
+  "Historically ..." prefix when the results are mostly pre-ban.
+- **Prep Checklist status** (`row_status` wraps `_readiness`): READY / PLAN (plan, current
+  results), PLAN SET (plan saved, results mostly pre-ban: saved is not tested), GAP (no plan
+  against 5%+ of the field, or against a deck that is top-5 in every reading of the field --
+  `robustness()["always_untested"]`), LOW PRIO. **Export summary** writes the checklist as
+  Markdown (`prep_summary_markdown`, pure, built from the rows on screen) to
+  `exports/prep_summary_<deck>_<time>.md`: notes, opponent table, checkbox lists, the plans.
+- **Joins by name are normalised.** A saved plan's opponent, a match-log label and a field
+  archetype meet on `normalize(name).lower()`: `arch_key` / `plans_by_key` / `plan_cell`
+  (gui/tabs/event_optimizer.py), `stats_by_archetype` (own record: merges the labels as typed).
+  Never look a plan or a record up by the raw string.
+- **The sideboard-guide model has no input today.** The guides table holds links (none of
+  814 lists a card), so `rcq_equity` sets `flip.has_data` only when a guide lists cards to
+  bring in; without it there is no games-2-3 number, column or FLIP warning. EV vs Field's
+  "Post-board WR" is a different thing: the pre-board rate moved 5 points by the owner's own
+  Easy / Hard label on the plan (the tooltips say so).
+- **A column that cannot vary is hidden**: optimizer "With SB (est.)", Dashboard Rating under
+  `RATED_ROWS_MIN` (3) rated decks, My Deck vs Field "Placings sample". The optimizer table
+  has a Plan column (yes / draft / no / dash without a matching saved deck).
+
 ### Garbage collection and Qt
 `gui/main_thread_gc.py` disables automatic cyclic GC and runs it from a QTimer on the GUI thread (installed in `MainWindow.__init__`; `tests/conftest.py` does the same per test). A collection that starts inside a worker thread can destroy Qt objects off the GUI thread: an access violation with no traceback. Never call `gc.collect()` / `gc.enable()` from a worker.
 
