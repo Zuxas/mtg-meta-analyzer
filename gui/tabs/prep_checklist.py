@@ -770,7 +770,8 @@ class PrepChecklistTab(QWidget):
         elif rows and rows[0].get("paper_first") and getattr(self, "_size_text", ""):
             fl += "\n" + self._size_text
         self._ban_lbl.setToolTip(shape[1])
-        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows)) if t)
+        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows),
+                                      next_to_test(rows, top5)) if t)
         # nothing row-specific to say in any row: the column is dead width
         self._table.setColumnHidden(6, bool(rows) and not any(_why(r, common) for r in rows) and bool(common))
         # same for "Your WR" / "SB plan" when every row is a dash and the line above
@@ -829,6 +830,11 @@ class PrepChecklistTab(QWidget):
         self._table.blockSignals(False)
         self._plan_view.setHtml(self._sb_use_html or "Pick a row to see its sideboard plan.")
 
+    def _session_head(self, opp: str) -> str:
+        """Why this opponent, from the row the table already holds."""
+        row = next((r for r in getattr(self, "_rows", None) or [] if r.get("opp") == opp), None)
+        return session_header_html(row, self._top_everywhere()) if row else ""
+
     def _back_link(self) -> str:
         return (f"<p><a href='overview' style='color:{theme.ACCENT}'>&larr; Sideboard overview</a></p>"
                 if self._sb_use_html else "")
@@ -856,7 +862,7 @@ class PrepChecklistTab(QWidget):
         their_list = _opp_list_html(deck.get("format") or "", opp, has_plan=bool(match))
         if not match:
             self._plan_view.setHtml(
-                self._back_link() +
+                self._back_link() + self._session_head(opp) +
                 f"<h3 style='color:{theme.WARN}'>No sideboard plan for {opp}</h3>"
                 f"<p style='color:{theme.TEXT_DIM}'>Add one in the My Decks tab "
                 f"(select this deck → SB plans section).</p>"
@@ -868,7 +874,7 @@ class PrepChecklistTab(QWidget):
         if iss:
             html = (f"<p style='color:{theme.ERR}'><b>This plan cannot be done with the saved 75:</b> "
                     + "; ".join(iss) + ". Fix it in My Decks (SB plans).</p>") + html
-        self._plan_view.setHtml(self._back_link() + html + their_list)
+        self._plan_view.setHtml(self._back_link() + self._session_head(opp) + html + their_list)
 
 
 def _varies_html(fmt: str, opp: str, short: bool = False) -> str:
@@ -1466,6 +1472,7 @@ def prep_summary_markdown(deck: str, fmt: str, rows: list, above: str = "", reg=
         out += [f"Written {today}.", ""]
     # a file has no tooltips: drop the screen's pointer to one
     notes = [ln.replace(" (hover for more)", "").replace(" Dashboard switch: All events / Paper / Online.", "")
+             .replace(" Click its row for the plan and a current list.", "")
              for ln in above.splitlines() if ln.strip()]      # screen hints mean nothing on paper
     out += [f"> {ln}" for ln in notes] + ([""] if notes else [])
     reg = reg or {}
@@ -1553,6 +1560,56 @@ def _wr_item(wr, sample) -> QTableWidgetItem:
     return item
 
 
+def _played(r: dict) -> int:
+    """Own matches against this deck that count as testing the current format:
+    since the newest ban when there is one, else all of them."""
+    return sum(r["p_since"]) if r.get("p_since") is not None else int(r.get("p_n") or 0)
+
+
+def session_header_html(r: dict, top_everywhere=()) -> str:
+    """The top of the practice card for one opponent: status and why, how much of the
+    field it is, what the results say and how far they can be trusted, the player's
+    own testing, and what is still open. Built from the opponent-table row only."""
+    label, why = row_status(r, top_everywhere)
+    n = r.get("real_sample") or 0
+    if not n or r.get("real_wr") is None:
+        res = "no tournament results on file"
+    else:
+        res = (f"{r['real_wr']:.0%} over {n:,} matches"
+               + (", too few to lean on" if n < SMALL_SAMPLE else "")
+               + (", mostly pre-ban" if r.get("pre_ban") else ""))
+    since = " since the ban" if r.get("p_since") is not None else ""
+    played = _played(r)
+    if played and r.get("p_since") is not None:
+        mine = f"you are {r['p_since'][0]}-{r['p_since'][1]} against it since the ban"
+    elif played:
+        mine = f"you have {played} logged matches against it"
+    else:
+        mine = f"not played{since}"
+    todo = []
+    if not r.get("has_plan"):
+        todo.append("finish the sideboard plan" if r.get("draft") else "write a sideboard plan")
+    if not played:
+        todo.append(f"play it{since}")
+    dim = theme.TEXT_DIM
+    return (f"<p style='margin:0 0 8px 0;'><b>{label}</b> &middot; {r['meta_share'] * 100:.1f}% of the field"
+            f" &middot; {res} &middot; {mine}.<br><span style='color:{dim};'>{why}</span><br>"
+            + (f"<b>Still open:</b> {'; '.join(todo)}." if todo else "<b>Nothing open:</b> plan saved and played.")
+            + "</p>")
+
+
+def next_to_test(rows, top_everywhere=()) -> str:
+    """One line for above the table: the first opponent, in the table's order, that is
+    a GAP or has a plan nobody has tried (PLAN SET) and has not been played. "" if none."""
+    for r in rows or []:
+        if row_status(r, top_everywhere)[0] in ("GAP", "PLAN SET") and not _played(r):
+            since = " since the ban" if r.get("p_since") is not None else ""
+            what = "plan saved" if r.get("has_plan") else "plan unfinished" if r.get("draft") else "no plan yet"
+            return (f"Test next: {r['opp']} -- {what}, not played{since} "
+                    f"({r['meta_share'] * 100:.1f}% of the field). Click its row for the plan and a current list.")
+    return ""
+
+
 def row_status(r: dict, top_everywhere=()) -> tuple:
     """_readiness(), except that a deck with no plan is a GAP even under 5% when it
     is in `top_everywhere` (lower-case names): top-5 however the field is read and
@@ -1609,7 +1666,7 @@ def _format_plan_html(plan: dict, opponent: str) -> str:
             return f"<i style='color:{theme.TEXT_DIM};'>(none)</i>"
         return "".join(
             f"<div style='color:{color};'>{qty}× {name}</div>"
-            for name, qty in [_parse_card(c) for c in cards]
+            for name, qty in _summed(cards)
         )
 
     lines = [
@@ -1632,6 +1689,14 @@ def _format_plan_html(plan: dict, opponent: str) -> str:
         _list(draw_out, theme.ERR),
     ])
     return "".join(lines)
+
+
+def _summed(cards) -> list:
+    """[(name, copies)] in first-seen order: plans are stored one entry per copy."""
+    tot = {}
+    for name, qty in (_parse_card(c) for c in cards or []):
+        tot[name] = tot.get(name, 0) + qty
+    return list(tot.items())
 
 
 def _parse_card(entry):

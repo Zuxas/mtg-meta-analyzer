@@ -26,10 +26,10 @@ def test_summary_carries_every_row_and_the_caveats():
            "robust": {"per": [("field shown", 0.16, 0.0), ("8+ list events", 0.16, 0.0)],
                       "always_untested": ["Azorius Momo", "Dimir Midrange"], "moves": []}}
     md = prep_summary_markdown("Izzet Prowess", "standard", rows,
-                               "Field: all events (hover for more). Dashboard switch: All events / Paper / Online.\n\nSecond note.", reg, "2026-12-30")
+                               "Test next: A -- no plan yet, not played (9.0% of the field). Click its row for the plan and a current list.\nField: all events (hover for more). Dashboard switch: All events / Paper / Online.\n\nSecond note.", reg, "2026-12-30")
     lines = md.splitlines()
     assert lines[0] == "# RC prep summary: Izzet Prowess (standard)"
-    assert "> Field: all events." in lines and "> Second note." in lines and "hover" not in md and "Dashboard switch" not in md
+    assert "> Field: all events." in lines and "> Second note." in lines and "hover" not in md and "Dashboard switch" not in md and "Click its row" not in md
     assert "| Azorius Momo | 11.3% | 44% (354), mostly pre-ban | none | no | GAP |" in lines
     assert "| Jund Sacrifice | 9.7% | 54% (11), too few, mostly pre-ban | none | no | GAP |" in lines
     # a saved plan after a ban is not "READY": nothing current says the matchup is winnable

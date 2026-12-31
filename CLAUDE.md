@@ -555,6 +555,10 @@ re-read the live rows of BOTH the checklist and the optimizer for a Standard and
   `robustness()["always_untested"]`), LOW PRIO. **Export summary** writes the checklist as
   Markdown (`prep_summary_markdown`, pure, built from the rows on screen) to
   `exports/prep_summary_<deck>_<time>.md`: notes, opponent table, checkbox lists, the plans.
+- **Practice card.** Clicking an opponent row shows `session_header_html(row, top)` (status and why, share,
+  results with their footing, own testing, what is still open) above the plan and a current list of that
+  deck; `next_to_test(rows, top)` puts one "Test next: ..." line above the table. Both are pure and read
+  only the opponent-table row.
 - **Joins by name are normalised.** A saved plan's opponent, a match-log label and a field
   archetype meet on `normalize(name).lower()`: `arch_key` / `plans_by_key` / `plan_cell`
   (gui/tabs/event_optimizer.py), `stats_by_archetype` (own record: merges the labels as typed).
