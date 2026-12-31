@@ -456,10 +456,19 @@ class PrepChecklistTab(QWidget):
 
             a_norm = norm_arch(archetype).lower()
             rows = []
+            mirror = None
             for s in standings:
                 opp = s.get("archetype", "")
                 opp_norm = norm_arch(opp).lower()
                 if opp_norm == a_norm:
+                    # Not a row (its win rate is 50% by definition), but it must be said:
+                    # the mirror was the most played deck and appeared nowhere (2026-12-31).
+                    mp = plans_by_opp.get(opp_norm)
+                    me = personal.get(opp_norm) or personal.get(opp) or {}
+                    mirror = {"share": (venue["paper"].get(opp.strip().lower(), s.get("meta_share", 0))
+                                        if paper_first else s.get("meta_share", 0)),
+                              "plan": "saved" if mp and _plan_complete(mp) else "unfinished" if mp else "none",
+                              "record": (me.get("wins", 0), me.get("losses", 0)), "name": opp}
                     continue
 
                 real_wr, sample = matchup_vs(real, archetype, opp)
@@ -498,6 +507,7 @@ class PrepChecklistTab(QWidget):
                 html = ""
             for r in rows:
                 r["sb_use_html"] = html
+                r["mirror"] = mirror
             return sorted(rows, key=_priority, reverse=True)
 
         self._load_register(fmt)
@@ -898,8 +908,8 @@ class PrepChecklistTab(QWidget):
         elif rows and rows[0].get("paper_first") and getattr(self, "_size_text", ""):
             fl += "\n" + self._size_text
         self._ban_lbl.setToolTip(shape[1])
-        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, common_reasons_text(rows),
-                                      next_to_test(rows, top5)) if t)
+        above = "\n".join(t for t in (getattr(self, "_ban_text", ""), fl, mirror_line(rows),
+                                      common_reasons_text(rows), next_to_test(rows, top5)) if t)
         # nothing row-specific to say in any row: the column is dead width
         self._table.setColumnHidden(6, bool(rows) and not any(_why(r, common) for r in rows) and bool(common))
         # same for "Your WR" / "SB plan" when every row is a dash and the line above
@@ -1006,6 +1016,16 @@ class PrepChecklistTab(QWidget):
             html = (f"<p style='color:{theme.ERR}'><b>This plan cannot be done with the saved 75:</b> "
                     + "; ".join(iss) + ". Fix it in My Decks (SB plans).</p>") + html
         self._plan_view.setHtml(self._back_link() + self._session_head(opp) + html + their_list)
+
+
+def mirror_line(rows) -> str:
+    """The mirror is not a row of the table: one line with its share, plan and record."""
+    m = (rows[0].get("mirror") if rows else None) or None
+    if not m:
+        return ""
+    w, l = m["record"]
+    return (f"Mirror ({m['name']}): {m['share']:.1%} of the field, not listed below. "
+            f"Sideboard plan: {m['plan']}. Your record in it: {f'{w}-{l}' if w + l else 'no matches'}.")
 
 
 def _varies_html(fmt: str, opp: str, short: bool = False) -> str:

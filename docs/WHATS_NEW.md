@@ -10,6 +10,10 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - The Dashboard chart and the Charts tab no longer draw decks a ban removed. Meta Shift compares the time since the ban with the same number of days before it.
 - Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
 
+**Prep Checklist and the printout**
+- The mirror match now has its own line above the table: how much of the field it is, whether you have a plan, and your record.
+- The prep package printout warns when your list has a banned card, and marks sideboard plans that do not add up (5 cards in, 2 out).
+
 **Which of my decks**
 - Prep Checklist no longer puts a list with banned or rotated cards at the top. Those lists go to the bottom in red; hover to see the cards. More of your decks fit on screen.
 
