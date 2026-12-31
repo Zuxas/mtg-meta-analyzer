@@ -1616,7 +1616,7 @@ def row_status(r: dict, top_everywhere=()) -> tuple:
     never played against. One field's share is not the only measure of exposure."""
     label, why = _readiness(r)
     if label == "LOW PRIO" and r["opp"].strip().lower() in top_everywhere:
-        return "GAP", (f"No SB plan. Only {r['meta_share'] * 100:.1f}% of the field shown, but in the top 5 of "
+        return "GAP", (f"{'Sideboard plan unfinished' if r.get('draft') else 'No SB plan'}. Only {r['meta_share'] * 100:.1f}% of the field shown, but in the top 5 of "
                        "every reading of the field (this one, events with 8+ lists, all events) and never "
                        "played against.")
     return label, why
@@ -1644,11 +1644,12 @@ def _readiness(r: dict) -> tuple:
             return "READY", "SB plan exists; matchup is winnable."
         return "PLAN", (f"SB plan exists but the matchup is tough "
                          f"({round(wr * 100)}% WR). Review the plan.")
-    # No plan
+    # No plan (or one that is started: cards in and cards out do not match yet)
+    lead = "Sideboard plan unfinished" if r.get("draft") else "No SB plan"
     if meta_share >= 0.05:
-        return "GAP", (f"No SB plan — {round(meta_share * 100, 1)}% of the "
+        return "GAP", (f"{lead} — {round(meta_share * 100, 1)}% of the "
                        f"field. High priority to build one.")
-    return "LOW PRIO", (f"No SB plan, but only {round(meta_share * 100, 1)}% "
+    return "LOW PRIO", (f"{lead}, but only {round(meta_share * 100, 1)}% "
                         f"of the field. Low priority.")
 
 

@@ -1122,7 +1122,7 @@ class EventWidget(QWidget):
 
         # Store result and render the full recommendations panel
         self._last_result = r
-        self._guide_arch_lbl.setText("(click a matchup row for detailed guide analysis)")
+        self._guide_arch_lbl.setText("(click a matchup row for its guides)")
         self._render_recs_html(r, selected_matchup=None)
 
     def _on_matchup_selected(self):
@@ -1305,9 +1305,9 @@ class EventWidget(QWidget):
             if guide_matchups:
                 parts.append(
                     f'<p style="margin-top:10px; color:{theme.TEXT_DIM}; font-size:10px;">'
-                    f'Guide data available for {len(guide_matchups)} of '
+                    f'Guides to read are on file for {len(guide_matchups)} of '
                     f'{len(r["matchups"])} matchups. '
-                    f'Click a matchup row for detailed G2/G3 analysis.</p>'
+                    f'Click a matchup row to see them.</p>'
                 )
             else:
                 parts.append(

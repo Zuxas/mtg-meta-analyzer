@@ -97,3 +97,30 @@ def test_ready_column_follows_the_deck_table_when_it_arrives_second(tab):
                                                        "always_untested": ["Dimir Midrange"], "moves": []}))])
     assert tab._table.item(0, 5).text() == "GAP" and "top 5" in tab._table.item(0, 5).toolTip()
     assert tab._table.item(1, 5).text() == "GAP"       # 9.8%, no plan: unchanged
+
+
+def test_row_click_fills_the_practice_card(tab, monkeypatch):
+    """`_on_row_changed` with a plan (found under a short saved name), with a plan that
+    cannot be done, and without a plan. No database: plans and the opponent's list are stubbed."""
+    import db.saved_decks as sd
+    import gui.tabs.prep_checklist as P
+    plans = [{"opponent_archetype": "Affinity", "play_in": ["Wrath", "Wrath"], "play_out": ["Push", "Push"]},
+             {"opponent_archetype": "Boros Energy", "play_in": ["Wrath"], "play_out": ["Not In Deck"]}]
+    monkeypatch.setattr(sd, "get_sb_plans", lambda _id: plans)
+    monkeypatch.setattr(P, "_opp_list_html", lambda fmt, opp, has_plan=False: "<p>THEIR LIST</p>")
+    tab._current_deck = {"id": 7, "name": "Esper Blink", "format": "modern",
+                         "mainboard": {"Push": 4}, "sideboard": {"Wrath": 2}}
+    tab._on_data([_opp("Izzet Affinity", has_plan=True, plan=plans[0]),
+                  _opp("Boros Energy", has_plan=True, plan=plans[1]),
+                  _opp("Dimir Midrange", meta_share=0.048)])
+    tab._on_row_changed(0)
+    text = tab._plan_view.toPlainText()
+    assert "PLAN SET" in text and "Still open: play it since the ban." in text
+    assert "Wrath" in text and "THEIR LIST" in text and "cannot be done" not in text
+    tab._on_row_changed(1)
+    assert "This plan cannot be done with the saved 75" in tab._plan_view.toPlainText()
+    tab._on_row_changed(2)
+    text = tab._plan_view.toPlainText()
+    assert "No sideboard plan for Dimir Midrange" in text and "write a sideboard plan" in text
+    tab._on_row_changed(-1)                 # nothing selected: no error, pane unchanged
+    assert "Dimir Midrange" in tab._plan_view.toPlainText()
