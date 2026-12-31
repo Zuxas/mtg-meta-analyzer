@@ -137,7 +137,7 @@ class ScoutTab(QWidget):
         hh.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         hh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         hh.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        self._pilot_tbl.setMaximumHeight(180)
+        self._pilot_tbl.setMaximumHeight(280)      # eight pilots, not five
         self._pilot_tbl.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._pilot_tbl.customContextMenuRequested.connect(self._on_pilot_menu)
         rl.addWidget(QLabel("<b>Repeat offenders (most top cuts and MTGO League 5-0s in the window)</b>"))

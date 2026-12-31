@@ -118,8 +118,6 @@ class KnowledgeBaseTab(QWidget):
         self._note_input.setMaximumHeight(70)
         lv.addWidget(self._note_input)
 
-        lv.addStretch()
-
         self._add_btn = QPushButton(btn_icon("save"), "Save Bookmark")
         self._add_btn.setStyleSheet(theme.btn_primary())
         self._add_btn.clicked.connect(self._save_bookmark)
@@ -129,6 +127,7 @@ class KnowledgeBaseTab(QWidget):
         self._form_status.setWordWrap(True)
         self._form_status.setStyleSheet(f"color: {theme.ACCENT}; font-size: 11px;")
         lv.addWidget(self._form_status)
+        lv.addStretch()         # the button sits right under the form, not at the bottom of the pane
 
         outer.addWidget(left)
 
