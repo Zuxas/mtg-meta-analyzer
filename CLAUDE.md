@@ -555,6 +555,8 @@ re-read the live rows of BOTH the checklist and the optimizer for a Standard and
   `robustness()["always_untested"]`), LOW PRIO. **Export summary** writes the checklist as
   Markdown (`prep_summary_markdown`, pure, built from the rows on screen) to
   `exports/prep_summary_<deck>_<time>.md`: notes, opponent table, checkbox lists, the plans.
+- **No saved deck.** `open_archetype(archetype, fmt)` opens the checklist on a `pseudo_deck` (no id, no cards):
+  everything except plans works; code that reads plans must keep tolerating `deck["id"] is None`.
 - **Practice card.** Clicking an opponent row shows `session_header_html(row, top)` (status and why, share,
   results with their footing, own testing, what is still open) above the plan and a current list of that
   deck; `next_to_test(rows, top)` puts one "Test next: ..." line above the table. Both are pure and read
