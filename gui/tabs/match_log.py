@@ -469,7 +469,7 @@ class MatchLogTab(QWidget):
         right.setCollapsible(0, True)
         right.setCollapsible(1, True)
         splitter.addWidget(right)
-        splitter.setSizes([640, 520])
+        splitter.setSizes([780, 480])      # at 1300 wide the table was cut at P/D, the reason column off screen
         splitter.setCollapsible(1, True)
         outer.addWidget(splitter, 1)
 
