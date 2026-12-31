@@ -433,6 +433,12 @@ class KnowledgeBaseTab(QWidget):
         if origin != "bookmark":
             self._table_status.setText("Only manual bookmarks can be deleted (guides re-sync from sheet).")
             return
+        from PyQt6.QtWidgets import QMessageBox
+        title = self._table.item(row, 0).text() or url
+        if QMessageBox.question(self, "Delete bookmark", f"Delete the bookmark \"{title}\"?",
+                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                                ) != QMessageBox.StandardButton.Yes:
+            return
 
         def _do():
             from db.database import get_connection

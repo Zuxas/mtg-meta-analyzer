@@ -272,16 +272,24 @@ def build_timeline_tree(events: list, my_seat, opp_seat, opp_name: str = "Opp") 
         parent_children.append(node)
         return node
 
+    # Mulligans and keeps happen before turn 1, but the log still carries turn 0 (game 1) or the
+    # LAST turn of the previous game (games 2 and 3), which read as "Turn 0 -- ?" and as a
+    # "Turn 14" at the top of game 2. In a game that has a turn 1, everything before it is pre-game.
+    has_one = {ev.get("game_num") for ev in events if ev.get("turn_num") == 1}
+    started: set = set()
     for ev in events:
         gnum = ev.get("game_num")
         g = _get_child(games, ("g", gnum), lambda: {
             "type": "game", "game_num": gnum,
             "label": f"Game {gnum}", "children": []})
         tnum = ev.get("turn_num")
-        t = _get_child(g["children"], ("t", tnum), lambda: {
-            "type": "turn", "turn_num": tnum,
-            "label": _turn_label(tnum, ev.get("active_seat"), my_seat,
-                                 opp_seat, opp_name),
+        if tnum == 1:
+            started.add(gnum)
+        pre = gnum in has_one and gnum not in started
+        t = _get_child(g["children"], ("t", "pre" if pre else tnum), lambda: {
+            "type": "turn", "turn_num": 0 if pre else tnum,
+            "label": "Before turn 1" if pre else _turn_label(
+                tnum, ev.get("active_seat"), my_seat, opp_seat, opp_name),
             "children": []})
         ph = ev.get("phase")
         p = _get_child(t["children"], ("p", ph), lambda: {

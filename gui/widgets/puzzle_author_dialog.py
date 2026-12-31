@@ -182,5 +182,11 @@ class PuzzleAuthorDialog(QDialog):
         return pid
 
     def _on_save(self) -> None:
+        # A puzzle with no question or no answer used to be saved as "(no question)" and then
+        # served in the daily feed, where it cannot be solved.
+        if not self._question_edit.text().strip() or not self._solution_edit.toPlainText().strip():
+            from PyQt6.QtWidgets import QMessageBox
+            QMessageBox.warning(self, "Not saved", "A puzzle needs a question and a solution.")
+            return
         self._save_and_return_id()
         self.accept()
