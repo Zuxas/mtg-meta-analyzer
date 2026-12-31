@@ -1353,6 +1353,19 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
         # Use _MATCH_DATE_KEY normalization so DD/MM/YY dates compare correctly.
         q += f" AND ({_MATCH_DATE_KEY}) >= ?"
         params.append(_dt_to_db_str(since))   # ISO string
+    # Events whose decks are named by their cards (analysis/card_matches.py) replace their
+    # typed rows here: same matches, so never both.
+    card_events, card_pairs, card_seats = set(), {}, {}
+    if sources == "observed":
+        try:
+            from analysis.card_matches import pairs as _card_pairs
+            card_events, card_pairs, card_seats = _card_pairs(format_name, _dt_to_db_str(since) if since else None)
+        except Exception:
+            pass
+    held = sorted(card_events)
+    not_held = f" AND event_id NOT IN ({','.join('?' * len(held))})" if held else ""
+    q += not_held
+    params += held
     # Thresholds are applied in Python AFTER the crosswalk pools the rows, so
     # a deck split across several melee names is not filtered out in pieces.
     q += " GROUP BY arch_a, arch_b"
@@ -1365,18 +1378,18 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
             freq_q = f"""
                 SELECT arch, SUM(n) AS total FROM (
                     SELECT player1_arch AS arch, COUNT(*) AS n
-                    FROM matches WHERE 1=1{_fc}{_sc} AND player1_arch != ''
+                    FROM matches WHERE 1=1{_fc}{_sc}{not_held} AND player1_arch != ''
                       AND player1_arch NOT IN ({",".join("?" * len(EXCLUDE_ARCHETYPES))})
                     GROUP BY player1_arch
                     UNION ALL
                     SELECT player2_arch, COUNT(*)
-                    FROM matches WHERE 1=1{_fc}{_sc} AND player2_arch != ''
+                    FROM matches WHERE 1=1{_fc}{_sc}{not_held} AND player2_arch != ''
                       AND player2_arch NOT IN ({",".join("?" * len(EXCLUDE_ARCHETYPES))})
                     GROUP BY player2_arch
                 ) GROUP BY arch HAVING total >= ?
             """
             freq_rows = conn.execute(
-                freq_q, _fp + excl_params + _fp + excl_params + [0]
+                freq_q, _fp + held + excl_params + _fp + held + excl_params + [0]
             ).fetchall()
             rows = conn.execute(q, params).fetchall()
 
@@ -1387,6 +1400,9 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
         for r in freq_rows:
             name = field_label(r["arch"], fmt)
             seats[name] = seats.get(name, 0) + r["total"]
+        for name, n in card_seats.items():
+            name = field_label(name, fmt)
+            seats[name] = seats.get(name, 0) + n
         valid_archs = {a for a, n in seats.items() if n >= min_arch_appearances}
 
         pooled = {}
@@ -1402,6 +1418,15 @@ def _get_real_matchup_winrates_impl(format_name, since, min_matches, min_arch_ap
             c[1] += wb
             c[2] += r["draws"] or 0
             c[3] += r["total"]
+        for (a, b), (wa, wb, dr, n) in card_pairs.items():
+            a, b = field_label(a, fmt), field_label(b, fmt)
+            if a == b or a in EXCLUDE_ARCHETYPES or b in EXCLUDE_ARCHETYPES:
+                continue
+            if a > b:
+                a, b, wa, wb = b, a, wb, wa
+            c = pooled.setdefault((a, b), [0, 0, 0, 0])
+            for i, x in enumerate((wa, wb, dr, n)):
+                c[i] += x
         for (a, b), (wins_a, wins_b, draws, total) in pooled.items():
             if total < min_matches or a not in valid_archs or b not in valid_archs:
                 continue

@@ -4,6 +4,10 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 ## 2026-12-31
 
+**Matchup win rates rest on far more matches**
+- Decks in tournament results are now recognised by their cards instead of the name the player typed, and results from the public MTG_decklistcache collection were added (thanks to its maintainers). In Standard, matchups with at least 20 matches since the ban went from 62 to 116; Dimir Aggro, for one, had almost none before.
+- Your deck's expected win rates may shift by a point or two because of it. The added results end on November 29, so there is nothing new for Modern after the ban.
+
 **Match Log**
 - Say why you lost: click "add" in the new last column of a loss and pick a reason, or type your own line. The line above the table adds them up for the matches you are looking at; hover it for the split by opponent.
 - New line above the table: your win rate in game 1 against games 2 and 3, for the matches listed. Pick a deck to see where your sideboarding helps and where it costs you.
