@@ -316,6 +316,9 @@ inserted after a Pro one would silently reorder META on every toggle.
   Meta), persisted via `global.dash_banner_dismissed`.
 - State keys live in `gui/state_keys.py`: `UI_LEVEL`, `DASH_BANNER_DISMISSED`.
 
+### What's new
+`docs/WHATS_NEW.md` is the player-facing change list (dated `## YYYY-MM-DD` sections, newest first, plain words). `gui/widgets/whats_new.py::WhatsNewButton` in the header opens it non-modally and shows '(new)' until the newest section was opened (`global.whats_new_seen`). Add a bullet there for every player-visible change; never open it automatically.
+
 ### Button icons
 `gui/icons_util.py::btn_icon(name)` maps a semantic action name to a font-awesome glyph via
 `_ICON_MAP`, returning a **null QIcon** when qtawesome is missing or the name is unknown — Qt

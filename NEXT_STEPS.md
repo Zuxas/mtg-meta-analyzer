@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**What's new (shipped 2026-12-30):** header button + `docs/WHATS_NEW.md`. RULE from here on: every pass that changes what a player sees adds a bullet under today's `## YYYY-MM-DD` section of that file (new section on a new day), in player words, no file or function names. Next unaudited screens: Simulate, Chapin.
+
 **Match depth (measured 2026-12-30, second half of owner question 2; nothing written):** the melee scraper works; recent weeks are thin at the source (few 32+ events, RCQs without public decklists). Owner choices: (a) lower `--min-players` to 16 for Standard and Modern with a name filter for off-format events (about +9% Standard matches since the ban, 51 for December); (b) show the Untapped Bo3 ladder numbers more prominently for Standard, where paper data is thin; (c) leave as is. Re-measure after the January RC season starts: `python C:\\mtg-shots\\_melee_disc.py standard modern` (scratch) or `python -m scrapers.mtgmelee_scraper --format standard --dry-run`.
 
 **Event types (shipped 2026-12-30, first half of owner question 2):** scraper fix + `scripts/backfill_event_types.py`, 4,976 events typed on LIVE with a backup. Open, needs the owner: re-type events typed BEFORE 2026 with the same rule (181 MTGO qualifier-type events sit in paper; historical paper store leagues sit in online as mtgo_league). Second half of question 2 (deeper recent match results for Standard and Modern) is next: read the match scraper, measure how thin, dry run, then scrape with `--counts` verification.

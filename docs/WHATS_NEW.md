@@ -1,0 +1,39 @@
+# What's new
+
+What changed in the app, newest first, in plain words. Open it from the **What's new** button in the header.
+
+## 2026-12-30
+
+**Your data**
+- Arena matches are filed under the format they were played in. Before, every match took the format of the screen that started the sync. 24 of your matches moved: ladder matches from Modern to Standard, Explorer to Pioneer, Historic to Historic, drafts and sealed to Limited. A draft pool is no longer turned into a saved deck.
+- Every tournament knows again whether it was paper or online. The scraper had stopped recording that in early 2026; 4,976 events were fixed. The Paper / Online switch on the Dashboard no longer guesses from the event name.
+- Brawl games are left out of the Arena import.
+
+**Tournament prep**
+- Event Optimizer has an **Open in Prep Checklist** button, and the checklist has **Open in Event Optimizer**. Both carry the deck across.
+- The Prep Checklist works for a deck you have not saved: type the archetype, pick the format, press Open. It remembers the last one you typed.
+
+**Meta (Pro mode)**
+- Predictions: the Actual column answers in the same unit as the call ("from 3.6%" ... "to 4.6%"), unscored rows say when their week ends, and the status line says how current the list is.
+- Calibration: a real win rate from fewer than 20 matches is shown on grey as "too few" and no longer colours the cell.
+
+## 2026-12-29
+
+**One rule for thin numbers, on every prep screen**
+- A matchup needs 5 recorded matches to be shown at all and 20 to be called. Under 20 it reads "too few" instead of looking like a real number. Event Optimizer, Prep Checklist, EV vs Field, My Deck vs Field and the Dashboard now agree with each other.
+- Verdicts use the same words everywhere: Favored, Unfavored, Close, No clear edge, Too few matches, No data.
+- Columns that had nothing behind them are hidden (the games 2-3 estimate with no sideboard plan feeding it).
+
+**Prep Checklist**
+- Says which matchups still need a sideboard plan, which plan to test next, and marks a plan as "set, untested" until you have played it since the last ban.
+- Click a row for a practice card: your plan with copies summed, your own record, a current list of the opposing deck.
+- **Export summary** writes the checklist as one page you can print or paste.
+- A plan with cards in and none out is called unfinished, not ready.
+
+**Event Optimizer**
+- New Plan column: yes, draft or no for each opposing deck.
+- The prep package prints your whole sideboard plan per matchup, and includes a current list of the archetype when you have no saved deck.
+
+**Fixes**
+- A crash when opening the Prep Checklist is fixed.
+- A selected table row keeps its green / red / amber cell colours.
