@@ -125,6 +125,16 @@ class DeckEvWidget(QWidget):
             "Opponent", "Field %", "Pre-board WR", "Post-board WR",
             "Diff", "Source", "N", "Contrib", "Post-board need"
         ])
+        self._tbl.horizontalHeaderItem(3).setToolTip(
+            "The pre-board win rate moved by YOUR difficulty label on the saved sideboard plan:\n"
+            "Easy +5 points, Hard -5, Medium or no plan: unchanged.\n"
+            "A label you set, not a measurement; the total above uses this column.")
+        self._tbl.horizontalHeaderItem(4).setToolTip(
+            "The difficulty you set on your sideboard plan for this matchup (My Decks >\n"
+            "Sideboard Plans). A dash = no plan saved.")
+        self._tbl.horizontalHeaderItem(6).setToolTip(
+            "Matches behind the win rate. Under 20 is marked 'too few': one good or bad day\n"
+            "moves the number a lot.")
         self._tbl.horizontalHeaderItem(8).setToolTip(
             "How often you must win sideboarded GAMES for this matchup to be an even MATCH.\n"
             "Assumes games 2 and 3 are won at the same rate; play / draw is not modelled.\n"
@@ -276,13 +286,20 @@ class DeckEvWidget(QWidget):
             share.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self._tbl.setItem(ri, 1, share)
 
-            pre = QTableWidgetItem(f"{row['pre_board_wr']*100:.1f}%")
+            guess = row["source"] == "guess"      # no matches: "50.0%" would read as a result
+            pre = QTableWidgetItem("\u2014" if guess else f"{row['pre_board_wr']*100:.1f}%")
+            if guess:
+                pre.setToolTip("No match results between the two decks: counted as 50% in the total.")
             pre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             pre.setForeground(QColor(theme.TEXT) if getattr(self, "_stale", False)      # history: no red / green
                               else theme.edge_fg(row['pre_board_wr'], row.get("sample_n") or 0))
             self._tbl.setItem(ri, 2, pre)
 
-            post = QTableWidgetItem(f"{row['post_board_wr']*100:.1f}%")
+            post = QTableWidgetItem("\u2014" if guess else f"{row['post_board_wr']*100:.1f}%")
+            shift = round((row["post_board_wr"] - row["pre_board_wr"]) * 100)
+            if shift and row.get("difficulty"):
+                post.setToolTip(f"{row['pre_board_wr']*100:.1f}% moved {shift:+d} points by your "
+                                f"'{row['difficulty']}' label on the sideboard plan. A label, not a measurement.")
             post.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             post.setForeground(QColor(theme.TEXT) if getattr(self, "_stale", False)      # history: no red / green
                               else theme.edge_fg(row['post_board_wr'], row.get("sample_n") or 0))
@@ -301,7 +318,8 @@ class DeckEvWidget(QWidget):
             src_item.setForeground(_SOURCE_COLORS.get(src, QColor(theme.TEXT)))
             self._tbl.setItem(ri, 5, src_item)
 
-            n_item = QTableWidgetItem(str(row["sample_n"]) if row["sample_n"] > 0 else "—")
+            n_item = QTableWidgetItem((str(row["sample_n"]) + (": too few" if row["sample_n"] < 20 else ""))
+                                      if row["sample_n"] > 0 else "—")
             n_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             if row["sample_n"] < 20 and src != "mirror":
                 n_item.setForeground(QColor(theme.WARN))
