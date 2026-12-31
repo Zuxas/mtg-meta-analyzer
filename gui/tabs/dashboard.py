@@ -352,6 +352,22 @@ def _apply_empty_state(tbl, has_rows: bool, override=None) -> None:
 
 
 RATED_ROWS_MIN = 3
+SHIFT_FEW_LISTS = 10     # Meta Shift: under this many lists in both periods, a move is noise
+
+
+def shift_share_text(share: float, lists: int) -> str:
+    """Share with the number of lists behind it: '4.7% (34)'."""
+    return f"{share * 100:.1f}% ({lists})"
+
+
+def shift_is_thin(row: dict) -> bool:
+    return max(row.get("current_apps") or 0, row.get("prior_apps") or 0) < SHIFT_FEW_LISTS
+
+
+def shift_status_text(row: dict, labels: dict) -> str:
+    """Status word, marked when the deck has too few lists for the word to mean much."""
+    label = labels.get(row["status"], row["status"])
+    return f"{label} (few lists)" if shift_is_thin(row) else label
 
 
 def rated_rows(ranked, ratings) -> int:
@@ -2171,7 +2187,8 @@ class DashboardTab(QWidget):
         summary = QLabel(
             f"{result['current_label']} vs {result['prior_label']}  \u2014  "
             f"{s['rising']} rising, {s['falling']} falling, "
-            f"{s['new']} new, {s['gone']} gone"
+            f"{s['new']} new, {s['gone']} gone.  "
+            "Numbers in brackets are decklists. A deck written two ways counts as two decks here."
         )
         summary.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px; padding: 4px;")
         layout.addWidget(summary)
@@ -2202,8 +2219,8 @@ class DashboardTab(QWidget):
             tbl.setItem(ri, 0, QTableWidgetItem(a["archetype"]))
 
             for ci, val in [
-                (1, f"{a['current_share']*100:.1f}%"),
-                (2, f"{a['prior_share']*100:.1f}%"),
+                (1, shift_share_text(a["current_share"], a.get("current_apps") or 0)),
+                (2, shift_share_text(a["prior_share"], a.get("prior_apps") or 0)),
             ]:
                 it = QTableWidgetItem(val)
                 it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -2237,11 +2254,15 @@ class DashboardTab(QWidget):
 
             # Status
             st = a["status"]
-            si = QTableWidgetItem(_STATUS_LABELS.get(st, st))
-            si.setForeground(QColor(_STATUS_COLORS.get(st, theme.TEXT_DIM)))
+            thin = shift_is_thin(a)
+            si = QTableWidgetItem(shift_status_text(a, _STATUS_LABELS))
+            si.setForeground(QColor(theme.TEXT_DIM if thin else _STATUS_COLORS.get(st, theme.TEXT_DIM)))
             f = si.font()
-            f.setBold(True)
+            f.setBold(not thin)
             si.setFont(f)
+            if thin:
+                si.setToolTip(f"Fewer than {SHIFT_FEW_LISTS} lists in either period: 'new', 'gone' or a "
+                              "share move here is a handful of players, not a trend.")
             tbl.setItem(ri, 6, si)
 
         layout.addWidget(tbl, 1)

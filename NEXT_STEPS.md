@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Pass 130 (shipped):** Meta Shift list counts + 'few lists'. Model findings left: 'rising' fires at a 0.5-point share move regardless of sample (Jund Sacrifice 'rising' while its list count fell 79 -> 70, because the period totals differ); WR Now is the placement-based estimate, not match results. Next: Search > Card Browser / Deck Search audit.
+
 **Pass 129 (shipped):** Calibration '!' flag, Match Log filter formats, borrowed-pilot check. Next: Dashboard 'Best Deck' and 'Meta Shift' buttons -- what they claim versus the sample behind it.
 
 **Pass 128 (shipped):** legality age note. OPEN, needs the owner (database write to `card_data`): refresh stored legalities from the Scryfall bulk file (backup + dry run; measured 89 Standard cards wrongly not_legal, 12 banned cards wrongly legal across Standard / Modern / Pioneer) and make the weekly Scryfall job keep them fresh. Model findings for the Chapin scorer: threat classification misses prowess / cheap spell-payoff threats (Izzet Prowess: 'avg threat CMC 4.50, slow clock'); Velocity counts only draw spells (Boros Energy: Poor). Next: Calibration cells show the mtg-sim mismodel flag; Match Log format pickers.
