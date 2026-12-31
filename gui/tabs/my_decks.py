@@ -611,6 +611,15 @@ class MyDecksTab(QWidget):
         self._deck_match_history = DeckMatchHistory()
         self._detail_tabs.addTab(self._deck_match_history, "Match History")
 
+        # Visual pass 2026-12-31: the three button rows mixed 22, 26 and 30 px buttons, some
+        # styled and some bare. One height; bare ones get the secondary look.
+        for row in (btn_row, exp_row, sb_btn_row):
+            for i in range(row.count()):
+                b = row.itemAt(i).widget()
+                if isinstance(b, QPushButton):
+                    b.setFixedHeight(28)
+                    if not b.styleSheet():
+                        b.setStyleSheet(theme.btn_secondary())
         rv.addWidget(self._detail_tabs, 1)
 
         splitter.addWidget(right)
