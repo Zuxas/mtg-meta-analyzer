@@ -781,6 +781,7 @@ class EventWidget(QWidget):
                 "result": result, "sb_plans": sb_plans, "personal": personal,
                 "deck": loaded_deck, "fmt": fmt, "tf_label": tf_label,
                 "other_deck": other,
+                "current_list_html": _current_list_html(fmt, archetype) if not loaded_deck else "",
             }
 
         @_skip_if_widgets_deleted
@@ -942,6 +943,9 @@ class EventWidget(QWidget):
             note.append("The win rate above is built on those results: history, not a forecast "
                         "for this event. No grade or top-cut chance is given until the "
                         "post-ban results outnumber the old ones.")
+        nd = no_deck_note(r.get("plans"), r["my_archetype"], self._fmt.currentText())
+        if nd:
+            note.append(nd)
         self._dates_note.setText("\n".join(note))
         self._dates_note.setWordWrap(True)
         self._dates_note.setVisible(bool(note))
@@ -1380,6 +1384,37 @@ def plan_cell(plans, opponent: str, mine: str = "") -> tuple:
     return "yes", "A complete sideboard plan is saved. The prep package prints it."
 
 
+def _current_list_html(fmt: str, archetype: str) -> str:
+    """The practice card's lists for an archetype (read-only); "" on any failure."""
+    try:
+        from gui.tabs.prep_checklist import _opp_list_html
+        return _opp_list_html(fmt, archetype)
+    except Exception:
+        return ""
+
+
+def current_list_section(archetype: str, fmt: str, html: str) -> str:
+    """Prep-package section shown when no saved deck of this archetype is loaded: a
+    current list of the archetype from published results, so the page is usable
+    before the player has saved a 75. `html` = what the Prep Checklist's practice
+    card shows for that archetype (builds since the ban, or one recent list)."""
+    if not (html or "").strip():
+        return ""
+    return (f'<h2>A current {archetype} list (not yours)</h2>'
+            f'<p class="notes">From published {fmt.capitalize()} results, so this page is usable before you have '
+            'saved your own 75. To make it yours: My Decks &gt; Add Deck (or Import), then add sideboard plans '
+            'and generate this page again.</p>' + html)
+
+
+def no_deck_note(plans, archetype: str, fmt: str) -> str:
+    """One line for under the table when the Plan column is all dashes; "" with a deck."""
+    if plans is not None:
+        return ""
+    return (f"Plan column: no saved {fmt.capitalize()} {archetype} deck is loaded, so there are no sideboard "
+            "plans to show. Save the 75 in My Decks and pick it under 'Load saved deck'; "
+            "'Generate Prep Package' prints a current list of the archetype meanwhile.")
+
+
 def deck_matches(deck, archetype: str, fmt: str) -> bool:
     """True when the saved deck loaded in the optimizer is the archetype and format
     the package is for. The combo keeps its last pick when the format or archetype
@@ -1486,6 +1521,7 @@ def _build_prep_html(pkg: dict) -> str:
         parts.append(f'<p class="notes">{why}No saved {fmt.capitalize()} {my_arch} deck is selected: this page has '
                      'no decklist and no sideboard plans. Save the 75 in My Decks, pick it under '
                      '"Load saved deck" and generate again.</p>')
+        parts.append(current_list_section(my_arch, fmt, pkg.get("current_list_html") or ""))
 
     # Decklist (if loaded)
     if deck and deck.get("mainboard"):

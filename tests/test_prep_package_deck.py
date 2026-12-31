@@ -85,3 +85,20 @@ def test_games_2_3_column_only_when_a_guide_lists_cards():
     pkg["result"]["matchups"][0].update({"flip": {"has_data": True}, "g23_wr": 0.49})
     html = _build_prep_html(pkg)
     assert "G2/G3 (guide estimate)" in html and "<td>49%</td>" in html
+
+
+def test_no_deck_page_carries_a_current_list_of_the_archetype():
+    from gui.tabs.event_optimizer import current_list_section, no_deck_note
+    pkg = _pkg(None)
+    pkg["current_list_html"] = "<h4>Builds of Mono Green Landfall</h4><p>4 Forest</p>"
+    html = _build_prep_html(pkg)
+    assert "A current Mono Green Landfall list (not yours)" in html and "4 Forest" in html
+    assert html.index("No saved Standard Mono Green Landfall deck") < html.index("A current Mono Green Landfall list")
+    assert "(not yours)" not in _build_prep_html(_pkg(None))                 # nothing found: no empty section
+    mine = {**BOROS, "format": "standard", "archetype": "Mono Green Landfall", "mainboard": {"Forest": 20}}
+    with_deck = _pkg(mine); with_deck["current_list_html"] = "<p>X</p>"
+    assert "(not yours)" not in _build_prep_html(with_deck)                 # own deck loaded: its list only
+    assert current_list_section("A", "modern", "  ") == ""
+    assert no_deck_note(None, "Mono Green Landfall", "standard").startswith(
+        "Plan column: no saved Standard Mono Green Landfall deck is loaded")
+    assert no_deck_note({}, "A", "modern") == ""
