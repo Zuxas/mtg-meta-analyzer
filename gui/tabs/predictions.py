@@ -36,14 +36,14 @@ CALL_HELP = ("Stays top 5 = among the five most played decks that week  |  "
 
 def pending_text(target_week, today) -> str:
     """Words for a prediction with no score yet. A week (Monday to Sunday) can be scored
-    once it is over, and only when Validate is pressed: nothing scores it by itself."""
+    once it is over; the daily job does that, Validate does it now."""
     from datetime import date, timedelta
     try:
         end = date.fromisoformat((target_week or "")[:10]) + timedelta(days=6)
     except ValueError:
         return "not yet scored"
     if today > end:
-        return "week over: press Validate"
+        return "week over: scored at the next daily run"
     return f"week ends {end:%b} {end.day}"
 
 

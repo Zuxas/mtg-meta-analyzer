@@ -28,12 +28,16 @@ REM #67: log branch+commit; refuse to run anything but main (exit 2).
 IF ERRORLEVEL 1 exit /b %ERRORLEVEL%
 
 echo. >> "%LOG_FILE%"
-echo [1/2] Downloading fresh Scryfall oracle database... >> "%LOG_FILE%"
+echo [1/3] Downloading fresh Scryfall oracle database... >> "%LOG_FILE%"
 %PYTHON% -m scrapers.scryfall --download >> "%LOG_FILE%" 2>&1
 
 echo. >> "%LOG_FILE%"
-echo [2/2] Enriching new cards from fresh database... >> "%LOG_FILE%"
+echo [2/3] Enriching new cards from fresh database... >> "%LOG_FILE%"
 %PYTHON% -m scrapers.scryfall >> "%LOG_FILE%" 2>&1
+
+echo. >> "%LOG_FILE%"
+echo [3/3] Refreshing stored card legalities (bans, new sets)... >> "%LOG_FILE%"
+%PYTHON% -m scripts.refresh_card_legalities --commit --no-backup >> "%LOG_FILE%" 2>&1
 
 echo. >> "%LOG_FILE%"
 echo Done. >> "%LOG_FILE%"

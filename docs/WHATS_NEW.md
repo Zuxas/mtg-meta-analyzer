@@ -9,6 +9,10 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - The rules are right; the players are an AI that is fair with aggro and midrange and poor with control and combo. The first matchups tried came out more than 20 points away from recorded results, so use it as a second opinion.
 
 **Your data**
+- Card legality now updates itself every week with the card download.
+- "4-Color Control" and "Four-Color Control" are one deck everywhere.
+- About 1,100 older events moved to the right side of Paper / Online: store leagues that were counted as online, and MTGO qualifiers that were counted as paper.
+- The March to August predictions, made while deck names were unreliable, are gone. New ones are made every Monday and scored by the daily job.
 - Card legality is current again. The app had been using the legality it stored the first time it saw each card, so legal cards from recent sets were flagged and banned cards passed. It now matches the banned lists as of 2026-12-27. Two of your saved lists now correctly show a card that has been banned since you saved them: Stormchaser's Talent in the Izzet Prowess RC Cincinnati list and Phlage in Boros Energy.
 - Arena matches are filed under the format they were played in. Before, every match took the format of the screen that started the sync. 24 of your matches moved: ladder matches from Modern to Standard, Explorer to Pioneer, Historic to Historic, drafts and sealed to Limited. A draft pool is no longer turned into a saved deck.
 - Every tournament knows again whether it was paper or online. The scraper had stopped recording that in early 2026; 4,976 events were fixed. The Paper / Online switch on the Dashboard no longer guesses from the event name.
@@ -39,7 +43,7 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Matchups the sim is known to get wrong (Living End, Goryo's, decks piloted with another deck's logic, and others) are flagged with "!!" on the result and "!" in the Field table. Trust the direction there, not the number.
 
 **Meta (Pro mode)**
-- Predictions: the Actual column answers in the same unit as the call ("from 3.6%" ... "to 4.6%"), unscored rows say when their week ends, and the status line says how current the list is.
+- Predictions: the Actual column answers in the same unit as the call ("from 3.6%" ... "to 4.6%"), unscored rows say when their week ends (the daily job then scores them), and the status line says how current the list is.
 - Calibration: a real win rate from fewer than 20 matches is shown on grey as "too few" and no longer colours the cell.
 
 ## 2026-12-29
