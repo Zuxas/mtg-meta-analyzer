@@ -277,6 +277,14 @@ class DeckMatchHistory(QWidget):
             self._matches = []
             self._summary.setText(f"Could not load matches: {e}")
             return
+        # The filter opens on "Ranked (any)". A deck whose matches are all paper or manual then
+        # read "No matches in this filter" until the player found the dropdown: show all instead.
+        if (self._matches and self._filter.currentData() == "ranked"
+                and not any(_classify_event(m.get("event_name") or "") in ("ranked-bo3", "ranked-bo1")
+                            for m in self._matches)):
+            self._filter.blockSignals(True)
+            self._filter.setCurrentIndex(self._filter.findData("all"))
+            self._filter.blockSignals(False)
         self._render()
 
     def refresh(self) -> None:
