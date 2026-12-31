@@ -576,6 +576,19 @@ class PrepChecklistTab(QWidget):
                                                           lambda s: norm_arch(s or "").lower(), fmt)
                     except Exception:
                         pass
+                    try:        # a list you cannot register is not a candidate
+                        from analysis.legality import check_list
+                        from db.database import get_combined_connection
+                        from db.saved_decks import get_deck
+                        dk0 = get_deck(did) or {}
+                        con = get_combined_connection()
+                        try:
+                            r["illegal"] = [f"{x['card']}: {x['issue']}" for x in check_list(
+                                dk0.get("mainboard") or {}, dk0.get("sideboard") or {}, fmt.lower(), con)["issues"]]
+                        finally:
+                            con.close()
+                    except Exception:
+                        r["illegal"] = []
                     try:        # plans that cannot be carried out with the saved 75
                         from db.saved_decks import get_deck
                         dk = get_deck(did) or {}
@@ -611,7 +624,7 @@ class PrepChecklistTab(QWidget):
 
     def _on_register(self, rows: list):
         ok = lambda r: r["observed_share"] >= 0.50
-        rows = sorted(rows, key=lambda t: (not ok(t[2]), -t[2]["field_weighted_wr"]))
+        rows = sorted(rows, key=lambda t: (bool(t[2].get("illegal")), not ok(t[2]), -t[2]["field_weighted_wr"]))
         self._reg.setVisible(len(rows) > 1)          # one deck: nothing to choose between
         self._reg.setRowCount(len(rows))
         # three decks do not need 176 px: fit the table to its rows (cap unchanged)
@@ -634,7 +647,8 @@ class PrepChecklistTab(QWidget):
         if getattr(self, "_rows", None) and self._top_everywhere():
             self._on_data(self._rows)   # the opponent table came first: its Ready column needs this set
         if stale:
-            rows = sorted(rows, key=lambda t: (-(t[2].get("plans_cov") or (0, 0, 0.0))[2],
+            rows = sorted(rows, key=lambda t: (bool(t[2].get("illegal")),
+                                               -(t[2].get("plans_cov") or (0, 0, 0.0))[2],
                                                -sum(t[2].get("own_since") or (0, 0)), t[1]))
         for ri, (did, name, r) in enumerate(rows):
             n = QTableWidgetItem(name)
@@ -646,6 +660,13 @@ class PrepChecklistTab(QWidget):
                 n.setForeground(QColor(theme.WARN))
                 n.setToolTip("Plans that do not fit the saved 75:\n"
                              + "\n".join(f"  vs {o}: " + "; ".join(i) for o, i in bad_plans))
+            illegal = r.get("illegal") or []
+            if illegal:     # the top row was a list with a banned card (2026-12-31)
+                n.setText(f"{name}\nNOT LEGAL: {len(illegal)} problem{'s' if len(illegal) != 1 else ''} (hover)")
+                n.setForeground(QColor(theme.ERR))
+                n.setToolTip("Cannot be registered as saved:\n  " + "\n  ".join(illegal[:12])
+                             + (f"\n  and {len(illegal) - 12} more" if len(illegal) > 12 else "")
+                             + ("\n\n" + n.toolTip() if n.toolTip() else ""))
             wr = r["field_weighted_wr"]
             if ok(r):
                 half = ev_range(r)
@@ -716,8 +737,10 @@ class PrepChecklistTab(QWidget):
                 self._reg.setItem(ri, c, it)
         # rows can be two lines now ("untested: ..."): size them, then fit the table
         self._reg.resizeRowsToContents()
-        self._reg.setMaximumHeight(min(260, self._reg.horizontalHeader().height() + 6
-                                       + sum(self._reg.rowHeight(i) for i in range(self._reg.rowCount()))))
+        fit = min(340, self._reg.horizontalHeader().height() + 6
+                  + sum(self._reg.rowHeight(i) for i in range(self._reg.rowCount())))
+        self._reg.setMaximumHeight(fit)
+        self._reg.setMinimumHeight(fit)     # without it the layout gave ten decks room for four
         # Open on the deck that does best against this field, once.
         # ...unless the runner-up's range overlaps it: then the order is not a finding.
         if rows and getattr(self, "_auto_pick", False) and ok(rows[0][2]):
