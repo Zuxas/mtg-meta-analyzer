@@ -30,6 +30,8 @@ def widget(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     from PyQt6.QtWidgets import QApplication
     app = QApplication.instance() or QApplication([])      # keep the reference
+    from db.database import init_db
+    init_db()       # before the widget: its worker and _seed_matches otherwise race to create the file ("locked")
     from gui.tabs.event_optimizer import EventWidget
     w = EventWidget()
     yield w

@@ -2,6 +2,13 @@
 
 What changed in the app, newest first, in plain words. Open it from the **What's new** button in the header.
 
+## 2026-12-31
+
+**The field you prepare for is paper**
+- The Gauntlet and EV vs Field now start from paper lists since the last ban, like the Prep Checklist, because an RC is a paper event. Both say which field they used and how many lists it rests on.
+- With under 300 paper lists (Standard and Pioneer right now) they use every event of the last 14 days and say so.
+- To go back: untick "Paper field" on EV vs Field; on the Gauntlet untick "Paper only" or pick a number of days.
+
 ## 2026-12-30
 
 **Real games in Forge**

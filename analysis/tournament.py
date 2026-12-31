@@ -590,6 +590,21 @@ def recent_floor(format_name: str, max_age_days: int = 90, now=None):
     return now - timedelta(days=28), "in the last 28 days"
 
 
+def paper_field_rows(format_name: str, scope=None, min_lists: int = 300) -> tuple:
+    """(rows, lists, words): the default field of a prep screen -- paper decklists over
+    recent_floor()'s window -- under the Prep Checklist's own rule (lead_with_paper). `rows`
+    are meta standings with every deck in them. rows is [] when paper cannot lead: the app is
+    set to Paper / Online, or there are under `min_lists` paper lists (`lists` = how many)."""
+    from analysis.win_rates import get_meta_standings
+    start, words = recent_floor(format_name)
+    if scope:
+        return [], 0, words
+    rows = get_meta_standings(format_name, top=1000, min_appearances=1, sort_by="appearances",
+                              since=start, event_type="paper")
+    lists = 0 if from_matches(rows) else sum(r.get("appearances") or 0 for r in rows)
+    return (rows if lead_with_paper(None, {"paper_lists": lists}, min_lists) else []), lists, words
+
+
 def paper_sample_shape(format_name: str) -> dict:
     """sample_shape() of the paper decklists since the format's newest ban."""
     from analysis.win_rates import _field_rows

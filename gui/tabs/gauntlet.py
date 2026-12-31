@@ -22,6 +22,9 @@ _COLS = ["Test", "Archetype", "Share", "Weight", "Testing %", "Representative li
 C_TEST, C_ARCH, C_SHARE, C_WEIGHT, C_PCT, C_LIST, C_WARN = range(len(_COLS))
 
 
+_AUTO_DAYS = 2          # the spin box's lowest value stands for "since the last ban"
+
+
 class GauntletTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -41,11 +44,15 @@ class GauntletTab(QWidget):
         self._fmt = QComboBox()
         self._fmt.addItems(["Modern", "Standard", "Pioneer", "Legacy", "Pauper"])
         ctrl.addWidget(self._fmt)
-        ctrl.addWidget(QLabel("  Last"))
+        ctrl.addWidget(QLabel("  Window:"))
         self._days = QSpinBox()
-        self._days.setRange(3, 365)
-        self._days.setValue(14)
+        self._days.setRange(_AUTO_DAYS, 365)
+        self._days.setSpecialValueText("Since the last ban")
+        self._days.setValue(_AUTO_DAYS)
+        self._days.setPrefix("Last ")
         self._days.setSuffix(" days")
+        self._days.setToolTip("Since the last ban, or the last 28 days when that ban is over 90 days old.\n"
+                              "Go up from there for a fixed number of days.")
         ctrl.addWidget(self._days)
         ctrl.addWidget(QLabel("  Field size:"))
         self._size = QSpinBox()
@@ -62,7 +69,10 @@ class GauntletTab(QWidget):
         self._stale = QCheckBox("Allow lists older than the window")
         ctrl.addWidget(self._stale)
         self._paper = QCheckBox("Paper only")
+        self._paper.setChecked(True)
         self._paper.setToolTip("Weight the gauntlet by paper events only (an RC is paper).\n"
+                               "With the window 'Since the last ban' this needs 300 paper lists; with fewer,\n"
+                               "every event of the last 14 days is used and the line above the table says so.\n"
                                "Off: the Dashboard's All events / Paper / Online switch decides.")
         ctrl.addWidget(self._paper)
         self._build_btn = QPushButton("Build")
@@ -112,7 +122,7 @@ class GauntletTab(QWidget):
 
     # -- build (worker) -------------------------------------------------------
     def _params(self, include=()):
-        return {"format_name": self._fmt.currentText().lower(), "days": self._days.value(),
+        return {"format_name": self._fmt.currentText().lower(), "days": None if self._days.value() == _AUTO_DAYS else self._days.value(),
                 "size": self._size.value(), "min_share": self._min.value() / 100,
                 "include": tuple(include), "allow_stale": self._stale.isChecked(),
                 "venue": "paper" if self._paper.isChecked() else None}
@@ -249,6 +259,8 @@ class GauntletTab(QWidget):
             f"field share from {src} ({n}) · {sum(e['selected'] for e in g['entries'])} selected"
             + (("\n" + self._size_note + " The shares below count events of every size.")
                if getattr(self, "_size_note", "") else ""))
+        if g["params"].get("field_note"):
+            self._summary.setText(self._summary.text() + "\nField: " + g["params"]["field_note"] + ".")
         self._status.setText("; ".join(g["warnings"]))
 
     # -- save -----------------------------------------------------------------

@@ -105,6 +105,8 @@ change or new data entry:**
    wording change is cheap: coverage_text / the register header tooltip; the per-build
    note goes in the plan pane when builds_html shows 2+ builds and a plan exists.)
 
+**Paper default field (7) shipped 2026-12-31.** Next approved: (6) one-line 'why I lost'.
+
 **Forge calibration (2026-12-30): not usable as match data yet** (mean miss 19 points with the stronger AI, 29 with the default, four Modern pairs only; see docs/reports). Do NOT blend it. To raise it: (a) run the calibration on pairs with no dead cards on either side; (b) give the AI logic for the few dead cards that matter (Forge reads custom card scripts from its user folder). TopDeck.gg: too few matches with decks to matter now; an import needs a visible credit and link to TopDeck.gg.
 
 **Forge plays (shipped 2026-12-30).** Next for Forge, in order: (1) a Forge field run (one deck vs the current top N, any archetype with a list on file, not only those with an mtg-sim pilot), results kept so they do not have to be re-run; (2) calibration: Forge rate vs recorded rate over 20+ pairs with 100+ recorded matches since the ban, per deck type, BEFORE any blending -- the first two pairs are 22-26 points off; (3) audit cards the AI never casts (full log, no `-q`) for the worst decks; (4) sideboarded games by feeding post-board main decks from saved plans.

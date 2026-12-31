@@ -266,14 +266,35 @@ def _after_ban(format_name: str, today: date, max_age_days: int = 90):
     return start if 0 <= (today - start).days <= max_age_days else None
 
 
-def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
+def build_gauntlet(format_name: str, days: int | None = 14, size: int = 8,
                    min_share: float = 0.02, include=(), exclude=(), weights=None,
                    allow_stale: bool = False, today: date | None = None,
                    con=None, venue: str | None = None) -> dict:
     """Rank the field over the last `days` days, select `size` archetypes
     (manual includes first, excludes skipped, then by share >= min_share),
-    weight them and resolve a representative list for every candidate."""
+    weight them and resolve a representative list for every candidate.
+
+    days=None: the window "the current field" is read over (since the last ban, else 28
+    days: tournament.recent_floor). With venue "paper" that is the Prep Checklist's field;
+    under 300 paper lists it falls back to every event of the last 14 days, and
+    params["field_note"] says so. The Dashboard's Paper / Online choice wins over it."""
     today = today or date.today()
+    note = ""
+    if days is None:
+        from analysis.tournament import lead_with_paper, recent_floor
+        from analysis.win_rates import get_event_scope
+        start, words = recent_floor(format_name, now=datetime.combine(today, datetime.min.time()))
+        since = start.date()
+        if get_event_scope():
+            venue = None
+        elif venue == "paper":
+            _r, src, lists = field_shares(format_name, since, today, venue)
+            lists = 0 if src == "matches" else lists or 0
+            if not lead_with_paper(None, {"paper_lists": lists}):
+                venue, since = None, today - timedelta(days=13)
+                few = f"only {lists} paper lists {words}" if lists else f"too few paper lists {words}"
+                note = f"{few}, so this is every event of the last 14 days"
+        days = (today - since).days + 1
     since = today - timedelta(days=days - 1)
     # venue "paper" / "online": that venue's lists only -- an explicit choice (an RC is
     # paper). None keeps the app's scope and leaves the saved file exactly as before.
@@ -341,6 +362,8 @@ def build_gauntlet(format_name: str, days: int = 14, size: int = 8,
          "field_source": source, "total_field": total, "entries": entries}
     if venue:
         g["params"]["venue"] = venue
+    if note:
+        g["params"]["field_note"] = note
     return reweight(g, weights=weights or {})
 
 
