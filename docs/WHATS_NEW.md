@@ -4,6 +4,10 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 
 ## 2026-12-30
 
+**Real games in Forge**
+- Meta > Simulate has a **Play in Forge** button (Pro mode). Forge is a full Magic rules engine with AI players. It plays the two decks' newest tournament lists, or the list you paste, at about 100 games a minute, and shows the win rate with its margin, the play / draw split, and what recorded matches say. Press again to stop.
+- The rules are right; the players are an AI that is fair with aggro and midrange and poor with control and combo. The first matchups tried came out more than 20 points away from recorded results, so use it as a second opinion.
+
 **Your data**
 - Card legality is current again. The app had been using the legality it stored the first time it saw each card, so legal cards from recent sets were flagged and banned cards passed. It now matches the banned lists as of 2026-12-27. Two of your saved lists now correctly show a card that has been banned since you saved them: Stormchaser's Talent in the Izzet Prowess RC Cincinnati list and Phlage in Boros Energy.
 - Arena matches are filed under the format they were played in. Before, every match took the format of the screen that started the sync. 24 of your matches moved: ladder matches from Modern to Standard, Explorer to Pioneer, Historic to Historic, drafts and sealed to Limited. A draft pool is no longer turned into a saved deck.

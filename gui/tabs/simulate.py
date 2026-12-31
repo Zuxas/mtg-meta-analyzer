@@ -641,6 +641,65 @@ def mismodel_line(label: str, record=None) -> str:
             "Trust the direction, not the number.")
 
 
+def _run_forge(a_label: str, b_label: str, n_games: int, deck_text: str = "", stop=None) -> dict:
+    """Forge games between the newest tournament lists (or a pasted list for A)."""
+    import time
+    from analysis.forge_runner import newest_list, run_matchup
+    from db.database import get_connection
+    fmt = _format_of(a_label)
+    decks, sources = [], []
+    with get_connection() as conn:
+        for label, pasted in ((a_label, deck_text), (b_label, "")):
+            if pasted.strip():
+                from gui.tabs.deck_analyzer import parse_arena_decklist
+                main, _side = parse_arena_decklist(pasted)
+                if not main:
+                    raise RuntimeError("Could not read the pasted deck: use the Arena export format.")
+                decks.append(main); sources.append("your pasted list")
+                continue
+            found = newest_list(conn, _strip_format_suffix(label), fmt)
+            if not found:
+                raise RuntimeError(f"No tournament list of {label} on file, so Forge has no deck to play.")
+            decks.append(found["main"]); sources.append(f"{found['event']}, {found['date']}")
+    t0 = time.perf_counter()
+    r = run_matchup(decks[0], decks[1], games=n_games, stop=stop)
+    r.update(mode="forge", a_label=a_label, b_label=b_label, a_source=sources[0], b_source=sources[1],
+             n_games=r["games"], elapsed_sec=time.perf_counter() - t0)
+    real = _lookup_real_matchup(a_label, b_label)
+    r.update(real_a_wr=real["real_a_wr"], real_sample_size=real["sample_size"])
+    return r
+
+
+def format_forge(d: dict) -> str:
+    a, b = d["a_label"], d["b_label"]
+    if not d["games"]:
+        return f"== {a} vs {b} | Forge ==\n\nStopped before a game finished."
+    decided = d["a_wins"] + d["b_wins"]
+    m = margin_pts(d["a_win_pct"], decided) if d["a_win_pct"] is not None else None
+    lines = [f"== {a} vs {b} | {d['games']:,} games in Forge (full rules, AI players) ==", "",
+             f"  {a}: {d['a_win_pct']}%" + (f"  (+-{m} pts)" if m is not None else ""),
+             f"  Games won: {d['a_wins']} - {d['b_wins']}" + (f", {d['draws']} drawn" if d["draws"] else "")]
+    if d["balanced"]:
+        lines += [f"  On the play {d['play_pct']}%, on the draw {d['draw_pct']}%. The headline is the average of the two:",
+                  "  in Forge the loser starts the next game, which would otherwise pull it toward 50%."]
+    lines += ["", f"  {a}: {d['a_source']}", f"  {b}: {d['b_source']}"]
+    if d.get("unsupported"):
+        lines += ["", "  !! Forge does not know these cards and played the deck without them:",
+                  "     " + ", ".join(d["unsupported"])]
+    lines += ["", "-- Against recorded results --"]
+    if d.get("real_a_wr") is not None and d["a_win_pct"] is not None:
+        pct = round(d["real_a_wr"] * 100, 1)
+        gap = sim_vs_real_text(a, d["a_win_pct"], decided, pct, d.get("real_sample_size", 0))
+        lines += [f"  Real matches  {pct}%  (n={d.get('real_sample_size', 0)})", f"  {gap}",
+                  "  (real matches: all dates on file, so also before the last ban, best of three with",
+                  "  sideboards; Forge: today's lists, single games, no sideboards)"]
+    else:
+        lines.append(f"  Fewer than 10 recorded matches of {a} vs {b}")
+    lines += ["", "How to use this: the rules are right, the players are Forge's AI. It is fair with aggro and",
+              "midrange, poor with control and combo. Treat it as a second opinion, not as your win rate."]
+    return "\n".join(lines)
+
+
 class SimulateTab(QWidget):
     """
     Goldfish simulator surface for the analyzer.
@@ -768,6 +827,15 @@ class SimulateTab(QWidget):
         )
         self._field_btn.clicked.connect(self._on_run_field)
         ctrl.addWidget(self._field_btn)
+
+        self._forge_btn = QPushButton(btn_icon("run"), "Play in Forge")
+        self._forge_btn.setToolTip(
+            "Play these two decks in Forge, a full Magic rules engine with AI players,\n"
+            "using each deck's newest tournament list (or your pasted list).\n"
+            "Real rules, about a minute per 100 games. Press again to stop.")
+        self._forge_btn.clicked.connect(self._on_run_forge)
+        self._forge_stop = None
+        ctrl.addWidget(self._forge_btn)
 
         layout.addLayout(ctrl)
 
@@ -990,6 +1058,39 @@ class SimulateTab(QWidget):
         w.start()
         self._workers.append(w)
 
+    def _on_run_forge(self):
+        import threading
+        if self._forge_stop is not None:            # running: this press stops it
+            self._forge_stop.set()
+            self._status.setText("Stopping Forge ...")
+            return
+        from analysis.forge_runner import find_forge
+        if find_forge() is None:
+            self._results.setPlainText("Forge is not installed (or config.ini does not say where it is).\n\n"
+                                       "Add to config.ini:\n[forge]\nhome = <the Forge folder>\njava = <path to java.exe, 17 or newer>")
+            return
+        o_idx = self._opponent.currentIndex()
+        if o_idx <= 0:
+            self._status.setText("Pick an opponent first: Forge plays two decks against each other.")
+            return
+        a, b = self._active[self._archetype.currentIndex()], self._active[o_idx - 1]
+        n = min(self._n_games.value(), 500)          # about five minutes
+        self._forge_stop = threading.Event()
+        self._run_btn.setEnabled(False)
+        self._field_btn.setEnabled(False)
+        self._forge_btn.setText("Stop Forge")
+        self._progress.setVisible(True)
+        self._results.clear()
+        self._status.setText(f"Forge is playing {n:,} games of {a[0]} vs {b[0]} (about {max(1, round(n / 100))} min) ...")
+        w = DataLoadWorker(_run_forge, kwargs=dict(a_label=a[0], b_label=b[0], n_games=n,
+                                                   deck_text=self._paste.toPlainText(), stop=self._forge_stop))
+        w.result.connect(self._on_result)
+        w.error.connect(self._on_error)
+        w.finished.connect(self._on_finished)
+        w.finished.connect(w.deleteLater)
+        w.start()
+        self._workers.append(w)
+
     def _on_run_field(self):
         ok, msg = _check_mtg_sim_available()
         if not ok:
@@ -1037,6 +1138,11 @@ class SimulateTab(QWidget):
             text = self._format_matchup(data)
             hist_label = (f"{data['a_label']} vs {data['b_label']}  "
                           f"{data['a_win_pct']}%  (n={data['n_games']})")
+        elif mode == "forge":
+            self._status.setText(f"Forge played {data['games']:,} games in {elapsed:.0f}s")
+            text = format_forge(data)
+            hist_label = (f"Forge: {data['a_label']} vs {data['b_label']}  "
+                          f"{data['a_win_pct']}%  (n={data['games']})")
         elif mode == "field_gauntlet":
             self._status.setText(
                 f"Field gauntlet complete: {data['total_matches']:,} games in "
@@ -1238,6 +1344,8 @@ class SimulateTab(QWidget):
         self._run_btn.setEnabled(True)
         self._field_btn.setEnabled(True)
         self._progress.setVisible(False)
+        self._forge_stop = None
+        self._forge_btn.setText("Play in Forge")
 
     def _auto_detect_archetype(self):
         """Parse the paste text, ask KNN for the best matching archetype,
@@ -1417,6 +1525,8 @@ class SimulateTab(QWidget):
 
     def cleanup(self):
         """Called by main_window on close — stops any running workers."""
+        if self._forge_stop is not None:
+            self._forge_stop.set()                   # kills the Forge processes within a second
         for w in self._workers:
             try:
                 if w.isRunning():
