@@ -299,15 +299,7 @@ class ReplayViewerWindow(QMainWindow):
 
         controls = QHBoxLayout()
         controls.setSpacing(theme.SPACE_SM)
-        speed = QComboBox()
-        speed.addItems(["0.5x", "1x", "2x", "4x"])
-        speed.setCurrentText("1x")
-        speed.setEnabled(False)  # playback is M5
-        controls.addWidget(QLabel("Speed:"))
-        controls.addWidget(speed)
-        animate = QCheckBox("Animate")
-        animate.setEnabled(False)
-        controls.addWidget(animate)
+        # Speed / Animate (playback, M5) are not built; two dead controls were removed 2026-12-31.
         self._show_board_changes = QCheckBox("Show Board Changes")
         controls.addWidget(self._show_board_changes)
         self._show_board_changes.stateChanged.connect(
