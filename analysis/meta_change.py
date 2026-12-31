@@ -56,8 +56,11 @@ def compare_periods(format_name: str = "standard",
 
     now = datetime.now()
     current_since = now - timedelta(weeks=weeks_current)
+    # A ban inside the window splits it: now = since the ban, before = as long up to it.
+    from analysis.tournament import since_after_ban
+    current_since, ban = since_after_ban(format_name, current_since, now=now)
     prior_until = current_since
-    prior_since = prior_until - timedelta(weeks=weeks_prior)
+    prior_since = prior_until - (now - current_since if ban else timedelta(weeks=weeks_prior))
 
     current = get_meta_standings(
         format_name, top=top, min_appearances=min_appearances,
@@ -135,8 +138,10 @@ def compare_periods(format_name: str = "standard",
 
     return {
         "format": format_name,
-        "current_label": f"Last {weeks_current} week{'s' if weeks_current != 1 else ''}",
-        "prior_label": f"{weeks_current}-{weeks_current + weeks_prior} weeks ago",
+        "current_label": (f"Since the {ban} ban" if ban else
+                          f"Last {weeks_current} week{'s' if weeks_current != 1 else ''}"),
+        "prior_label": ("the same number of days before it" if ban else
+                        f"{weeks_current}-{weeks_current + weeks_prior} weeks ago"),
         "archetypes": results,
         "summary": counts,
     }

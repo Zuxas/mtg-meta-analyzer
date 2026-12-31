@@ -1386,7 +1386,8 @@ class MyDecksTab(QWidget):
             from analysis.sb_advisor import suggest_all_plans
             from analysis.win_rates import get_meta_standings
             from datetime import datetime, timedelta
-            since_4w = datetime.now() - timedelta(weeks=4)
+            from analysis.tournament import since_after_ban
+            since_4w = since_after_ban(fmt, datetime.now() - timedelta(weeks=4))[0]
             standings = get_meta_standings(fmt, top=15, since=since_4w)
             meta_names = [s["archetype"] for s in standings
                           if s["archetype"] not in existing and s["appearances"] >= 15]

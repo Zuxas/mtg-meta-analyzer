@@ -109,6 +109,18 @@ def _draw_event_markers(ax, x_labels: list[str], sorted_keys: list[str],
                     ha="right", va="top", clip_on=False, alpha=0.85)
 
 
+def _field_standings(format_name, since, until, **kw):
+    """The decks a chart shows. A ban inside the window: the decks played since it."""
+    from analysis.tournament import since_after_ban
+    from analysis.win_rates import get_meta_standings, is_all_formats
+    if since is not None and until is None and not is_all_formats(format_name):
+        start, ban = since_after_ban(format_name, since)
+        rows = get_meta_standings(format_name=format_name, since=start, **kw) if ban else []
+        if len(rows) >= 5:
+            return rows
+    return get_meta_standings(format_name=format_name, since=since, until=until, **kw)
+
+
 def fetch_chart_data(format_name, top, weeks, since, until, standings=None,
                      dedup_cross_source=True, unique_player_decks=False,
                      granularity="weekly"):
@@ -121,7 +133,7 @@ def fetch_chart_data(format_name, top, weeks, since, until, standings=None,
     """
     from analysis.win_rates import get_meta_standings, get_archetype_trend
     if standings is None:
-        standings = get_meta_standings(
+        standings = _field_standings(
             format_name=format_name, min_appearances=2,
             top=top, since=since, until=until,
             dedup_cross_source=dedup_cross_source,
@@ -249,7 +261,7 @@ class _MetaShareLoader(QThread):
             from analysis.win_rates import get_meta_standings, get_archetype_trend
             standings = self._standings
             if standings is None:
-                standings = get_meta_standings(
+                standings = _field_standings(
                     format_name=self.format_name, min_appearances=2, top=self.top,
                     since=self.since, until=self.until,
                 )
@@ -1114,7 +1126,7 @@ class ChartCanvas(QWidget):
             import time
             from analysis.win_rates import get_meta_standings
             from analysis.archetypes import SIGNATURE_CARDS
-            standings = get_meta_standings(format_name, top=top, since=since, until=until)
+            standings = _field_standings(format_name, since, until, top=top)
             if not standings:
                 return None
 

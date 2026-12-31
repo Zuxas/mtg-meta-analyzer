@@ -53,7 +53,8 @@ def build_gauntlet(format_name: str = "standard", top: int = 8,
     from analysis.win_rates import get_meta_standings
     from analysis.deck_analysis import get_average_deck
 
-    since = datetime.now() - timedelta(weeks=weeks)
+    from analysis.tournament import since_after_ban
+    since = since_after_ban(format_name, datetime.now() - timedelta(weeks=weeks))[0]
     standings = get_meta_standings(
         format_name, top=top, min_appearances=min_appearances, since=since,
     )

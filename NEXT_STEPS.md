@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+## Match results are the thin spot (12/31)
+
+Standard: 22 recorded matches since 2026-11-30. The melee job is healthy and finds nothing newer; MTG_decklistcache stops at 2026-11-29 (re-run `scripts/import_decklistcache.py` when it moves).
+
 ## Screens viewed as pictures (12/31)
 
 Done: Dashboard, Event Hub, Event Optimizer, Match Log, My Decks > Sideboard Plans, Prep Checklist, Scout, Breaker Math, Gauntlet, Hypotheses, Simulate, Charts, Matchup Data, Ladder, Predictions, Calibration, Search, My Decks, Guides, Puzzles > Solve. Analyze and the deck window too. Puzzles > Inbox, Search > My Deck vs Field and Match Log at 1300 px too. Settings: labels only (never picture its fields).

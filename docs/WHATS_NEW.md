@@ -7,6 +7,9 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 **Dashboard**
 - When a ban falls inside your timeframe, Win Rate and Popular count only decks played since the ban, and the title says so. Modern no longer mixes in the weeks when Broodscale was legal.
 
+- The Dashboard chart and the Charts tab no longer draw decks a ban removed. Meta Shift compares the time since the ban with the same number of days before it.
+- Matchup Data > Equilibrium works on short timeframes. It used to say there was not enough data.
+
 **Match Log and Puzzles**
 - Match Log shows the opponent's deck in a smaller window. It was cut to three dots.
 - Puzzle inbox: Promote and Dismiss now act on the puzzle you selected. After sorting or filtering they could hit a different one. The list also no longer gives away the solution.

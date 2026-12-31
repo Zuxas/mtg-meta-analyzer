@@ -459,6 +459,7 @@ def analyze_metagame(
     since=None,
     top: int = 15,
     method: str = "replicator",
+    matchup_data: dict | None = None,
 ) -> dict:
     """Run full equilibrium analysis for a format.
 
@@ -468,7 +469,7 @@ def analyze_metagame(
         matrix      : np.ndarray
         archetypes  : list[str]
     """
-    cache_key = f"eq:{format_name}:{since}:{top}:{method}"
+    cache_key = f"eq:{format_name}:{since}:{top}:{method}:{matchup_data is not None}"
     now = time.time()
     if cache_key in _eq_cache:
         ts, result = _eq_cache[cache_key]
@@ -481,9 +482,11 @@ def analyze_metagame(
     from datetime import datetime
 
     # Get matchup matrix
-    matchup_data = get_real_matchup_winrates(
-        format_name, since=since, min_matches=10, min_arch_appearances=10
-    )
+    given = matchup_data is not None
+    if not given:
+        matchup_data = get_real_matchup_winrates(
+            format_name, since=since, min_matches=10, min_arch_appearances=10
+        )
     if not matchup_data:
         return {"equilibrium": None, "cycles": [], "matrix": None, "archetypes": []}
 
@@ -503,7 +506,8 @@ def analyze_metagame(
 
     # Prioritize by meta share, but only include those with matchup data
     ranked = sorted(
-        [(a, current_shares.get(a, 0)) for a in arch_with_data],
+        [(a, current_shares.get(a, 0)) for a in arch_with_data
+         if a in current_shares or not given],      # given = all dates: skip decks nobody plays now
         key=lambda x: -x[1]
     )[:top]
     top_archs = [a for a, _ in ranked]
