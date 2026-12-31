@@ -124,3 +124,29 @@ def test_row_click_fills_the_practice_card(tab, monkeypatch):
     assert "No sideboard plan for Dimir Midrange" in text and "write a sideboard plan" in text
     tab._on_row_changed(-1)                 # nothing selected: no error, pane unchanged
     assert "Dimir Midrange" in tab._plan_view.toPlainText()
+
+
+def test_checklist_opens_for_an_archetype_without_a_saved_deck(tab, monkeypatch):
+    """A typed archetype becomes an entry of the deck box and flows through the same
+    code with no deck id: no plans are read, the practice card still works."""
+    import db.saved_decks as sd
+    import gui.tabs.prep_checklist as P
+    assert P.pseudo_deck("  ", "standard") is None and P.pseudo_deck("X", "vintage") is None
+    d = P.pseudo_deck("mono green landfall", "Standard")
+    assert d["id"] is None and d["format"] == "standard" and d["name"].endswith("[standard]  (no saved deck)")
+
+    opened = []
+    monkeypatch.setattr(tab, "_refresh_checklist", lambda: opened.append(tab._current_deck))
+    monkeypatch.setattr(sd, "get_sb_plans", lambda _id: (_ for _ in ()).throw(AssertionError("no plans without a deck")))
+    monkeypatch.setattr(P, "_opp_list_html", lambda fmt, opp, has_plan=False: "<p>THEIR LIST</p>")
+    n = tab._deck_combo.count()
+    assert tab.open_archetype("Mono Green Landfall", "standard") and not tab.open_archetype("", "standard")
+    assert tab._deck_combo.count() == n + 1 and "(no saved deck)" in tab._deck_combo.currentText()
+    assert opened and opened[-1]["id"] is None and opened[-1]["archetype"]
+    tab.open_archetype("Mono Green Landfall", "standard")            # again: no second entry
+    assert tab._deck_combo.count() == n + 1
+    tab._on_data([_opp("Azorius Momo", meta_share=0.113)])
+    tab._on_row_changed(0)
+    text = tab._plan_view.toPlainText()
+    assert "No sideboard plan for Azorius Momo" in text and "THEIR LIST" in text
+    assert "save your 75 in My Decks first" in text

@@ -59,6 +59,22 @@ def matchup_vs(table: dict, mine: str, opp: str) -> tuple:
     return None, 0
 
 
+PSEUDO_FORMATS = ("standard", "modern", "pioneer", "legacy", "pauper")
+
+
+def pseudo_deck(archetype: str, fmt: str):
+    """A stand-in for a saved deck: archetype and format only, no id, no cards. The
+    checklist needs nothing else for the field, the results and the practice cards;
+    plans, sideboard use and plan checks are simply absent. None for an empty name."""
+    from analysis.archetypes import normalize
+    arch = (normalize((archetype or "").strip()) or "").strip()
+    fmt = (fmt or "").strip().lower()
+    if not arch or fmt not in PSEUDO_FORMATS:
+        return None
+    return {"id": None, "name": f"{arch}  [{fmt}]  (no saved deck)", "archetype": arch, "format": fmt,
+            "mainboard": {}, "sideboard": {}}
+
+
 def default_deck(decks: list):
     """The deck a prep screen should open on: the one selected in My Decks,
     unless that is not a full list (a 48-card ladder import was the default on
@@ -127,6 +143,25 @@ class PrepChecklistTab(QWidget):
                                      "(to print or paste). Nothing is saved to the database.")
         self._summary_btn.clicked.connect(self._export_summary)
         ctrl.addWidget(self._summary_btn)
+        # Prep for a deck that is not saved yet: the field, the results, the practice
+        # cards and the summary need only an archetype and a format (no plans without a 75).
+        ctrl.addSpacing(theme.SPACE_MD)
+        ctrl.addWidget(QLabel("or no saved deck:"))
+        from PyQt6.QtWidgets import QLineEdit
+        self._arch_edit = QLineEdit()
+        self._arch_edit.setPlaceholderText("archetype, e.g. Mono Green Landfall")
+        self._arch_edit.setMinimumWidth(220)
+        self._arch_edit.returnPressed.connect(self._open_typed_archetype)
+        ctrl.addWidget(self._arch_edit)
+        self._arch_fmt = QComboBox()
+        self._arch_fmt.addItems(list(PSEUDO_FORMATS))
+        ctrl.addWidget(self._arch_fmt)
+        self._arch_btn = QPushButton("Open")
+        self._arch_btn.setStyleSheet(theme.btn_secondary())
+        self._arch_btn.setToolTip("Open the checklist for this archetype without a saved deck: field, results,\n"
+                                  "practice cards and summary. Sideboard plans need a deck saved in My Decks.")
+        self._arch_btn.clicked.connect(self._open_typed_archetype)
+        ctrl.addWidget(self._arch_btn)
         ctrl.addStretch()
 
         self._summary_lbl = QLabel("")
@@ -241,6 +276,8 @@ class PrepChecklistTab(QWidget):
         for d in self._decks:
             label = f"{d.get('name', '(unnamed)')}  [{d.get('format', '?')}]"
             self._deck_combo.addItem(label)
+        for d in getattr(self, "_pseudo", []):      # archetypes opened without a saved deck
+            self._deck_combo.addItem(d["name"])
         self._deck_combo.blockSignals(False)
 
     def showEvent(self, event):
@@ -262,7 +299,31 @@ class PrepChecklistTab(QWidget):
             self._auto_pick = True          # until the user chooses a deck themselves
             self._deck_combo.setCurrentIndex(self._decks.index(d) + 1 if d else 1)
 
+    def _open_typed_archetype(self):
+        self.open_archetype(self._arch_edit.text(), self._arch_fmt.currentText())
+
+    def open_archetype(self, archetype: str, fmt: str) -> bool:
+        """Open the checklist for an archetype with no saved deck. Nothing is saved:
+        the entry lives in this tab's deck box until the app closes."""
+        deck = pseudo_deck(archetype, fmt)
+        if not deck:
+            return False
+        self._pseudo = getattr(self, "_pseudo", [])
+        known = next((i for i, d in enumerate(self._pseudo) if d["name"] == deck["name"]), None)
+        if known is None:
+            self._pseudo.append(deck)
+            self._deck_combo.addItem(deck["name"])
+            known = len(self._pseudo) - 1
+        self._auto_pick = False
+        self._deck_combo.setCurrentIndex(1 + len(self._decks) + known)
+        return True
+
     def _on_deck_changed(self, idx: int):
+        pseudo = getattr(self, "_pseudo", [])
+        if idx - 1 >= len(self._decks) and idx - 1 - len(self._decks) < len(pseudo):
+            self._current_deck = pseudo[idx - 1 - len(self._decks)]
+            self._refresh_checklist()
+            return
         if idx <= 0 or idx - 1 >= len(self._decks):
             self._current_deck = None
             self._table.setRowCount(0)
@@ -865,6 +926,9 @@ class PrepChecklistTab(QWidget):
             self._plan_view.setHtml(
                 self._back_link() + self._session_head(opp) +
                 f"<h3 style='color:{theme.WARN}'>No sideboard plan for {opp}</h3>"
+                + ("" if deck.get("id") else
+                   f"<p style='color:{theme.TEXT_DIM}'>This archetype is open without a saved deck: save your 75 "
+                   "in My Decks first -- sideboard plans belong to a saved deck.</p>") +
                 f"<p style='color:{theme.TEXT_DIM}'>Add one in the My Decks tab "
                 f"(select this deck → SB plans section).</p>"
                 + their_list
