@@ -16,6 +16,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 
 from gui.worker_threads import DataLoadWorker
+from analysis.match_math import PLAN_SHIFT
 import gui.theme as theme
 
 
@@ -315,7 +316,7 @@ class EventWidget(QWidget):
         from gui.widgets.table_helpers import keep_colors
         self._table = keep_colors(QTableWidget(0, 9))
         self._table.setHorizontalHeaderLabels(
-            ["Archetype", "Count", "Encounter %", "Match WR", "With SB (est.)", "Exp. Rds", "Guides", "Verdict", "Plan"]
+            ["Archetype", "Count", "Encounter %", "Match WR", "Games 2-3 (est.)", "Exp. Rds", "Guides", "Verdict", "Plan"]
         )
         self._table.horizontalHeaderItem(8).setToolTip(
             "Whether the saved deck loaded above has a sideboard plan for this matchup:\n"
@@ -335,9 +336,10 @@ class EventWidget(QWidget):
             "Win rate in recorded tournament MATCHES (best of three) between the two\n"
             "decks, with the match count. ~ = an estimate, no matches on file.")
         self._table.horizontalHeaderItem(4).setToolTip(
-            "A model, not a measurement: the match win rate shifted by how many\n"
-            "sideboard cards each side's guide brings in. Same as Match WR when\n"
-            "there is no guide for the pairing.")
+            "Shown only where the loaded saved deck has a complete sideboard plan.\n"
+            "An estimate: Match WR turned into a per-game rate, then moved by the\n"
+            "difficulty YOU set on the plan (Easy +5 points, Hard -5, Medium 0).\n"
+            "It does not know what the opponent brings in.")
         self._table.horizontalHeaderItem(7).setToolTip(
             "Favored / Unfavored: the range around the match win rate is wholly\n"
             "above / below 50%.\n"
@@ -862,6 +864,7 @@ class EventWidget(QWidget):
             out = rcq_equity(archetype, field, fmt, since=since, field_cover=cover)
             try:
                 out["plans"] = plans_by_key(loaded, archetype, fmt)
+                out["plan_labels"] = plan_labels(loaded, archetype, fmt)
             except Exception:
                 out["plans"] = None
             return out
@@ -1093,7 +1096,7 @@ class EventWidget(QWidget):
 
             if _stale:      # pre-ban history: no green / red, it is not a forecast
                 enc_color = g1_color = g23_color = None
-            self._table.setItem(row, 0, _item(m["archetype"], align=Qt.AlignmentFlag.AlignLeft))
+            self._table.setItem(row, 0, _item(m["archetype"], align=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter))
             self._table.setItem(row, 1, _item(m["count"]))
 
             enc_item = _item(enc_text, enc_color)
@@ -1122,7 +1125,20 @@ class EventWidget(QWidget):
                 "Estimate: no real matches between these decks in this window, "
                 "so this is the ratio of each deck's overall strength.")
             self._table.setItem(row, 3, g1_item)
-            self._table.setItem(row, 4, _item(g23_txt, g23_color))
+            g23_item = _item(g23_txt, g23_color)
+            label = (r.get("plan_labels") or {}).get(arch_key(m["archetype"]))
+            if label is not None:           # his own complete plan beats a guide's card count
+                from analysis.match_math import plan_games_23, required_q
+                est = plan_games_23(m["matchup_wr"], label)
+                need = required_q(est - PLAN_SHIFT.get(label, 0.0), 0.5)
+                g23_item = _item(f"{est*100:.0f}%")
+                g23_item.setToolTip(
+                    f"Estimate from your saved plan (marked {label or 'without a difficulty'}).\n"
+                    f"{'Recorded' if real else 'Estimated'} match win rate {m['matchup_wr']*100:.0f}% is about "
+                    f"{(est - PLAN_SHIFT.get(label, 0.0))*100:.0f}% per game"
+                    + (f", {PLAN_SHIFT[label]*100:+.0f} for the label." if PLAN_SHIFT.get(label) else ".")
+                    + (f"\nTo make this an even match you need {need*100:.0f}% of games 2-3." if need else ""))
+            self._table.setItem(row, 4, g23_item)
             self._table.setItem(row, 5, _item(f"{m['exp_rounds']:.1f}"))
             self._table.setItem(row, 6, _item(guide_txt, guide_color))
             from analysis.tournament import HISTORY_VERDICTS
@@ -1135,7 +1151,7 @@ class EventWidget(QWidget):
             p_item.setToolTip(p_tip)
             self._table.setItem(row, 8, p_item)
 
-        # "With SB (est.)" with nothing to say in any row is dead width
+        # "Games 2-3 (est.)" with nothing to say in any row is dead width
         self._table.setColumnHidden(4, self._table.rowCount() > 0 and all(
             (self._table.item(i, 4).text() if self._table.item(i, 4) else "") in ("no change", "\u2014")
             for i in range(self._table.rowCount())))
@@ -1382,6 +1398,17 @@ def plans_by_key(deck, archetype: str, fmt: str, plans=None):
         from db.saved_decks import get_sb_plans
         plans = get_sb_plans(deck["id"]) if deck.get("id") else []
     return {arch_key(p.get("opponent_archetype")): _plan_complete(p) for p in plans}
+
+
+def plan_labels(deck, archetype: str, fmt: str, plans=None) -> dict:
+    """{arch_key(opponent): difficulty} of the loaded deck's COMPLETE sideboard plans."""
+    if not deck_matches(deck, archetype, fmt):
+        return {}
+    from gui.tabs.prep_checklist import _plan_complete
+    if plans is None:
+        from db.saved_decks import get_sb_plans
+        plans = get_sb_plans(deck["id"]) if deck.get("id") else []
+    return {arch_key(p.get("opponent_archetype")): (p.get("difficulty") or "") for p in plans if _plan_complete(p)}
 
 
 def plan_cell(plans, opponent: str, mine: str = "") -> tuple:

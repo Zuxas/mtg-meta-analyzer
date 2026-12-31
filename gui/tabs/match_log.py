@@ -345,6 +345,12 @@ class MatchLogTab(QWidget):
         self._why_lbl.setWordWrap(True)
         self._why_lbl.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 11px;")
         lv.addWidget(self._why_lbl)
+        self._split_lbl = QLabel("")
+        self._split_lbl.setWordWrap(True)
+        self._split_lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 11px;")
+        self._split_lbl.setToolTip("Best-of-three matches in the list below. Pick a deck or a format above to see\n"
+                                   "where your sideboarding helps and where it costs you.")
+        lv.addWidget(self._split_lbl)
 
         # Match table
         self._table = QTableWidget()
@@ -528,6 +534,10 @@ class MatchLogTab(QWidget):
         self._sync_spread(data.get("active_deck"), data.get("active_format"))
         self._populate_table(data["matches"])
         self._refresh_why()
+        from db.match_log import game_split, game_split_text
+        text = game_split_text(game_split(self._matches))
+        self._split_lbl.setText(text)
+        self._split_lbl.setVisible(bool(text))
         self._refresh_event_banner()
         ov = data["overall"]
         if ov["total"] > 0:

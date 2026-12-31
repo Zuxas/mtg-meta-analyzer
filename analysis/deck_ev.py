@@ -84,7 +84,7 @@ def compute_deck_ev(
     from analysis.archetypes import normalize as norm_arch
     from analysis.win_rates import get_real_matchup_winrates
     from db.untapped_queries import get_untapped_matchup_matrix
-    from analysis.match_math import implied_q, match_winrate, required_q
+    from analysis.match_math import PLAN_SHIFT, implied_q, match_winrate, required_q
 
     deck = get_deck(deck_id)
     if not deck:
@@ -154,7 +154,7 @@ def compute_deck_ev(
             untapped_n_for_us[ko] = untapped_n_for_us.get(ko, 0) + n
     untapped_for_us = {k: u_wins[k] / n for k, n in untapped_n_for_us.items() if n}
 
-    bumps = pre_post_bumps or {"Easy": 0.05, "Medium": 0.0, "Hard": -0.05}
+    bumps = pre_post_bumps or PLAN_SHIFT
     sb_plans = get_sb_plans(deck_id)
     diff_by_opp: dict = {}
     # Two stored names can map to one opponent: the most recently updated

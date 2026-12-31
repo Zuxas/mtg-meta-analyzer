@@ -69,6 +69,27 @@ def implied_q(p1: float, observed_match_wr: float) -> float | None:
     return min(1.0, max(0.0, q))
 
 
+def even_game_rate(match_wr: float) -> float:
+    """The game win rate that gives `match_wr` when all three games are equally hard:
+    p^2 * (3 - 2p) = match_wr. The starting point when nothing is known about game 1."""
+    _check("match_wr", match_wr)
+    lo, hi = 0.0, 1.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if match_winrate(mid, mid) < match_wr else (lo, mid)
+    return (lo + hi) / 2
+
+
+# What your own difficulty label on a sideboard plan is taken to mean, in game win rate.
+PLAN_SHIFT = {"Easy": 0.05, "Medium": 0.0, "Hard": -0.05}
+
+
+def plan_games_23(match_wr: float, difficulty: str) -> float:
+    """Estimated win rate of games 2 and 3 with a saved plan: the recorded match rate as a
+    game rate, moved by the plan's label. A label, not a measurement."""
+    return max(0.10, min(0.90, even_game_rate(match_wr) + PLAN_SHIFT.get(difficulty or "", 0.0)))
+
+
 def required_q(p1: float, target_match_wr: float) -> float | None:
     """
     Post-board game win rate needed to reach `target_match_wr` from game-1

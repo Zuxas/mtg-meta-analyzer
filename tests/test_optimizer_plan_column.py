@@ -50,9 +50,17 @@ def test_table_shows_plan_mirror_and_thin_samples(widget):
     assert cells["Scissors"] == ("44% (7: too few)", "yes")
     assert cells["Paper"][1] == "draft" and "too few" not in cells["Paper"][0]
     assert cells["Rock"] == ("50% mirror", "no")
+    out["plan_labels"] = {"scissors": "Hard"}
+    widget._show_results(out)
+    est = {t.item(r, 0).text(): t.item(r, 4) for r in range(t.rowCount())}
+    assert est["Scissors"].text() == "41%" and "marked Hard" in est["Scissors"].toolTip()    # 44% matches = 46% games, -5
+    assert est["Paper"].text() == "\u2014" and not t.isColumnHidden(4)                       # no plan: nothing
     out["plans"] = None
     widget._show_results(out)
     assert t.item(0, 8).text() == "\u2014"
+    del out["plan_labels"]
+    widget._show_results(out)
+    assert t.isColumnHidden(4)
 
 
 def test_verdict_words_and_dead_sideboard_column(widget):

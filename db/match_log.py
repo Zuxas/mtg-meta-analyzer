@@ -174,6 +174,35 @@ def loss_reason_tally(matches) -> dict:
                        sorted(by_opp.items(), key=lambda kv: -sum(kv[1].values()))}}
 
 
+def game_split(matches) -> dict:
+    """{"g1": (wins, losses), "late": (wins, losses)} over best-of-three matches whose games
+    add up (someone won two); "late" = games 2 and 3 together (after sideboarding). Imported
+    MTGO matches can lack a game: a loss on file as just "W" would skew the split."""
+    n = {"g1": [0, 0], "late": [0, 0]}
+    for m in matches:
+        g = [m.get(k) for k in ("g1_result", "g2_result", "g3_result")]
+        if g[0] in ("win", "loss") and g[1] in ("win", "loss") and 2 in (g.count("win"), g.count("loss")):
+            for i, r in enumerate(g):
+                if r in ("win", "loss"):
+                    n["late" if i else "g1"][r == "loss"] += 1
+    return {k: tuple(v) for k, v in n.items()}
+
+
+def game_split_text(split: dict, floor: int = 20) -> str:
+    """One line for a screen; "" under `floor` game 1s. Says when the gap is larger than
+    chance usually makes (two standard errors)."""
+    (w1, l1), (w2, l2) = split["g1"], split["late"]
+    n1, n2 = w1 + l1, w2 + l2
+    if n1 < floor:
+        return ""
+    a, b = w1 / n1, w2 / n2
+    se = (a * (1 - a) / n1 + b * (1 - b) / n2) ** 0.5
+    word = ("about the same" if round(a * 100) == round(b * 100) else
+            f"{'better' if b > a else 'worse'} after sideboarding"
+            + (", more than chance usually makes" if se and abs(a - b) > 2 * se else ", but within normal swings"))
+    return f"Game 1: {a:.0%} ({w1}-{l1}).  Games 2-3: {b:.0%} ({w2}-{l2}): {word}."
+
+
 def delete_match(match_id: int):
     _ensure_table()
     with get_connection() as conn:
