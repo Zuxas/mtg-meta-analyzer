@@ -8,6 +8,10 @@ Last updated: 2026-12-30. **Session history lives in `docs/CHANGELOG.md`** (newe
 
 ---
 
+**Goal and order of work: `GOAL.md`. Progress log: `docs/PROGRESS.md`. Read both first.**
+
+---
+
 ## NON-NEGOTIABLE RULES
 
 1. **ALWAYS add a dated entry to `docs/CHANGELOG.md`, and update NEXT_STEPS.md and ROADMAP.md, before every commit.** Edit CLAUDE.md itself only when the current state it describes changes (a new file, a changed design, a new rule) -- never append history here.
