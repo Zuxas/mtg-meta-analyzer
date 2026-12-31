@@ -93,6 +93,27 @@ def _lookup_real_pct(a_label: str, b_label: str) -> tuple:
     return (None, 0)
 
 
+def cell_view(sim: float, real, sample: int) -> tuple:
+    """(text, tone, tooltip) for one matrix cell. tone: "none" (no real results),
+    "thin" (fewer than SMALL_SAMPLE real matches: shown, not judged), or
+    "green" / "amber" / "red" by how far the sim is from the real rate."""
+    from analysis.tournament import REAL_MIN_MATCHES, SMALL_SAMPLE
+    if real is None:
+        return (f"{sim:.0f}%\n(no real)", "none",
+                f"Sim: {sim:.1f}%\nReal: fewer than {REAL_MIN_MATCHES} matches on record")
+    delta = round(sim - real, 1)
+    if sample < SMALL_SAMPLE:
+        return (f"{sim:.0f}% / {real:.0f}%\n({sample}: too few)", "thin",
+                f"Sim: {sim:.1f}%\nReal: {real:.1f}% from {sample} matches: too few to judge the sim by\n"
+                f"Delta: {delta:+.1f} pts (not coloured)")
+    tone = "green" if abs(delta) < 3 else "amber" if abs(delta) < 7 else "red"
+    return (f"{sim:.0f}% / {real:.0f}%\n{'+' if delta >= 0 else ''}{delta}", tone,
+            f"Sim: {sim:.1f}%\nReal: {real:.1f}% (n={sample})\nDelta: {delta:+.1f} pts")
+
+
+_TONE_RGB = {"green": (46, 120, 70), "amber": (155, 130, 50), "red": (150, 55, 55), "thin": (58, 62, 84)}
+
+
 class CalibrationWorker(QThread):
     """Runs the sim sweep. Mode: 'full' = upper triangle; 'row' = one row only."""
     progress = pyqtSignal(int, int, str)   # current, total, label
@@ -215,7 +236,7 @@ class CalibrationTab(QWidget):
         legend = QLabel(
             "<b>How to read:</b> each cell is ROW's win rate against COLUMN.  "
             "Top line = <b>sim% / real%</b>.  Bottom line = <b>delta</b> (sim minus real). "
-            "Pick a format above — the matrix shows only that format's archetypes. "
+            "Pick a format below: the matrix shows only that format's archetypes. "
             "&nbsp;&nbsp; "
             "<span style='background:#2e7846;color:white;padding:2px 6px'>green</span> "
             "|delta| &lt; 3 &nbsp; "
@@ -224,7 +245,9 @@ class CalibrationTab(QWidget):
             "<span style='background:#963737;color:white;padding:2px 6px'>red</span> "
             "&ge; 7 &nbsp; "
             "<span style='background:#1f2133;color:#7a8194;padding:2px 6px'>dim</span> "
-            "no real data"
+            "no real data &nbsp; "
+            "<span style='background:#3a3e54;color:white;padding:2px 6px'>grey</span> "
+            "fewer than 20 real matches: shown, not judged"
         )
         legend.setStyleSheet(f"color: {theme.TEXT}; font-size: 11px;")
         legend.setWordWrap(True)
@@ -417,18 +440,8 @@ class CalibrationTab(QWidget):
         real = data["real_pct"]
         sample = data["sample_size"]
 
-        if real is None:
-            # No real data — show sim only
-            text = f"{sim:.0f}%\n(no real)"
-            bg = QColor(theme.INPUT)
-            tooltip = (f"Sim: {sim:.1f}%\nReal: no data "
-                       f"({sample} matches on record)")
-        else:
-            delta = round(sim - real, 1)
-            text = f"{sim:.0f}% / {real:.0f}%\n{'+' if delta >= 0 else ''}{delta}"
-            bg = self._color_for_delta(delta)
-            tooltip = (f"Sim: {sim:.1f}%\nReal: {real:.1f}% (n={sample})\n"
-                       f"Delta: {delta:+.1f} pts")
+        text, tone, tooltip = cell_view(sim, real, sample)
+        bg = QColor(*_TONE_RGB[tone]) if tone in _TONE_RGB else QColor(theme.INPUT)
 
         item = QTableWidgetItem(text)
         item.setBackground(bg)
@@ -436,16 +449,6 @@ class CalibrationTab(QWidget):
         item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
         item.setToolTip(tooltip)
         self._table.setItem(row, col, item)
-
-    @staticmethod
-    def _color_for_delta(delta: float) -> QColor:
-        """Green when sim matches reality, red when way off."""
-        abs_d = abs(delta)
-        if abs_d < 3:
-            return QColor(46, 120, 70)    # green — aligned
-        if abs_d < 7:
-            return QColor(155, 130, 50)   # amber — close
-        return QColor(150, 55, 55)        # red — off
 
     def _on_done(self, elapsed: float):
         self._run_btn.setEnabled(True)
