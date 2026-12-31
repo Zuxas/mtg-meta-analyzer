@@ -13,6 +13,11 @@ What changed in the app, newest first, in plain words. Open it from the **What's
 - Event Optimizer has an **Open in Prep Checklist** button, and the checklist has **Open in Event Optimizer**. Both carry the deck across.
 - The Prep Checklist works for a deck you have not saved: type the archetype, pick the format, press Open. It remembers the last one you typed.
 
+**Simulate (Pro mode)**
+- A simulated matchup now shows its margin: 53% from 200 games reads "+-6.9 pts", because a second run can land anywhere in that range.
+- "Sim vs meta" no longer says the sim is wrong on a small gap or a handful of real matches. It says "too few to judge" or "inside the noise" when that is the truth.
+- Matchups the sim is known to get wrong (Living End, Goryo's, decks piloted with another deck's logic, and others) are flagged with "!!" on the result and "!" in the Field table. Trust the direction there, not the number.
+
 **Meta (Pro mode)**
 - Predictions: the Actual column answers in the same unit as the call ("from 3.6%" ... "to 4.6%"), unscored rows say when their week ends, and the status line says how current the list is.
 - Calibration: a real win rate from fewer than 20 matches is shown on grey as "too few" and no longer colours the cell.
