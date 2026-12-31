@@ -42,3 +42,12 @@ def test_plan_card_sums_copies():
     assert _summed(["Wrath", "Wrath", {"name": "Pest", "qty": 2}, "Wrath"]) == [("Wrath", 3), ("Pest", 2)]
     html = _format_plan_html({"play_in": ["Wrath", "Wrath"], "play_out": ["Push", "Push"]}, "X")
     assert html.count("Wrath") == 1 and ">2" in html
+
+
+def test_a_started_plan_is_not_called_no_plan():
+    from gui.tabs.prep_checklist import _readiness, row_status
+    label, why = _readiness(_opp("Izzet Affinity", 0.098, draft=True))
+    assert label == "GAP" and why.startswith("Sideboard plan unfinished") and "No SB plan" not in why
+    assert _readiness(_opp("Izzet Affinity", 0.098))[1].startswith("No SB plan")
+    assert _readiness(_opp("X", 0.02, draft=True))[1].startswith("Sideboard plan unfinished, but only")
+    assert row_status(_opp("X", 0.02, draft=True), {"x"})[1].startswith("Sideboard plan unfinished. Only")
