@@ -1134,10 +1134,21 @@ class ArchetypeDetailDialog(QDialog):
                 self._tabs.addTab(this_tab, "This List")
 
         # Tab 1 — Average Deck (with card image tooltips on hover)
-        avg_tbl = _make_avg_table(data["mainboard"], data["sideboard"],
-                                  archetype=self._archetype)
+        # Main deck and sideboard side by side (visual pass 2026-12-31): as one table it was
+        # 75+ rows to scroll with the sideboard out of sight at the bottom.
         from gui.widgets.card_tooltip import install_card_tooltip
-        install_card_tooltip(avg_tbl, card_name_column=0)
+        if data["mainboard"] and data["sideboard"]:
+            avg_tbl = QSplitter(Qt.Orientation.Horizontal)
+            for part in ((data["mainboard"], []), ([], data["sideboard"])):
+                t = _make_avg_table(*part, archetype=self._archetype)
+                install_card_tooltip(t, card_name_column=0)
+                avg_tbl.addWidget(t)
+            avg_tbl.setSizes([600, 500])
+            avg_tbl.setChildrenCollapsible(False)
+        else:
+            avg_tbl = _make_avg_table(data["mainboard"], data["sideboard"],
+                                      archetype=self._archetype)
+            install_card_tooltip(avg_tbl, card_name_column=0)
         self._tabs.addTab(avg_tbl, "Average Deck")
 
         # Tab 2 — Recent Lists
