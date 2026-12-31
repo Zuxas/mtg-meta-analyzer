@@ -124,6 +124,56 @@ def save_match(event_name: str, event_date: str, format_name: str,
             return cur.lastrowid
 
 
+# "Why I lost": one line at the end of `notes`, so it needs no column of its own and the
+# importer's text and the player's own notes above it stay as they are.
+LOSS_REASONS = ("Mana screw / flood", "Mulligans", "Misplay", "Sideboarding", "Bad matchup",
+                "Opponent had the answers", "Ran out of time")
+_WHY = "Lost because: "
+
+
+def loss_reason(notes: str) -> str:
+    """The reason on the last line of a match's notes, or ""."""
+    last = (notes or "").rsplit("\n", 1)[-1]
+    return last[len(_WHY):].strip() if last.startswith(_WHY) else ""
+
+
+def with_loss_reason(notes: str, reason: str) -> str:
+    """`notes` with its reason line set, replaced, or (reason "") removed."""
+    notes = notes or ""
+    if loss_reason(notes) or notes.rsplit("\n", 1)[-1].startswith(_WHY):
+        notes = notes.rsplit("\n", 1)[0] if "\n" in notes else ""
+    reason = " ".join((reason or "").split())
+    return notes + ("\n" if notes and reason else "") + (_WHY + reason if reason else "")
+
+
+def set_loss_reason(match_id: int, reason: str) -> str:
+    """Save why a match was lost; returns the match's new notes. Touches `notes` only."""
+    _ensure_table()
+    with get_connection() as conn:
+        row = conn.execute("SELECT notes FROM match_log WHERE id=?", (match_id,)).fetchone()
+        if row is None:
+            raise ValueError(f"no match {match_id}")
+        notes = with_loss_reason(row["notes"], reason)
+        conn.execute("UPDATE match_log SET notes=? WHERE id=?", (notes, match_id))
+    return notes
+
+
+def loss_reason_tally(matches) -> dict:
+    """{"losses", "tagged", "reasons": [(reason, n)], "by_opp": {opp_deck: [(reason, n)]}} of
+    the given matches, most common first. "Misplay: missed lethal" counts as Misplay."""
+    from collections import Counter, defaultdict
+    losses = [m for m in matches if m.get("result") == "loss"]
+    total, by_opp = Counter(), defaultdict(Counter)
+    for m in losses:
+        why = loss_reason(m.get("notes")).split(":")[0].strip()
+        if why:
+            total[why] += 1
+            by_opp[(m.get("opp_deck") or "").strip() or "unknown deck"][why] += 1
+    return {"losses": len(losses), "tagged": sum(total.values()), "reasons": total.most_common(),
+            "by_opp": {o: c.most_common() for o, c in
+                       sorted(by_opp.items(), key=lambda kv: -sum(kv[1].values()))}}
+
+
 def delete_match(match_id: int):
     _ensure_table()
     with get_connection() as conn:
