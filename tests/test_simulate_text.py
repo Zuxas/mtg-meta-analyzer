@@ -56,3 +56,14 @@ def test_field_text_marks_flagged_rows_and_says_simulated():
 def test_mismodel_record_never_raises(monkeypatch):
     monkeypatch.setattr(S, "_MTG_SIM_PATH", r"Z:\no\such\place")
     assert S.mismodel_record("Living End (Modern)") is None and S.mismodel_line("Living End (Modern)") == ""
+
+
+def test_borrowed_pilot_flag_only_for_the_deck_that_borrows():
+    rec = {"direction": "BORROWED APL", "sim": "x", "truth": "y", "why": "piloted by murktide_match, which never names"}
+    rows = [("Dimir Midrange (Modern)", "g", "G", "apl.murktide_match", "M", "d"),
+            ("Dimir Midrange (Standard)", "g", "G", "apl.dimir_midrange_standard_match", "M", "d")]
+    assert S._borrowed_applies(rec, "Dimir Midrange (Modern)", rows) is rec
+    assert S._borrowed_applies(rec, "Dimir Midrange (Standard)", rows) is None
+    assert S._borrowed_applies(rec, "Not Listed (Modern)", rows) is rec
+    other = {"direction": "INFLATED", "sim": "x", "truth": "y", "why": "z"}
+    assert S._borrowed_applies(other, "Dimir Midrange (Standard)", rows) is other and S._borrowed_applies(None, "A", rows) is None

@@ -614,9 +614,23 @@ def mismodel_record(label: str):
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         name = label.rsplit(" (", 1)[0] if label.endswith(")") else label
-        return mod.lookup(name)
+        return _borrowed_applies(mod.lookup(name), label)
     except Exception:
         return None
+
+
+def _borrowed_applies(rec, label: str, archetypes=None):
+    """mtg-sim looks a deck up by name only, so 'Dimir Midrange' matches the Modern
+    deck that borrows another pilot AND the Standard deck with its own. A
+    'BORROWED APL' record names the pilot it borrows: keep it only when this deck
+    is really run by that pilot."""
+    if not rec or rec.get("direction") != "BORROWED APL":
+        return rec
+    rows = _ARCHETYPES if archetypes is None else archetypes
+    module = next((r[3] for r in rows if r[0] == label), None)
+    if module is None:
+        return rec                      # not in the registry: nothing to check against
+    return rec if module.rsplit(".", 1)[-1] in rec.get("why", "") else None
 
 
 def mismodel_line(label: str, record=None) -> str:

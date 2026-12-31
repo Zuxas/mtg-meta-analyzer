@@ -31,3 +31,29 @@ def test_tab_paints_a_thin_cell_grey(monkeypatch):
     rgb = lambda r, c: tab._table.item(r, c).background().color().getRgb()[:3]
     assert rgb(0, 1) == C._TONE_RGB["thin"] and rgb(1, 0) == C._TONE_RGB["red"]
     assert "too few" in tab._table.item(0, 1).text()
+
+
+def test_flagged_cell_is_marked_and_explained():
+    from gui.tabs.calibration import flag_text
+    rec = {"direction": "INFLATED", "sim": "~96%", "truth": "unknown"}
+    flag = flag_text([("A (Modern)", None), ("Living End (Modern)", rec)])
+    assert flag == "! Living End (Modern): INFLATED (sim ~96%, real unknown)"
+    assert flag_text([("A", None), ("B", None)]) == ""
+    text, tone, tip = cell_view(52.0, 50.0, 200, flag)
+    assert text == "52% / 50%\n! +2.0" and tone == "green" and "trust the direction" in tip and "Living End" in tip
+    assert cell_view(61.0, None, 0, flag)[0] == "61%\n! (no real)"
+    assert cell_view(52.0, 50.0, 200) == cell_view(52.0, 50.0, 200, "")          # unflagged: unchanged
+
+
+def test_tab_flags_a_cell_from_the_table_records(monkeypatch):
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    import gui.tabs.calibration as C
+    tab = C.CalibrationTab()
+    if tab._table.rowCount() < 3:
+        return
+    tab._mismodel = {tab._active[1][0]: {"direction": "INVERTED", "sim": "~75%", "truth": "~38%"}}
+    tab._on_cell(0, 1, {"sim_pct": 75.0, "real_pct": 40.0, "sample_size": 80})
+    tab._on_cell(0, 2, {"sim_pct": 55.0, "real_pct": 50.0, "sample_size": 80})
+    assert "\n! " in tab._table.item(0, 1).text() and "INVERTED" in tab._table.item(0, 1).toolTip()
+    assert "!" not in tab._table.item(0, 2).text()
