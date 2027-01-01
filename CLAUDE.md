@@ -446,6 +446,8 @@ analysis/rotation.py            What a Standard list loses at the 2027-01-29 rot
 analysis/deck_ev.py             Single-deck field-weighted EV (paper + Untapped + SB bumps)
 analysis/mulligan_study.py      Monte Carlo mulligan simulator (primer-rule evaluator backend)
 analysis/scout.py               Pre-event pilot intel (priority finishers + handle resolution)
+analysis/replay_position.py     A recorded game -> one position per turn start, in the simulator's format
+scripts/replay_win_curve.py     Win chance per turn of a recorded game (calls mtg-sim scripts/win_curve.py)
 analysis/query.py               CLI query interface
 
 # ── GUI ────────────────────────────────────────────────────
