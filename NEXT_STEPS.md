@@ -2,6 +2,8 @@
 
 Last updated: 2026-11-24 (#34 mtgtop8 tied ranks kept; #18 melee discovery fails loud (code); #19 melee date parse + windowed-query norm + bracket_sf dropped; #25 bracket inference league/dup guard; #13 melee paging past 500 + incomplete-event guard; #11 Arena id config-driven; #14 melee per-match format; #16 pipeline fail-loud + #17 nightly `--apply` removed + #54 dead flags removed (all merged); #24 fixed; PRs #43-#53 all merged).
 
+**2027-01-01 -- replay review (GOAL.md use 2) has a working command line.** `python -m scripts.replay_win_curve REPLAY.json --me KEY --opp KEY --sim PATH [--names FILE]`. Next, in order: (1) OWNER DECISION: refresh the Arena card-name table so replays of newer sets name their cards (a download into the data folder = scraper area, ask first; Scryfall's public 'default cards' file resolves them and was checked from a scratch copy); (2) pick the sim deck keys automatically from the match log's archetypes; (3) a Win curve panel in the replay viewer; (4) carry tapped state and token sizes in the replay data.
+
 ## Match results are the thin spot (12/31)
 
 Standard: 22 recorded matches since 2026-11-30. The melee job is healthy and finds nothing newer; MTG_decklistcache stops at 2026-11-29 (re-run `scripts/import_decklistcache.py` when it moves).

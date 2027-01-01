@@ -445,3 +445,12 @@ DB renders them identically to "no data".
 - [x] Event type presets, x-loss cutoff, day-2 conversion math
 - [x] Legacy + Pauper format support
 - [x] System tray icon, first-run UAC wizard, consolidated mtg.bat launcher
+
+## Replay review (GOAL.md, use 2) -- started 2027-01-01
+
+- [x] A recorded game as positions the simulator can play on from (`analysis/replay_position.py`)
+- [x] Win chance per turn start and the biggest drop, command line (`scripts/replay_win_curve.py`)
+- [ ] Arena card-name table refreshed so newer cards are named (owner decision: scraper area)
+- [ ] Deck keys chosen from the match log instead of typed
+- [ ] Win curve panel in the replay viewer
+- [ ] Tapped state, counters and token sizes carried in the replay data
