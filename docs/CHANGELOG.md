@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2026-12-31 -- **docs/PROGRESS.md: sim gap 12.4, the discard and shock-land engine faults, Amulet and Goryo's pilots, what is left.** No code change.
+
 2026-12-31 -- **docs/PROGRESS.md: all 13 Modern field decks piloted, first post-ban round robin with a trust note.** No code change.
 
 2026-12-31 -- **docs/PROGRESS.md: sim gap 13.4, the fetch-land and Chalice faults, kill turns per pilot.** No code change.
