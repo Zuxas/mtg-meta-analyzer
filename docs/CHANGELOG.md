@@ -2,6 +2,8 @@
 
 Session history moved out of `CLAUDE.md` on 2026-11-30 (#66). Newest first. Entries are kept as written.
 
+2027-01-01 -- **GOAL.md and docs/PROGRESS.md: where the pilot build order stands after the first night of step 2 (copyable games, searching pilots, practice game, replay review, the rule-swap check).** No code change.
+
 2027-01-01 -- **Replay review, first piece: a recorded game becomes positions the simulator can score.** `analysis/replay_position.py` (`positions_from_replay`: one position per turn start in the sim's plain-data format; your library is your list minus what was seen, the opponent's hidden cards are dealt from their list minus what was seen; cards the replay has only an Arena id for are named from an optional map and otherwise counted in `unnamed`). `scripts/replay_win_curve.py` hands the positions to the sim's `scripts/win_curve.py` (mtg-sim PR 263) and prints the chance to win at each turn start and the biggest drop. Command line only; nothing in the GUI, no database or scraper change. Checked on cached Arena replays: a lost game reads 68% at turn 2, 20% at turn 4, 2% at turn 5. Limits, stated in the script: the number is how the sim's scripted pilots fare from the position, so it is wrong where they are weak; tapped state, counters and token sizes are not in a replay; the local Arena card-name table is stale (235 ids in 22 cached replays have no name), so lands of newer sets vanish unless `--names` is given. `tests/test_replay_position.py` (7).
 
 2026-12-31 -- **GOAL.md: where the pilot is going (any deck, practice games, replay review, live coaching) and the build order.** The owner's words, recorded so later sessions build toward them. No code change.

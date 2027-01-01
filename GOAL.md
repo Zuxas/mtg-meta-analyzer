@@ -50,6 +50,26 @@ Build order:
 6. **Live coaching.** The same, from the live game log, in seconds. Last because it is hardest:
    the opponent's hand is hidden and has to be inferred.
 
+Where the build order stands (2027-01-01, all in mtg-sim PR 263 unless said; the live list of
+what is missing is mtg-sim `docs/PILOT-GAPS.md`):
+
+- 1 Fault finder: built (`scripts/pilot_faults.py`, also against a real opponent), plus a second
+  tool that found more: `scripts/pilot_ablate.py` swaps one of a pilot's own rules for the shared
+  rule over the same games. 24 hand-written blocking, attack and mana rules lost and were removed.
+- 2 Engine foundation: a game can be copied and played on from a turn start, from inside the main
+  phase, from the attack and from the block. Not done: a full list of legal plays (targets and
+  modes are still the card handlers' own choice) and exact effects for cards only a pilot resolves.
+- 3 General pilot: first version. A pilot wrapped in search beats the same pilot without it
+  (Zoo 55.3 vs 47.0, Energy 65.0 vs 59.0 over the same 300 games). The any-deck pilot (no deck
+  knowledge, searches its plays) is close on simple decks (Rakdos 57.5 vs its script's 59.2) and
+  lost on synergy decks (about 10% with Zoo, Affinity, Tron).
+- 4 Practice table: first version, text only: mtg-sim `scripts/practice.py --me KEY --opp KEY
+  --coach 12`. No sideboards, and the engine picks targets.
+- 5 Replay review: first version, command line, in this repo: `scripts/replay_win_curve.py`
+  (chance to win at each turn start of a recorded game, biggest drop). Only as right as the sim's
+  pilots for the two decks; needs the Arena card-name table refreshed (owner decision).
+- 6 Live coaching: the coach in the practice game is the seed (options scored before you choose).
+
 Notes for whoever builds it:
 
 - "Perfect" cannot be measured; "better than last round" can. Keep scoring against recorded
